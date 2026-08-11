@@ -1,0 +1,54 @@
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    function isAuthorizedHelper(ownerId) {
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/invites/$(request.auth.uid)) && 
+             get(/databases/$(database)/documents/invites/$(request.auth.uid)).data.ownerId == ownerId;
+    }
+
+    // Coleção de convites (leitura pública necessária para validação de links, gravação restrita ao proprietário/destinatário)
+    match /invites/{tokenId} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if isSignedIn() && (resource.data.ownerId == request.auth.uid || request.auth.uid == tokenId);
+    }
+
+    match /users/{userId} {
+      // Perfil do usuário (permitir leitura pública para ver nomes no sistema)
+      allow get: if true;
+      allow write: if isOwner(userId);
+
+      // Acesso total para o Proprietário e Ajudantes Autorizados em toda a árvore do usuário
+      match /{allData=**} {
+        allow read, write: if isOwner(userId) || isAuthorizedHelper(userId);
+      }
+
+      // Exceções de leitura pública (necessárias para o funcionamento do link de convidado/relatórios)
+      match /inventory/{itemId} {
+        allow read: if true;
+        match /requests/{requestId} {
+          allow read: if true;
+        }
+      }
+      match /monthly_records/{monthKey} {
+        allow read: if true;
+        match /items/{itemId} {
+          allow read: if true;
+        }
+      }
+    }
+
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

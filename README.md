@@ -1,11 +1,23 @@
-<div align="center">
+# Movimento Mensal - S-28 Digital
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Sistema inteligente para gestão de inventário de publicações (S-28-T), otimizado para preenchimento rápido, impressão e análise de dados.
 
-  <h1>Built with AI Studio</h2>
+## Funcionalidades Principais
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **Preenchimento Inteligente**: Coluna "Atual" inicia em 0 com auto-seleção de texto ao clicar.
+- **Capas Oficiais**: Visualização instantânea da capa da publicação ao clicar no nome.
+- **Relatórios de Conferência**: Visão limpa de saldo físico para conferência no balcão.
+- **Estatísticas Avançadas**: Gráficos de tendência baseados nos últimos 6 meses fechados.
+- **Gestão Colaborativa**: Sistema de ajudantes com sincronização em tempo real via Firestore.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Como Atualizar o Site (Vercel)
 
-</div>
+Sempre que fizer mudanças neste editor, execute no terminal:
+
+```bash
+git add .
+git commit -m "Minha atualização"
+git push origin main --force
+```
+
+Este projeto foi prototipado no Firebase Studio utilizando Next.js, Tailwind CSS e Firebase.

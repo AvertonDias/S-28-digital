@@ -1,0 +1,138 @@
+
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Inventário Fácil application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the user."
+        },
+        "congregation": {
+          "type": "string",
+          "description": "The name of the user's congregation."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was created.",
+          "format": "date-time"
+        },
+        "lastActive": {
+          "type": "string",
+          "description": "Timestamp of the user's last interaction.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "name",
+        "createdAt"
+      ]
+    },
+    "Invite": {
+      "title": "Invite",
+      "type": "object",
+      "description": "A token that allows a registered helper to access a user's inventory.",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "helperId": { "type": "string", "description": "UID of the user who accepted the invite." },
+        "ownerName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "label": { "type": "string", "description": "Name of the helper." }
+      },
+      "required": ["id", "ownerId", "createdAt"]
+    },
+    "Inventory": {
+      "title": "Inventory Item",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "item": { "type": "string" },
+        "code": { "type": "string" },
+        "category": { "type": "string" },
+        "sortOrder": { "type": "number" },
+        "hidden": { "type": "boolean" },
+        "silent": { "type": "boolean" },
+        "minStock": { "type": "number" },
+        "pendingRequestsCount": { "type": "number", "description": "Number of active pending requests." }
+      }
+    },
+    "Request": {
+      "title": "Item Request",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "quantity": { "type": "number" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "received"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "receivedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "SpecialOrder": {
+      "title": "Special Order",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "publisherName": { "type": "string" },
+        "item": { "type": "string" },
+        "language": { "type": "string" },
+        "quantity": { "type": "string" },
+        "status": { "type": "string", "enum": ["env", "pend", "rec"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous",
+      "google.com"
+    ]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/backend/entities/User" },
+      "description": "Stores user profile data."
+    },
+    "/invites/{tokenId}": {
+      "schema": { "$ref": "#/backend/entities/Invite" },
+      "description": "Publicly accessible invitation tokens."
+    },
+    "/users/{userId}/inventory/{itemId}": {
+      "schema": { "$ref": "#/backend/entities/Inventory" },
+      "description": "Stores custom inventory definitions and summary of requests."
+    },
+    "/users/{userId}/inventory/{itemId}/requests/{requestId}": {
+      "schema": { "$ref": "#/backend/entities/Request" },
+      "description": "Individual requests for a specific item."
+    },
+    "/users/{userId}/monthly_records/{monthKey}/items/{itemId}": {
+      "schema": { "type": "object" },
+      "description": "Stores monthly inventory data snapshots."
+    },
+    "/users/{userId}/order_form/state": {
+      "schema": { "type": "object" },
+      "description": "Stores the persistent state of the S-14-T order form including header and quantities."
+    },
+    "/users/{userId}/special_orders/{orderId}": {
+      "schema": { "$ref": "#/backend/entities/SpecialOrder" },
+      "description": "Stores manual records of special order items requested by publishers."
+    }
+  }
+}

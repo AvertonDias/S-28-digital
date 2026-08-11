@@ -1,0 +1,556 @@
+{
+  "placeholderImages": [
+    {
+      "id": "nwt",
+      "description": "Tradução do Novo Mundo",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/nwt/T/pt/nwt_T_lg.jpg",
+      "imageHint": "bible book"
+    },
+    {
+      "id": "be",
+      "description": "Beneficie-se",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/be/T/pt/be_T_lg.jpg",
+      "imageHint": "textbook education"
+    },
+    {
+      "id": "bhs",
+      "description": "Entenda a Bíblia",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/bhs/T/pt/bhs_T_lg.jpg",
+      "imageHint": "study book"
+    },
+    {
+      "id": "lff",
+      "description": "Seja Feliz para Sempre!",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/lff/T/pt/lff_T_lg.jpg",
+      "imageHint": "spiritual guide"
+    },
+    {
+      "id": "lffi",
+      "description": "Seja Feliz para Sempre! (brochura)",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/lffi/T/pt/lffi_T_lg.jpg",
+      "imageHint": "spiritual brochure"
+    },
+    {
+      "id": "ia",
+      "description": "Imite a Sua Fé",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/ia/T/pt/ia_T_lg.jpg",
+      "imageHint": "faith book"
+    },
+    {
+      "id": "jy",
+      "description": "Jesus — O Caminho",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/jy/T/pt/jy_T_lg.jpg",
+      "imageHint": "jesus life"
+    },
+    {
+      "id": "fg",
+      "description": "Boas Notícias",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/fg/T/pt/fg_T_lg.jpg",
+      "imageHint": "good news"
+    },
+    {
+      "id": "th",
+      "description": "Melhore",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/th/T/pt/th_T_lg.jpg",
+      "imageHint": "teaching brochure"
+    },
+    {
+      "id": "cl",
+      "description": "Achegue-se",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/cl/T/pt/cl_T_lg.jpg",
+      "imageHint": "draw close"
+    },
+    {
+      "id": "bt",
+      "description": "Testemunho Cabal",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/bt/T/pt/bt_T_lg.jpg",
+      "imageHint": "bearing witness"
+    },
+    {
+      "id": "cf",
+      "description": "Meu Seguidor",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/cf/T/pt/cf_T_lg.jpg",
+      "imageHint": "come follow"
+    },
+    {
+      "id": "kr",
+      "description": "O Reino de Deus já Governa",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/kr/T/pt/kr_T_lg.jpg",
+      "imageHint": "gods kingdom"
+    },
+    {
+      "id": "lvs",
+      "description": "Continue",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/lvs/T/pt/lvs_T_lg.jpg",
+      "imageHint": "remain god"
+    },
+    {
+      "id": "od",
+      "description": "Organizados",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/od/T/pt/od_T_lg.jpg",
+      "imageHint": "organized book"
+    },
+    {
+      "id": "rr",
+      "description": "Adoração Pura",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/rr/T/pt/rr_T_lg.jpg",
+      "imageHint": "pure worship"
+    },
+    {
+      "id": "wcg",
+      "description": "Ande Corajosamente com Deus",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wcg/T/pt/wcg_T_lg.jpg",
+      "imageHint": "courageous book"
+    },
+    {
+      "id": "yp1",
+      "description": "Jovens Perguntam Vol 1",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/yp1/T/pt/yp1_T_lg.jpg",
+      "imageHint": "youth questions"
+    },
+    {
+      "id": "yp2",
+      "description": "Jovens Perguntam Vol 2",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/yp2/T/pt/yp2_T_lg.jpg",
+      "imageHint": "youth questions 2"
+    },
+    {
+      "id": "mb",
+      "description": "Minhas Lições da Bíblia",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/mb/T/pt/mb_T_lg.jpg",
+      "imageHint": "bible lessons"
+    },
+    {
+      "id": "lmd",
+      "description": "Ame as Pessoas",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/lmd/T/pt/lmd_T_lg.jpg",
+      "imageHint": "love people"
+    },
+    {
+      "id": "it1",
+      "description": "Estudo Perspicaz Vol 1",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/it/T/pt/it_1_T_lg.jpg",
+      "imageHint": "insight vol 1"
+    },
+    {
+      "id": "it2",
+      "description": "Estudo Perspicaz Vol 2",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/it/T/pt/it_2_T_lg.jpg",
+      "imageHint": "insight vol 2"
+    },
+    {
+      "id": "lfb",
+      "description": "Lições da Bíblia",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/lfb/T/pt/lfb_T_lg.jpg",
+      "imageHint": "bible lessons stories"
+    },
+    {
+      "id": "ay",
+      "description": "Leitura e Escrita",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/ay/T/pt/ay_T_lg.jpg",
+      "imageHint": "reading writing"
+    },
+    {
+      "id": "ed",
+      "description": "Educação",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/1101995049/T/art/1101995049_T_cvr_lg.jpg",
+      "imageHint": "education brochure"
+    },
+    {
+      "id": "hf",
+      "description": "Família",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/hf/T/pt/hf_T_lg.jpg",
+      "imageHint": "family brochure"
+    },
+    {
+      "id": "hl",
+      "description": "Vida Feliz",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/hl/T/pt/hl_T_lg.jpg",
+      "imageHint": "happy life"
+    },
+    {
+      "id": "la",
+      "description": "Vida Satisfatória",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/la/T/pt/la_T_lg.jpg",
+      "imageHint": "satisfying life"
+    },
+    {
+      "id": "lc",
+      "description": "A Vida — Teve um Criador?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/lc/T/pt/lc_T_lg.jpg",
+      "imageHint": "life creator"
+    },
+    {
+      "id": "ld",
+      "description": "Escute a Deus",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/ld/T/pt/ld_T_lg.jpg",
+      "imageHint": "listen god"
+    },
+    {
+      "id": "lf",
+      "description": "Origem da Vida",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/lf/T/pt/lf_T_lg.jpg",
+      "imageHint": "origin life"
+    },
+    {
+      "id": "ll",
+      "description": "Escute e Viva*",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/ll/T/pt/ll_T_lg.jpg",
+      "imageHint": "listen live"
+    },
+    {
+      "id": "pc",
+      "description": "Verdadeira Paz e Felicidade",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/pc/T/pt/pc_T_lg.jpg",
+      "imageHint": "peace happiness"
+    },
+    {
+      "id": "ph",
+      "description": "Caminho",
+      "imageUrl": "https://akamd1.jw-cdn.org/sg2/p/71a6f7d/2/ir/ph_T_lg.jpg",
+      "imageHint": "pathway brochure"
+    },
+    {
+      "id": "rj",
+      "description": "Volte para Jeová",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/rj/T/pt/rj_T_lg.jpg",
+      "imageHint": "return jehovah"
+    },
+    {
+      "id": "rk",
+      "description": "Verdadeira Fé",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/rk/T/pt/rk_T_lg.jpg",
+      "imageHint": "real faith"
+    },
+    {
+      "id": "sp",
+      "description": "Espíritos dos Mortos",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/sp/T/pt/sp_T_lg.jpg",
+      "imageHint": "spirits dead"
+    },
+    {
+      "id": "wfg",
+      "description": "Sabedoria de Jesus",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wfg/T/pt/wfg_T_lg.jpg",
+      "imageHint": "jesus wisdom"
+    },
+    {
+      "id": "ypq",
+      "description": "10 Perguntas",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/ypq/T/pt/ypq_T_lg.jpg",
+      "imageHint": "10 questions"
+    },
+    {
+      "id": "ba",
+      "description": "Um Livro para Todos",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/ba/T/pt/ba_T_lg.jpg",
+      "imageHint": "book all people"
+    },
+    {
+      "id": "jt",
+      "description": "Testemunhas de Jeová — Quem São?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/jt/T/pt/jt_T_lg.jpg",
+      "imageHint": "jehovahs witnesses who"
+    },
+    {
+      "id": "T-30",
+      "description": "Folheto O Que Você Acha da Bíblia?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-30/T/pt/T-30_T_lg.jpg",
+      "imageHint": "tract 30"
+    },
+    {
+      "id": "T-31",
+      "description": "Folheto O Que Você Espera do Futuro?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-31/T/pt/T-31_T_lg.jpg",
+      "imageHint": "tract 31"
+    },
+    {
+      "id": "T-32",
+      "description": "Folheto Segredo para Família Feliz",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-32/T/pt/T-32_T_lg.jpg",
+      "imageHint": "tract 32"
+    },
+    {
+      "id": "T-33",
+      "description": "Folheto Quem Controla o Mundo?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-33/T/pt/T-33_T_lg.jpg",
+      "imageHint": "tract 33"
+    },
+    {
+      "id": "T-34",
+      "description": "Folheto O Sofrimento Vai Acabar?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-34/T/pt/T-34_T_lg.jpg",
+      "imageHint": "tract 34"
+    },
+    {
+      "id": "T-35",
+      "description": "Folheto Voltar a Viver",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-35/T/pt/T-35_T_lg.jpg",
+      "imageHint": "tract 35"
+    },
+    {
+      "id": "T-36",
+      "description": "Folheto Reino",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-36/T/pt/T-36_T_lg.jpg",
+      "imageHint": "tract 36"
+    },
+    {
+      "id": "T-37",
+      "description": "Folheto Respostas Importantes",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-37/T/pt/T-37_T_lg.jpg",
+      "imageHint": "tract 37"
+    },
+    {
+      "id": "inv",
+      "description": "Convite para reuniões",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/inv/T/pt/inv_T_lg.jpg",
+      "imageHint": "invitation"
+    },
+    {
+      "id": "jwcd1",
+      "description": "Cartão de visita Bíblia",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/202016374/T/art/202016374_T_cnt_2_md.jpg",
+      "imageHint": "contact card bible"
+    },
+    {
+      "id": "jwcd4",
+      "description": "Cartão de visita Logo",
+      "imageUrl": "https://lh3.googleusercontent.com/d/1wxW1E2akqdP9enRutdo0vh4EhfZyl5C8",
+      "imageHint": "contact card logo"
+    },
+    {
+      "id": "jwcd9",
+      "description": "Cartão de visita Curso Presencial",
+      "imageUrl": "https://lh3.googleusercontent.com/d/1yDyDcLkjqce30QvCoB2MA67APV_fDkXN",
+      "imageHint": "contact card course"
+    },
+    {
+      "id": "jwcd10",
+      "description": "Cartão de visita Curso Online",
+      "imageUrl": "https://lh3.googleusercontent.com/d/16DDCQt3MYwdXP29kBe_orr6GZbHu3XjH",
+      "imageHint": "contact card online"
+    },
+    {
+      "id": "lr",
+      "description": "Instrutor",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/lr/T/pt/lr_T_lg.jpg",
+      "imageHint": "teacher book"
+    },
+    {
+      "id": "sjj",
+      "description": "Cante de Coração",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/sjjls/T/pt/sjjls_T_lg.jpg",
+      "imageHint": "songbook cover"
+    },
+    {
+      "id": "scl",
+      "description": "Princípios Bíblicos",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/scl/T/pt/scl_T_lg.jpg",
+      "imageHint": "bible principles"
+    },
+    {
+      "id": "wp26.1",
+      "description": "A Sentinela 1 2026",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202609/T/pt/wp_T_202609_lg.jpg",
+      "imageHint": "watchtower 26-1"
+    },
+    {
+      "id": "g18.1",
+      "description": "Despertai! 1 2018",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/201803/T/pt/g_T_201803_lg.jpg",
+      "imageHint": "awake 18-1"
+    },
+    {
+      "id": "g18.2",
+      "description": "Despertai! 2 2018",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/201807/T/pt/g_T_201807_lg.jpg",
+      "imageHint": "awake 18-2"
+    },
+    {
+      "id": "g18.3",
+      "description": "Despertai! 3 2018",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/201811/T/pt/g_T_201811_lg.jpg",
+      "imageHint": "awake 18-3"
+    },
+    {
+      "id": "g19.1",
+      "description": "Despertai! 1 2019",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/201903/T/pt/g_T_201903_lg.jpg",
+      "imageHint": "awake 19-1"
+    },
+    {
+      "id": "g19.2",
+      "description": "Despertai! N.º 2 2019",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/201907/T/pt/g_T_201907_lg.jpg",
+      "imageHint": "awake 19-2"
+    },
+    {
+      "id": "g19.3",
+      "description": "Despertai! 3 2019",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/201911/T/pt/g_T_201911_lg.jpg",
+      "imageHint": "awake 19-3"
+    },
+    {
+      "id": "g20.1",
+      "description": "Despertai! 1 2020",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/202003/T/pt/g_T_202003_lg.jpg",
+      "imageHint": "awake 20-1"
+    },
+    {
+      "id": "g20.2",
+      "description": "Despertai! 2 2020",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/202007/T/pt/g_T_202007_lg.jpg",
+      "imageHint": "awake 20-2"
+    },
+    {
+      "id": "g20.3",
+      "description": "Despertai! 3 2020",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/202011/T/pt/g_T_202011_lg.jpg",
+      "imageHint": "awake 20-3"
+    },
+    {
+      "id": "g21.1",
+      "description": "Despertai! 1 2021",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/202103/T/pt/g_T_202103_lg.jpg",
+      "imageHint": "awake 21-1"
+    },
+    {
+      "id": "g21.2",
+      "description": "Despertai! 2 2021",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/202107/T/pt/g_T_202107_lg.jpg",
+      "imageHint": "awake 21-2"
+    },
+    {
+      "id": "g21.3",
+      "description": "Despertai! 3 2021",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/202111/T/pt/g_T_202111_lg.jpg",
+      "imageHint": "awake 21-3"
+    },
+    {
+      "id": "g22.1",
+      "description": "Despertai! 1 2022",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/202207/T/pt/g_T_202207_lg.jpg",
+      "imageHint": "awake 22-1"
+    },
+    {
+      "id": "g23.1",
+      "description": "Despertai! 1 2023",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/202311/T/pt/g_T_202311_lg.jpg",
+      "imageHint": "awake 23-1"
+    },
+    {
+      "id": "g24.1",
+      "description": "Despertai! 1 2024",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/202411/T/pt/g_T_202411_lg.jpg",
+      "imageHint": "awake 24-1"
+    },
+    {
+      "id": "g25.1",
+      "description": "Despertai! 1 2025",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/202511/T/pt/g_T_202511_lg.jpg",
+      "imageHint": "awake 25-1"
+    },
+    {
+      "id": "g26.1",
+      "description": "Despertai! 1 2026",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/202611/T/pt/g_T_202611_lg.jpg",
+      "imageHint": "awake 26-1"
+    },
+    {
+      "id": "wp18.1",
+      "description": "A Sentinela 1 2018",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/201801/T/pt/wp_T_201801_lg.jpg",
+      "imageHint": "watchtower 18-1"
+    },
+    {
+      "id": "wp18.2",
+      "description": "A Sentinela 2 2018",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/201805/T/pt/wp_T_201805_lg.jpg",
+      "imageHint": "watchtower 18-2"
+    },
+    {
+      "id": "wp18.3",
+      "description": "A Sentinela 3 2018",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/201809/T/pt/wp_T_201809_lg.jpg",
+      "imageHint": "watchtower 18-3"
+    },
+    {
+      "id": "wp19.1",
+      "description": "A Sentinela 1 2019",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/201901/T/pt/wp_T_201901_lg.jpg",
+      "imageHint": "watchtower 19-1"
+    },
+    {
+      "id": "wp19.2",
+      "description": "A Sentinela 2 2019",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/201905/T/pt/wp_T_201905_lg.jpg",
+      "imageHint": "watchtower 19-2"
+    },
+    {
+      "id": "wp19.3",
+      "description": "A Sentinela 3 2019",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/201909/T/pt/wp_T_201909_lg.jpg",
+      "imageHint": "watchtower 19-3"
+    },
+    {
+      "id": "wp20.1",
+      "description": "A Sentinela 1 2020",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202001/T/pt/wp_T_202001_lg.jpg",
+      "imageHint": "watchtower 20-1"
+    },
+    {
+      "id": "wp20.2",
+      "description": "A Sentinela 2 2020",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202005/T/pt/wp_T_202005_lg.jpg",
+      "imageHint": "watchtower 20-2"
+    },
+    {
+      "id": "wp20.3",
+      "description": "A Sentinela 3 2020",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202009/T/pt/wp_T_202009_lg.jpg",
+      "imageHint": "watchtower 20-3"
+    },
+    {
+      "id": "wp21.1",
+      "description": "A Sentinela 1 2021",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202101/T/pt/wp_T_202101_lg.jpg",
+      "imageHint": "watchtower 21-1"
+    },
+    {
+      "id": "wp21.2",
+      "description": "A Sentinela 2 2021",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202105/T/pt/wp_T_202105_lg.jpg",
+      "imageHint": "watchtower 21-2"
+    },
+    {
+      "id": "wp21.3",
+      "description": "A Sentinela 3 2021",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202109/T/pt/wp_T_202109_lg.jpg",
+      "imageHint": "watchtower 21-3"
+    },
+    {
+      "id": "wp22.1",
+      "description": "A Sentinela 1 2022",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202205/T/pt/wp_T_202205_lg.jpg",
+      "imageHint": "watchtower 22-1"
+    },
+    {
+      "id": "wp23.1",
+      "description": "A Sentinela 1 2023",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202305/T/pt/wp_T_202305_lg.jpg",
+      "imageHint": "watchtower 23-1"
+    },
+    {
+      "id": "wp24.1",
+      "description": "A Sentinela 1 2024",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202407/T/pt/wp_T_202407_lg.jpg",
+      "imageHint": "watchtower 24-1"
+    },
+    {
+      "id": "wp25.1",
+      "description": "A Sentinela 1 2025",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202509/T/pt/wp_T_202509_lg.jpg",
+      "imageHint": "watchtower 25-1"
+    }
+  ]
+}

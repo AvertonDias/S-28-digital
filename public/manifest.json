@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "S-28 Digital",
+  "short_name": "S-28 Digital",
+  "description": "Sistema inteligente para gestão de inventário de publicações.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F5F5",
+  "theme_color": "#A0CFEC",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
