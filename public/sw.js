@@ -34,9 +34,14 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Skip non-GET requests and Firestore/Firebase Auth endpoints
+  // Skip non-GET requests, Vite dev requests, and Firestore/Firebase Auth endpoints
   if (
     request.method !== 'GET' || 
+    url.pathname.includes('/@vite') ||
+    url.pathname.includes('/@id') ||
+    url.pathname.includes('/@fs') ||
+    url.pathname.includes('/node_modules/') ||
+    url.pathname.includes('virtual:') ||
     url.hostname.includes('firestore.googleapis.com') || 
     url.hostname.includes('identitytoolkit.googleapis.com') || 
     url.hostname.includes('securetoken.googleapis.com')
@@ -84,23 +89,37 @@ self.addEventListener('fetch', (event) => {
     request.destination === 'script' || 
     request.destination === 'style' || 
     request.destination === 'font' || 
-    url.pathname.includes('/assets/')
+    url.pathname.includes('/assets/') ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css')
   ) {
     event.respondWith(
       caches.open(STATIC_CACHE_NAME).then(async (cache) => {
         const cachedResponse = await cache.match(request);
         const fetchPromise = fetch(request).then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
-            cache.put(request, networkResponse.clone());
+            const contentType = networkResponse.headers.get('content-type') || '';
+            // Only cache valid asset responses, not HTML fallbacks
+            if (!contentType.includes('text/html')) {
+              cache.put(request, networkResponse.clone());
+            }
           }
           return networkResponse;
         }).catch(() => null);
 
         if (cachedResponse) {
-          return cachedResponse;
+          const contentType = cachedResponse.headers.get('content-type') || '';
+          if (!contentType.includes('text/html')) {
+            return cachedResponse;
+          }
         }
         const netResp = await fetchPromise;
-        if (netResp) return netResp;
+        if (netResp) {
+          const contentType = netResp.headers.get('content-type') || '';
+          if (!contentType.includes('text/html')) {
+            return netResp;
+          }
+        }
         return new Response('', { status: 404, statusText: 'Not Found' });
       })
     );
