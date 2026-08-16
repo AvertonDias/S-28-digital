@@ -551,6 +551,36 @@
       "description": "A Sentinela 1 2025",
       "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202509/T/pt/wp_T_202509_lg.jpg",
       "imageHint": "watchtower 25-1"
+    },
+    {
+      "id": "wp26.1",
+      "description": "A Sentinela 1 2026",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202609/T/pt/wp_T_202609_lg.jpg",
+      "imageHint": "watchtower 26-1"
+    },
+    {
+      "id": "wp27.1",
+      "description": "A Sentinela 1 2027 - Saúde Mental",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202701/T/pt/wp_T_202701_lg.jpg",
+      "imageHint": "watchtower 27-1 mental health"
+    },
+    {
+      "id": "wp27.2",
+      "description": "A Sentinela 2 2027 - Futuro Seguro",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/wp/202709/T/pt/wp_T_202709_lg.jpg",
+      "imageHint": "watchtower 27-2 future"
+    },
+    {
+      "id": "g27.1",
+      "description": "Despertai! 1 2027 - Sofrimento",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/202703/T/pt/g_T_202703_lg.jpg",
+      "imageHint": "awake 27-1 suffering"
+    },
+    {
+      "id": "g27.2",
+      "description": "Despertai! 2 2027 - Mundo em Crise",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/g/202707/T/pt/g_T_202707_lg.jpg",
+      "imageHint": "awake 27-2 crisis"
     }
   ]
 }

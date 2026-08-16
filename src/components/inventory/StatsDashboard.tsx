@@ -12,7 +12,8 @@ import {
   Cell
 } from 'recharts';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
+import { fetchMultipleMonthsCached } from '@/lib/monthly-records-cache';
 import { format, subMonths, startOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Loader2, TrendingUp, Package, MoveUpRight, AlertOctagon, Activity, AlertCircle, CalendarDays } from 'lucide-react';
@@ -81,18 +82,8 @@ export function StatsDashboard({ targetUserId }: StatsDashboardProps) {
       setLoading(true);
       
       try {
-        const allMonthsRecords: Record<string, Record<string, any>> = {};
-        
-        // Otimização: Carrega dados via getDocs para economizar leituras
-        for (const month of lastHistoryMonths) {
-          const colRef = collection(db, 'users', activeUserId, 'monthly_records', month.key, 'items');
-          const snapshot = await getDocs(colRef);
-          const monthItems: Record<string, any> = {};
-          snapshot.forEach(docSnap => {
-            monthItems[docSnap.id] = docSnap.data();
-          });
-          allMonthsRecords[month.key] = monthItems;
-        }
+        const monthKeys = lastHistoryMonths.map(m => m.key);
+        const allMonthsRecords = await fetchMultipleMonthsCached(db, activeUserId, monthKeys);
 
         const resolveItemMeta = (itemId: string, data: any) => {
           let name = data?.item;

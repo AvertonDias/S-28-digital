@@ -24,7 +24,8 @@ import {
 } from "lucide-react";
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, getDocs } from 'firebase/firestore';
+import { collection, doc } from 'firebase/firestore';
+import { calculateSmartStockCached } from '@/lib/monthly-records-cache';
 import { format, subMonths, startOfMonth, addMonths, setMonth, addYears, subYears } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { OFFICIAL_PUBLICATIONS } from "@/app/lib/publications";
@@ -87,38 +88,8 @@ export default function InventoryReportPage() {
     async function calculateSmartMinStock() {
       if (!db || !activeUserId || !isMounted || !selectedMonth) return;
       
-      const last12Months = Array.from({ length: 12 }, (_, i) => i + 1).map(i => format(subMonths(selectedMonth, i), 'yyyy-MM'));
-      const itemOutgoings: Record<string, number[]> = {};
-
       try {
-        const snapshots = await Promise.all(
-          last12Months.map(mKey => 
-            getDocs(collection(db, 'users', activeUserId, 'monthly_records', mKey, 'items'))
-          )
-        );
-
-        snapshots.forEach(snap => {
-          snap.forEach(docSnap => {
-            const d = docSnap.data();
-            const prev = Number(d.previous) || 0;
-            const rec = Number(d.received) || 0;
-            const curr = Number(d.current) || 0;
-            const outgoing = Math.max(0, (prev + rec) - curr);
-            
-            if (!itemOutgoings[docSnap.id]) itemOutgoings[docSnap.id] = [];
-            itemOutgoings[docSnap.id].push(outgoing);
-          });
-        });
-
-        const smartMins: Record<string, number> = {};
-        const averages: Record<string, number> = {};
-        Object.entries(itemOutgoings).forEach(([id, outs]) => {
-          if (outs.length === 0) return;
-          const totalOut = outs.reduce((a, b) => a + b, 0);
-          const avg = totalOut / outs.length;
-          smartMins[id] = Math.max(1, Math.ceil(avg * 1.2));
-          averages[id] = avg;
-        });
+        const { smartMins, averages } = await calculateSmartStockCached(db, activeUserId, selectedMonth, 12);
         setHistoricalMinStock(smartMins);
         setRawAverages(averages);
       } catch (e) {

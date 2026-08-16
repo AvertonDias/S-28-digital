@@ -93,6 +93,8 @@ export const OFFICIAL_PUBLICATIONS: Omit<InventoryItem, 'id' | 'previous' | 'rec
   { code: '', item: 'Despertai! N.º 1 2024*', abbr: 'g24.1', category: 'Revistas para o público', imageKey: 'g24.1' },
   { code: '', item: 'Despertai! N.º 1 2025*', abbr: 'g25.1', category: 'Revistas para o público', imageKey: 'g25.1' },
   { code: '', item: 'Despertai! N.º 1 2026*', abbr: 'g26.1', category: 'Revistas para o público', imageKey: 'g26.1' },
+  { code: '', item: 'Despertai! N.º 1 2027*', abbr: 'g27.1', category: 'Revistas para o público', imageKey: 'g27.1' },
+  { code: '', item: 'Despertai! N.º 2 2027*', abbr: 'g27.2', category: 'Revistas para o público', imageKey: 'g27.2' },
   
   { code: '', item: 'Sentinela N.º 1 2018*', abbr: 'wp18.1', category: 'Revistas para o público', imageKey: 'wp18.1' },
   { code: '', item: 'Sentinela N.º 2 2018*', abbr: 'wp18.2', category: 'Revistas para o público', imageKey: 'wp18.2' },
@@ -110,5 +112,8 @@ export const OFFICIAL_PUBLICATIONS: Omit<InventoryItem, 'id' | 'previous' | 'rec
   { code: '', item: 'Sentinela N.º 1 2023*', abbr: 'wp23.1', category: 'Revistas para o público', imageKey: 'wp23.1' },
   { code: '', item: 'Sentinela N.º 1 2024*', abbr: 'wp24.1', category: 'Revistas para o público', imageKey: 'wp24.1' },
   { code: '', item: 'Sentinela N.º 1 2025*', abbr: 'wp25.1', category: 'Revistas para o público', imageKey: 'wp25.1' },
+  { code: '', item: 'Sentinela N.º 1 2026*', abbr: 'wp26.1', category: 'Revistas para o público', imageKey: 'wp26.1' },
+  { code: '', item: 'Sentinela N.º 1 2027*', abbr: 'wp27.1', category: 'Revistas para o público', imageKey: 'wp27.1' },
+  { code: '', item: 'Sentinela N.º 2 2027*', abbr: 'wp27.2', category: 'Revistas para o público', imageKey: 'wp27.2' },
   { code: '', item: 'Todas as outras revistas para o público', category: 'Revistas para o público' },
 ];

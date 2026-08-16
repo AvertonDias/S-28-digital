@@ -35,10 +35,13 @@ import {
   RotateCcw,
   XCircle,
   Copy,
-  LayoutGrid
+  LayoutGrid,
+  Pencil,
+  FileDown,
+  Printer
 } from "lucide-react";
 import { useRouter } from 'next/navigation';
-import { cn } from "@/lib/utils";
+import { cn, cleanOklabForHtml2Canvas } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -123,6 +126,16 @@ export default function OrderFormPage() {
     sentinelaGQty: '0',
   });
 
+  const [editingPublisher, setEditingPublisher] = useState<Publisher | null>(null);
+  const [editPubForm, setEditPubForm] = useState({
+    name: '',
+    apostilaQty: '0',
+    apostilaGQty: '0',
+    sentinelaQty: '0',
+    sentinelaGQty: '0',
+  });
+  const [isDownloadingPDF, setIsDownloadingPDF] = useState(false);
+
   const [selectedPubForDelivery, setSelectedPubForDelivery] = useState<Publisher | null>(null);
   const [orderedIds, setOrderedIds] = useState<string[]>([]);
   const [deleteConfig, setDeleteConfig] = useState<{ id: string, name: string } | null>(null);
@@ -158,12 +171,12 @@ export default function OrderFormPage() {
   }, []);
 
   useEffect(() => {
-    if (!selectedPubForDelivery && !isAddModalOpen && !deleteConfig && !isClearConfirmOpen && !toggleConfig && !confirmQtyConfig) {
+    if (!selectedPubForDelivery && !isAddModalOpen && !editingPublisher && !deleteConfig && !isClearConfirmOpen && !toggleConfig && !confirmQtyConfig) {
       unlockBody();
       const t = setTimeout(unlockBody, 400);
       return () => clearTimeout(t);
     }
-  }, [selectedPubForDelivery, isAddModalOpen, deleteConfig, isClearConfirmOpen, toggleConfig, confirmQtyConfig, unlockBody]);
+  }, [selectedPubForDelivery, isAddModalOpen, editingPublisher, deleteConfig, isClearConfirmOpen, toggleConfig, confirmQtyConfig, unlockBody]);
 
   const apostilaPeriodHistory = useMemo(() => {
     const month = historyMonth.getMonth();
@@ -367,6 +380,173 @@ export default function OrderFormPage() {
     });
   };
 
+  const handleOpenEditModal = (pub: Publisher) => {
+    setEditingPublisher(pub);
+    setEditPubForm({
+      name: pub.name || '',
+      apostilaQty: String(pub.apostilaQty ?? 0),
+      apostilaGQty: String(pub.apostilaGQty ?? 0),
+      sentinelaQty: String(pub.sentinelaQty ?? 0),
+      sentinelaGQty: String(pub.sentinelaGQty ?? 0),
+    });
+  };
+
+  const handleSaveEditPublisher = () => {
+    if (!editingPublisher || !activeUserId || !db) return;
+    const trimmedName = editPubForm.name.trim();
+    if (!trimmedName) {
+      toast({ variant: "destructive", title: "Nome Obrigatório", description: "Informe o nome do publicador." });
+      return;
+    }
+
+    const isDuplicate = publishers.some(
+      p => p.id !== editingPublisher.id && p.name.trim().toLowerCase() === trimmedName.toLowerCase()
+    );
+    if (isDuplicate) {
+      toast({ variant: "destructive", title: "Nome Duplicado", description: `Já existe outro publicador cadastrado com o nome "${trimmedName}".` });
+      return;
+    }
+
+    const updatedPublisher: Publisher = {
+      ...editingPublisher,
+      name: trimmedName,
+      apostilaQty: Math.max(0, parseInt(editPubForm.apostilaQty) || 0),
+      apostilaGQty: Math.max(0, parseInt(editPubForm.apostilaGQty) || 0),
+      sentinelaQty: Math.max(0, parseInt(editPubForm.sentinelaQty) || 0),
+      sentinelaGQty: Math.max(0, parseInt(editPubForm.sentinelaGQty) || 0),
+    };
+
+    const newList = publishers.map(p => p.id === editingPublisher.id ? updatedPublisher : p);
+    const publishersRef = doc(db, 'users', activeUserId, 'order_form', 'publishers');
+    setDocumentNonBlocking(publishersRef, { list: newList }, { merge: true });
+
+    if (selectedPubForDelivery?.id === editingPublisher.id) {
+      setSelectedPubForDelivery(updatedPublisher);
+    }
+
+    toast({
+      title: "Alterações Salvas!",
+      description: `As quantidades de "${updatedPublisher.name}" foram atualizadas com sucesso.`,
+    });
+
+    setEditingPublisher(null);
+  };
+
+  const handleDownloadPDF = async () => {
+    if (isDownloadingPDF) return;
+    setIsDownloadingPDF(true);
+
+    toast({
+      title: "Gerando PDF da Lista...",
+      description: "Formatando publicadores e pedidos para impressão...",
+    });
+
+    try {
+      const jspdfModule = await import('jspdf');
+      const jsPDF = jspdfModule.jsPDF || jspdfModule.default;
+      const html2canvas = (await import('html2canvas')).default;
+
+      const element = document.getElementById('periodicals-delivery-pdf-content');
+      if (!element) throw new Error('Elemento de impressão não encontrado');
+
+      const scale = 2.5;
+      const canvas = await html2canvas(element, {
+        scale: scale,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+        windowWidth: 1000,
+        onclone: cleanOklabForHtml2Canvas,
+      });
+
+      const pdf = new jsPDF({
+        orientation: 'p',
+        unit: 'mm',
+        format: 'a4',
+      });
+
+      const sideMarginMm = 8;
+      const topBottomMarginMm = 8;
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const contentWidthMm = pdfWidth - (sideMarginMm * 2);
+      const pxToMm = contentWidthMm / canvas.width;
+
+      const rows = Array.from(element.querySelectorAll('tr'));
+      const rect = element.getBoundingClientRect();
+
+      const rowData = rows.map(row => {
+        const rowRect = row.getBoundingClientRect();
+        return {
+          top: (rowRect.top - rect.top) * scale,
+          height: rowRect.height * scale,
+          bottom: (rowRect.top - rect.top + rowRect.height) * scale
+        };
+      });
+
+      let currentYPx = 0;
+      let pageNum = 1;
+      const now = new Date();
+      const timestamp = format(now, "dd/MM/yyyy HH:mm");
+
+      while (currentYPx < canvas.height - 5) {
+        if (pageNum > 1) {
+          pdf.addPage();
+        }
+
+        const availableHeightPx = (pdfHeight - (topBottomMarginMm * 2) - 6) / pxToMm;
+        let sliceHeightPx = Math.min(availableHeightPx, canvas.height - currentYPx);
+
+        const rowsInThisSlice = rowData.filter(r => 
+          r.top >= currentYPx - 2 && 
+          r.bottom <= currentYPx + availableHeightPx + 2
+        );
+
+        if (rowsInThisSlice.length > 0 && (currentYPx + sliceHeightPx < canvas.height - 15)) {
+          const lastRow = rowsInThisSlice[rowsInThisSlice.length - 1];
+          sliceHeightPx = lastRow.bottom - currentYPx;
+        }
+
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = canvas.width;
+        tempCanvas.height = sliceHeightPx;
+        const ctx = tempCanvas.getContext('2d');
+
+        if (ctx) {
+          ctx.drawImage(canvas, 0, currentYPx, canvas.width, sliceHeightPx, 0, 0, canvas.width, sliceHeightPx);
+          const pageImgData = tempCanvas.toDataURL('image/png');
+          pdf.addImage(pageImgData, 'PNG', sideMarginMm, topBottomMarginMm, contentWidthMm, sliceHeightPx * pxToMm);
+
+          pdf.setFontSize(7);
+          pdf.setTextColor(120);
+          pdf.text(`Lista de Entrega de Periódicos`, sideMarginMm, pdfHeight - 4);
+          pdf.text(`Página ${pageNum}`, pdfWidth / 2, pdfHeight - 4, { align: 'center' });
+          pdf.text(`Impresso por S-28 Digital em ${timestamp}`, pdfWidth - sideMarginMm, pdfHeight - 4, { align: 'right' });
+        }
+
+        currentYPx += sliceHeightPx;
+        pageNum++;
+      }
+
+      const fileDate = format(new Date(), 'yyyy-MM-dd');
+      pdf.save(`Lista_Entrega_Periodicos_${fileDate}.pdf`);
+
+      toast({
+        title: "PDF gerado com sucesso!",
+        description: "A lista de entrega de publicações foi baixada.",
+      });
+    } catch (error) {
+      console.error('Erro ao gerar PDF da lista de entrega:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao gerar PDF",
+        description: "Não foi possível gerar o documento em PDF.",
+      });
+    } finally {
+      setIsDownloadingPDF(false);
+    }
+  };
+
   const saveQtyChange = (id: string, field: keyof Publisher, value: number) => {
     if (!db || !activeUserId) return;
     const newList = publishers.map(p => p.id === id ? { ...p, [field]: value } : p);
@@ -422,9 +602,6 @@ export default function OrderFormPage() {
     const currentQty = Number(pub[qtyField]) || 0;
     const hasQty = currentQty > 0;
     const isChecked = hasQty ? (state[checkField] || false) : false;
-    
-    const inputKey = `${pub.id}-${qtyField}`;
-    const displayValue = localQtyValues[inputKey] !== undefined ? localQtyValues[inputKey] : (pub[qtyField] === 0 ? '' : String(pub[qtyField] ?? ''));
 
     return (
       <div 
@@ -439,37 +616,34 @@ export default function OrderFormPage() {
           });
         }}
         className={cn(
-          "flex flex-col items-center justify-center p-2 rounded-xl border transition-all select-none h-full", 
-          hasQty ? "bg-white border-neutral-200 cursor-pointer hover:border-primary/50 hover:bg-primary/5" : "bg-neutral-50 border-neutral-100 opacity-40"
+          "flex flex-col items-center justify-center p-3 rounded-xl border transition-all select-none h-full", 
+          hasQty 
+            ? (isChecked 
+                ? "bg-accent/15 border-accent/40 cursor-pointer hover:bg-accent/20" 
+                : "bg-white border-neutral-200 cursor-pointer hover:border-primary/50 hover:bg-primary/5 shadow-xs") 
+            : "bg-neutral-50 border-neutral-100 opacity-40 cursor-not-allowed"
         )}
       >
         <span className="text-[10px] font-black uppercase tracking-widest text-foreground mb-2 text-center leading-tight">{label}</span>
         <div className="flex items-center gap-3">
-          <Input 
-            type="text" inputMode="numeric" value={displayValue}
-            onClick={(e) => e.stopPropagation()}
-            onChange={(e) => setLocalQtyValues(prev => ({ ...prev, [inputKey]: e.target.value.replace(/\D/g, '') }))}
-            onFocus={(e) => e.target.select()}
-            onBlur={() => {
-              const newValue = parseInt(localQtyValues[inputKey] || '0') || 0;
-              const oldValue = pub[qtyField] as number || 0;
-              if (newValue !== oldValue) {
-                if (oldValue > 0) {
-                  setConfirmQtyConfig({ id: pub.id, field: qtyField, newValue, oldValue, pubName: pub.name, label });
-                } else {
-                  saveQtyChange(pub.id, qtyField, newValue);
-                }
-              }
-              setLocalQtyValues(prev => { const n = { ...prev }; delete n[inputKey]; return n; });
-            }}
-            className="w-12 h-9 p-1 text-center font-black text-sm bg-neutral-50 rounded-lg"
-            placeholder="0"
-          />
+          <div 
+            className={cn(
+              "w-10 h-9 flex items-center justify-center rounded-lg font-black text-sm transition-colors border",
+              hasQty 
+                ? (isChecked 
+                    ? "bg-accent/20 border-accent/30 text-accent-foreground" 
+                    : "bg-neutral-100/90 border-neutral-200 text-neutral-800") 
+                : "bg-neutral-100/40 border-neutral-100 text-neutral-400"
+            )}
+            title="Quantidade fixa cadastrada (edite pelo botão de editar)"
+          >
+            {currentQty}
+          </div>
           <div className={cn(
-            "h-6 w-6 border-2 rounded-md flex items-center justify-center transition-colors",
-            isChecked ? "bg-primary border-primary text-primary-foreground" : "border-neutral-300 text-transparent"
+            "h-6 w-6 border-2 rounded-md flex items-center justify-center transition-colors shrink-0",
+            isChecked ? "bg-primary border-primary text-primary-foreground" : "border-neutral-300 bg-white text-transparent"
           )}>
-            <CheckIcon className="h-4 w-4" />
+            <CheckIcon className="h-4 w-4 stroke-[3]" />
           </div>
         </div>
       </div>
@@ -480,7 +654,7 @@ export default function OrderFormPage() {
   if (isUserLoading || isCheckingHelper || !user) return <div className="p-20 text-center"><Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" /></div>;
 
   return (
-    <div className="min-h-screen bg-neutral-50 pt-20 pb-12 px-2 sm:px-4 font-body">
+    <div className="bg-neutral-50 pt-20 pb-12 px-2 sm:px-4 font-body w-full">
       <div className="max-w-6xl mx-auto space-y-4">
         
         {helperInvite && (
@@ -506,7 +680,17 @@ export default function OrderFormPage() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center gap-2.5">
+            <Button 
+              variant="outline" 
+              onClick={handleDownloadPDF}
+              disabled={isDownloadingPDF || publishers.length === 0}
+              className="bg-white border-neutral-200 hover:bg-primary/5 hover:border-primary/40 font-black uppercase text-[10px] tracking-widest h-9 px-4 w-full sm:w-auto shadow-sm gap-2 text-foreground"
+            >
+              {isDownloadingPDF ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <FileDown className="h-4 w-4 text-primary" />}
+              <span>Gerar PDF da Lista</span>
+            </Button>
+
             {activeTab === 'delivery' && (
               <Button 
                 variant="outline" 
@@ -516,7 +700,9 @@ export default function OrderFormPage() {
                 <RotateCcw className="h-4 w-4 mr-2" /> Limpar Lista Visual
               </Button>
             )}
-            <Button onClick={() => setIsAddModalOpen(true)} className="bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest h-9 px-6 w-full sm:w-auto"><Plus className="h-4 w-4 mr-2" /> Novo Registro</Button>
+            <Button onClick={() => setIsAddModalOpen(true)} className="bg-primary hover:bg-primary/90 font-black uppercase text-[10px] tracking-widest h-9 px-5 w-full sm:w-auto">
+              <Plus className="h-4 w-4 mr-2" /> Novo Registro
+            </Button>
           </div>
         </div>
 
@@ -589,29 +775,45 @@ export default function OrderFormPage() {
                     <Card 
                       key={pub.id} 
                       onClick={() => setSelectedPubForDelivery(pub)}
-                      className="cursor-pointer hover:shadow-md transition-all active:scale-[0.98] border-none shadow-sm overflow-hidden group"
+                      className="cursor-pointer hover:shadow-md transition-all active:scale-[0.98] border-none shadow-sm overflow-hidden group bg-white"
                     >
-                      <CardContent className="p-4 flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-3 overflow-hidden">
+                      <CardContent className="p-4 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 overflow-hidden flex-1 min-w-0">
                           <div className={cn(
                             "h-10 w-10 rounded-full flex items-center justify-center shrink-0 transition-colors",
                             totalItems === 0 ? "bg-neutral-100 text-neutral-400" : (pendingCount === 0 ? "bg-accent/20 text-accent-foreground" : "bg-primary/10 text-primary")
                           )}>
                             {pendingCount === 0 && totalItems > 0 ? <CheckIcon className="h-5 w-5" /> : <User className="h-5 w-5" />}
                           </div>
-                          <div className="text-left overflow-hidden">
+                          <div className="text-left overflow-hidden min-w-0">
                             <p className="font-black uppercase text-sm truncate leading-none">{pub.name}</p>
-                            <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-tight mt-1">
+                            <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-tight mt-1 truncate">
                               {totalItems === 0 ? 'Sem pedidos fixos' : `${totalItems} Itens • ${pendingCount === 0 ? 'Tudo entregue' : `${pendingCount} pendente(s)`}`}
                             </p>
                           </div>
                         </div>
-                        <Badge variant={pendingCount === 0 ? "secondary" : "default"} className={cn(
-                          "shrink-0 font-black uppercase text-[8px] tracking-widest",
-                          pendingCount === 0 && totalItems > 0 ? "bg-accent/20 text-accent-foreground" : ""
-                        )}>
-                          {pendingCount === 0 && totalItems > 0 ? "OK" : (pendingCount > 0 ? `${pendingCount} PEND.` : "Vazio")}
-                        </Badge>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenEditModal(pub);
+                            }}
+                            title="Editar quantidades do publicador"
+                            className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+
+                          <Badge variant={pendingCount === 0 ? "secondary" : "default"} className={cn(
+                            "shrink-0 font-black uppercase text-[8px] tracking-widest",
+                            pendingCount === 0 && totalItems > 0 ? "bg-accent/20 text-accent-foreground" : ""
+                          )}>
+                            {pendingCount === 0 && totalItems > 0 ? "OK" : (pendingCount > 0 ? `${pendingCount} PEND.` : "Vazio")}
+                          </Badge>
+                        </div>
                       </CardContent>
                     </Card>
                   );
@@ -731,7 +933,25 @@ export default function OrderFormPage() {
                           className="border-none shadow-none focus-visible:ring-0 font-black uppercase text-sm h-8 bg-transparent p-0"
                         />
                       </div>
-                      <Button variant="ghost" size="icon" onClick={() => setDeleteConfig({ id: pub.id, name: pub.name })} className="h-8 w-8 text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                      <div className="flex items-center gap-1">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={() => handleOpenEditModal(pub)} 
+                          title="Editar quantidades do publicador"
+                          className="h-8 w-8 text-primary hover:bg-primary/10 rounded-lg"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={() => setDeleteConfig({ id: pub.id, name: pub.name })} 
+                          className="h-8 w-8 text-destructive hover:bg-destructive/10 rounded-lg"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                       {renderItemCell(pub, 'apostila', 'apostilaQty', 'Apostila (N)')}
@@ -769,7 +989,31 @@ export default function OrderFormPage() {
                 <div className="bg-primary/20 p-2 rounded-lg"><User className="h-5 w-5 text-primary" /></div>
                 <DialogTitle className="uppercase font-black text-lg tracking-tight">{selectedPubForDelivery?.name}</DialogTitle>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => { selectedPubForDelivery && setDeleteConfig({ id: selectedPubForDelivery.id, name: selectedPubForDelivery.name }); }} className="h-8 w-8 text-destructive"><Trash2 className="h-4 w-4" /></Button>
+              <div className="flex items-center gap-1">
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={() => { 
+                    if (selectedPubForDelivery) {
+                      handleOpenEditModal(selectedPubForDelivery);
+                    }
+                  }} 
+                  title="Editar quantidades"
+                  className="h-8 w-8 text-primary hover:bg-primary/10 rounded-lg"
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={() => { 
+                    selectedPubForDelivery && setDeleteConfig({ id: selectedPubForDelivery.id, name: selectedPubForDelivery.name }); 
+                  }} 
+                  className="h-8 w-8 text-destructive hover:bg-destructive/10 rounded-lg"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
             <DialogDescription className="text-[10px] font-bold uppercase text-muted-foreground mt-2">Escolha a publicação para marcar a entrega</DialogDescription>
           </DialogHeader>
@@ -785,8 +1029,18 @@ export default function OrderFormPage() {
             )}
           </div>
 
-          <DialogFooter className="p-6 bg-neutral-50 border-t border-neutral-100">
-            <Button variant="ghost" onClick={() => setSelectedPubForDelivery(null)} className="w-full font-black uppercase text-[10px] tracking-widest h-12">Fechar Detalhes</Button>
+          <DialogFooter className="p-6 bg-neutral-50 border-t border-neutral-100 flex flex-col sm:flex-row gap-2">
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                const p = selectedPubForDelivery;
+                if (p) handleOpenEditModal(p);
+              }}
+              className="w-full font-black uppercase text-[10px] tracking-widest h-11 border-primary/30 text-primary hover:bg-primary/10 gap-2"
+            >
+              <Pencil className="h-3.5 w-3.5" /> Editar Quantidades
+            </Button>
+            <Button variant="ghost" onClick={() => setSelectedPubForDelivery(null)} className="w-full font-black uppercase text-[10px] tracking-widest h-11">Fechar Detalhes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -945,6 +1199,237 @@ export default function OrderFormPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Modal para Editar Publicador e Quantidades */}
+      <Dialog open={!!editingPublisher} onOpenChange={(open) => !open && setEditingPublisher(null)}>
+        <DialogContent 
+          className="sm:max-w-[450px] p-0 overflow-hidden border-none shadow-2xl [&>button:last-child]:hidden"
+          onPointerDownOutside={(e) => e.preventDefault()}
+        >
+          <DialogHeader className="p-6 bg-primary/5 border-b border-primary/10 text-left">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="bg-primary/20 p-2 rounded-lg"><Pencil className="h-5 w-5 text-primary" /></div>
+              <DialogTitle className="uppercase font-black text-lg">Editar Quantidades</DialogTitle>
+            </div>
+            <DialogDescription className="text-xs font-bold uppercase text-muted-foreground">
+              Atualize o nome ou os pedidos fixos de periódicos do publicador.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="p-6 space-y-6">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest ml-1">Nome do Publicador</Label>
+              <Input 
+                placeholder="Ex: João Silva" 
+                value={editPubForm.name} 
+                onChange={(e) => setEditPubForm(prev => ({ ...prev, name: e.target.value }))} 
+                className="font-bold uppercase h-11" 
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest">Apostila (N)</Label>
+                <Input 
+                  type="number" 
+                  min="0"
+                  value={editPubForm.apostilaQty} 
+                  onChange={(e) => setEditPubForm(prev => ({ ...prev, apostilaQty: e.target.value }))} 
+                  className="font-black text-center h-11 text-base" 
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest">Apostila (G)</Label>
+                <Input 
+                  type="number" 
+                  min="0"
+                  value={editPubForm.apostilaGQty} 
+                  onChange={(e) => setEditPubForm(prev => ({ ...prev, apostilaGQty: e.target.value }))} 
+                  className="font-black text-center h-11 text-base" 
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest">Sentinela (N)</Label>
+                <Input 
+                  type="number" 
+                  min="0"
+                  value={editPubForm.sentinelaQty} 
+                  onChange={(e) => setEditPubForm(prev => ({ ...prev, sentinelaQty: e.target.value }))} 
+                  className="font-black text-center h-11 text-base" 
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest">Sentinela (G)</Label>
+                <Input 
+                  type="number" 
+                  min="0"
+                  value={editPubForm.sentinelaGQty} 
+                  onChange={(e) => setEditPubForm(prev => ({ ...prev, sentinelaGQty: e.target.value }))} 
+                  className="font-black text-center h-11 text-base" 
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter className="p-6 bg-neutral-50 border-t flex flex-col gap-3">
+            <Button 
+              onClick={handleSaveEditPublisher} 
+              disabled={!editPubForm.name.trim()} 
+              className="w-full h-12 bg-primary font-black uppercase tracking-widest"
+            >
+              <Save className="h-4 w-4 mr-2" /> Salvar Alterações
+            </Button>
+            <Button 
+              variant="ghost" 
+              onClick={() => setEditingPublisher(null)} 
+              className="w-full font-bold uppercase text-[10px] tracking-widest"
+            >
+              Cancelar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Hidden container for PDF Export */}
+      <div 
+        id="periodicals-delivery-pdf-content" 
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          transform: 'translateX(-200vw)',
+          opacity: 0,
+          pointerEvents: 'none',
+          zIndex: -9999,
+          width: '1000px',
+          backgroundColor: '#ffffff',
+          color: '#0f172a',
+          fontFamily: 'Arial, Helvetica, sans-serif',
+          padding: '36px 40px',
+          boxSizing: 'border-box'
+        }}
+      >
+        {/* PDF Header */}
+        <div style={{ borderBottom: '2px solid #0f172a', paddingBottom: '16px', marginBottom: '20px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div>
+              <h1 style={{ fontSize: '20px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.05em', margin: 0, color: '#0f172a' }}>
+                Lista de Entrega de Publicações & Periódicos
+              </h1>
+              <p style={{ fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', color: '#475569', marginTop: '4px', marginBottom: 0 }}>
+                {ownerProfile?.congregation ? `Congregação: ${ownerProfile.congregation.toUpperCase()}` : 'Controle de Distribuição de Periódicos'}
+              </p>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <span style={{ display: 'inline-block', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', padding: '4px 10px', borderRadius: '6px', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', color: '#334155' }}>
+                Emissão: {format(new Date(), "dd/MM/yyyy 'às' HH:mm")}
+              </span>
+            </div>
+          </div>
+
+          {/* Totals Summary */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '10px', marginTop: '16px' }}>
+            <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 12px', textAlign: 'center' }}>
+              <div style={{ fontSize: '9px', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>Publicadores</div>
+              <div style={{ fontSize: '16px', fontWeight: 900, color: '#0f172a', marginTop: '2px' }}>{publishers.length}</div>
+            </div>
+            <div style={{ backgroundColor: '#eff6ff', border: '1px solid #dbeafe', borderRadius: '8px', padding: '8px 12px', textAlign: 'center' }}>
+              <div style={{ fontSize: '9px', fontWeight: 800, textTransform: 'uppercase', color: '#2563eb' }}>Apostila (N)</div>
+              <div style={{ fontSize: '16px', fontWeight: 900, color: '#1d4ed8', marginTop: '2px' }}>{totals.apostila}</div>
+            </div>
+            <div style={{ backgroundColor: '#eef2ff', border: '1px solid #e0e7ff', borderRadius: '8px', padding: '8px 12px', textAlign: 'center' }}>
+              <div style={{ fontSize: '9px', fontWeight: 800, textTransform: 'uppercase', color: '#4f46e5' }}>Apostila (G)</div>
+              <div style={{ fontSize: '16px', fontWeight: 900, color: '#4338ca', marginTop: '2px' }}>{totals.apostilaG}</div>
+            </div>
+            <div style={{ backgroundColor: '#ecfdf5', border: '1px solid #d1fae5', borderRadius: '8px', padding: '8px 12px', textAlign: 'center' }}>
+              <div style={{ fontSize: '9px', fontWeight: 800, textTransform: 'uppercase', color: '#059669' }}>Sentinela (N)</div>
+              <div style={{ fontSize: '16px', fontWeight: 900, color: '#047857', marginTop: '2px' }}>{totals.sentinela}</div>
+            </div>
+            <div style={{ backgroundColor: '#f0fdfa', border: '1px solid #ccfbf1', borderRadius: '8px', padding: '8px 12px', textAlign: 'center' }}>
+              <div style={{ fontSize: '9px', fontWeight: 800, textTransform: 'uppercase', color: '#0d9488' }}>Sentinela (G)</div>
+              <div style={{ fontSize: '16px', fontWeight: 900, color: '#0f766e', marginTop: '2px' }}>{totals.sentinelaG}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* PDF Table */}
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
+          <thead>
+            <tr style={{ backgroundColor: '#0f172a', color: '#ffffff' }}>
+              <th style={{ padding: '8px 6px', textAlign: 'center', fontWeight: 900, textTransform: 'uppercase', width: '5%', border: '1px solid #0f172a' }}>Nº</th>
+              <th style={{ padding: '8px 10px', textAlign: 'left', fontWeight: 900, textTransform: 'uppercase', width: '28%', border: '1px solid #0f172a' }}>Nome do Publicador</th>
+              <th style={{ padding: '8px 10px', textAlign: 'left', fontWeight: 900, textTransform: 'uppercase', width: '37%', border: '1px solid #0f172a' }}>Publicações Fixas (O que recebe)</th>
+              <th style={{ padding: '8px 6px', textAlign: 'center', fontWeight: 900, textTransform: 'uppercase', width: '8%', border: '1px solid #0f172a' }}>Total</th>
+              <th style={{ padding: '8px 10px', textAlign: 'center', fontWeight: 900, textTransform: 'uppercase', width: '22%', border: '1px solid #0f172a' }}>Já Recebeu?</th>
+            </tr>
+          </thead>
+          <tbody>
+            {publishers
+              .slice()
+              .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+              .map((pub, index) => {
+                const items: string[] = [];
+                if (pub.apostilaQty > 0) items.push(`Apostila (N): ${pub.apostilaQty}`);
+                if (pub.apostilaGQty > 0) items.push(`Apostila (G): ${pub.apostilaGQty}`);
+                if (pub.sentinelaQty > 0) items.push(`Sentinela (N): ${pub.sentinelaQty}`);
+                if (pub.sentinelaGQty > 0) items.push(`Sentinela (G): ${pub.sentinelaGQty}`);
+
+                const totalPubQty = (pub.apostilaQty || 0) + (pub.apostilaGQty || 0) + (pub.sentinelaQty || 0) + (pub.sentinelaGQty || 0);
+                const isEven = index % 2 === 0;
+
+                return (
+                  <tr key={pub.id} style={{ backgroundColor: isEven ? '#ffffff' : '#f8fafc' }}>
+                    <td style={{ padding: '8px 6px', textAlign: 'center', fontWeight: 800, border: '1px solid #cbd5e1', color: '#64748b' }}>
+                      {index + 1}
+                    </td>
+                    <td style={{ padding: '8px 10px', fontWeight: 900, textTransform: 'uppercase', border: '1px solid #cbd5e1', color: '#0f172a' }}>
+                      {pub.name}
+                    </td>
+                    <td style={{ padding: '8px 10px', fontWeight: 700, border: '1px solid #cbd5e1', color: '#334155' }}>
+                      {items.length > 0 ? (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                          {items.map((it, itIdx) => (
+                            <span 
+                              key={itIdx} 
+                              style={{ 
+                                display: 'inline-block',
+                                backgroundColor: it.includes('Apostila') ? '#eff6ff' : '#ecfdf5',
+                                border: `1px solid ${it.includes('Apostila') ? '#bfdbfe' : '#a7f3d0'}`,
+                                color: it.includes('Apostila') ? '#1e40af' : '#065f46',
+                                padding: '2px 6px',
+                                borderRadius: '4px',
+                                fontSize: '10px',
+                                fontWeight: 800
+                              }}
+                            >
+                              {it}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span style={{ color: '#94a3b8', fontStyle: 'italic', fontSize: '10px' }}>Sem pedidos fixos</span>
+                      )}
+                    </td>
+                    <td style={{ padding: '8px 6px', textAlign: 'center', fontWeight: 900, border: '1px solid #cbd5e1', color: '#0f172a' }}>
+                      {totalPubQty > 0 ? `${totalPubQty} ex.` : '-'}
+                    </td>
+                    <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1', textAlign: 'center' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                        <div style={{ width: '16px', height: '16px', border: '1.5px solid #334155', borderRadius: '3px', display: 'inline-block' }}></div>
+                        <span style={{ fontSize: '10px', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>
+                          [ &nbsp; ] Entregue
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+          </tbody>
+        </table>
+
+        {/* Footer */}
+        <div style={{ marginTop: '20px', paddingTop: '12px', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', fontSize: '10px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+          <span>Controle de Entrega de Publicações &bull; S-28 Digital</span>
+          <span>Total Geral de Exemplares: {totals.apostila + totals.apostilaG + totals.sentinela + totals.sentinelaG} un.</span>
+        </div>
+      </div>
     </div>
   );
 }

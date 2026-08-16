@@ -356,24 +356,24 @@ function RegisterForm() {
             </div>
           </div>
 
-          <div className="flex items-start space-x-2.5 pt-2 pb-1 text-left">
+          <div className="flex items-start space-x-3 p-3 rounded-xl bg-muted/40 border border-primary/20 hover:border-primary/40 transition-colors text-left my-1">
             <Checkbox 
               id="terms-checkbox" 
               checked={acceptedTerms}
               onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
               disabled={isProcessing}
-              className="mt-0.5"
+              className="mt-0.5 h-5 w-5 rounded-md border-2 border-primary/60 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
             />
-            <div className="grid gap-1 leading-none">
+            <div className="grid gap-1 leading-none pt-0.5">
               <label 
                 htmlFor="terms-checkbox" 
-                className="text-xs text-muted-foreground font-medium cursor-pointer leading-snug"
+                className="text-xs text-foreground font-semibold cursor-pointer leading-relaxed"
               >
                 Li e concordo com a{" "}
                 <button
                   type="button"
                   onClick={() => setTermsModalOpen(true)}
-                  className="text-primary font-bold hover:underline inline"
+                  className="text-primary font-bold underline underline-offset-2 hover:text-primary/80 inline"
                 >
                   Política de Privacidade
                 </button>{" "}
@@ -381,7 +381,7 @@ function RegisterForm() {
                 <button
                   type="button"
                   onClick={() => setTermsModalOpen(true)}
-                  className="text-primary font-bold hover:underline inline"
+                  className="text-primary font-bold underline underline-offset-2 hover:text-primary/80 inline"
                 >
                   Termos de Uso
                 </button>{" "}

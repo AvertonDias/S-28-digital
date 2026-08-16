@@ -193,22 +193,22 @@ export function MandatoryProfileCheck() {
                   </button>
                 </div>
 
-                <div className="flex items-start space-x-2.5 pt-1">
+                <div className="flex items-start space-x-3 p-3 rounded-lg bg-white border border-primary/20 shadow-xs">
                   <Checkbox 
                     id="terms-mandatory-check" 
                     checked={acceptedTerms}
                     onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
-                    className="mt-0.5"
+                    className="mt-0.5 h-5 w-5 rounded-md border-2 border-primary/60 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
                   />
                   <label 
                     htmlFor="terms-mandatory-check" 
-                    className="text-xs text-neutral-700 font-medium cursor-pointer leading-tight"
+                    className="text-xs text-foreground font-semibold cursor-pointer leading-relaxed"
                   >
                     Declaro que li e aceito os{" "}
                     <button
                       type="button"
                       onClick={() => setShowTermsModal(true)}
-                      className="text-primary font-bold hover:underline inline"
+                      className="text-primary font-bold underline underline-offset-2 hover:text-primary/80 inline"
                     >
                       Termos de Uso
                     </button>{" "}
@@ -216,7 +216,7 @@ export function MandatoryProfileCheck() {
                     <button
                       type="button"
                       onClick={() => setShowTermsModal(true)}
-                      className="text-primary font-bold hover:underline inline"
+                      className="text-primary font-bold underline underline-offset-2 hover:text-primary/80 inline"
                     >
                       Política de Privacidade
                     </button>.

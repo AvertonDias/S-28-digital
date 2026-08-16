@@ -10,7 +10,8 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
+import { fetchMultipleMonthsCached } from '@/lib/monthly-records-cache';
 import { format, subMonths, startOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { OFFICIAL_PUBLICATIONS } from "@/app/lib/publications";
@@ -92,16 +93,8 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
       setLoading(true);
       
       try {
-        const results: Record<string, Record<string, any>> = {};
-        await Promise.all(allPotentialMonths.map(async (month) => {
-          const colRef = collection(db, 'users', activeUserId, 'monthly_records', month.key, 'items');
-          const snapshot = await getDocs(colRef);
-          const monthItems: Record<string, any> = {};
-          snapshot.forEach(docSnap => {
-            monthItems[docSnap.id] = docSnap.data();
-          });
-          results[month.key] = monthItems;
-        }));
+        const monthKeys = allPotentialMonths.map(m => m.key);
+        const results = await fetchMultipleMonthsCached(db, activeUserId, monthKeys);
         setHistoryData(results);
       } catch (e) {
         console.error("Erro ao carregar histórico:", e);

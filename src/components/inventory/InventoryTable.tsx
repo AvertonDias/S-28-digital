@@ -62,7 +62,12 @@ import {
   useMemoFirebase,
   setDocumentNonBlocking
 } from '@/firebase';
-import { collection, doc, getDocs } from 'firebase/firestore';
+import { 
+  fetchMonthItemsCached, 
+  calculateSmartStockCached, 
+  invalidateMonthCache 
+} from '@/lib/monthly-records-cache';
+import { collection, doc } from 'firebase/firestore';
 import { format, subMonths, addMonths, startOfMonth, setMonth, addYears, subYears, isAfter } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { EditCustomItemDialog } from "./EditCustomItemDialog";
@@ -143,49 +148,16 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
       if (!db || !activeUid || !isMounted || !selectedMonth) return;
       
       try {
-        const prevColRef = collection(db, 'users', activeUid, 'monthly_records', prevMonthKey, 'items');
-        const prevSnap = await getDocs(prevColRef);
-        const prevData: Record<string, any> = {};
-        prevSnap.forEach(docSnap => {
-          prevData[docSnap.id] = docSnap.data();
-        });
-        setPrevMonthItems(prevData);
+        // Carrega dados do mês anterior com cache
+        const prevData = await fetchMonthItemsCached(db, activeUid, prevMonthKey);
+        setPrevMonthItems(prevData || {});
 
-        const lastHistoryMonths = Array.from({ length: 12 }, (_, i) => i + 1).map(i => format(subMonths(selectedMonth, i), 'yyyy-MM'));
-        const itemOutgoings: Record<string, number[]> = {};
-
-        const snapshots = await Promise.all(
-          lastHistoryMonths.map(mKey => 
-            getDocs(collection(db, 'users', activeUid, 'monthly_records', mKey, 'items'))
-          )
-        );
-
-        snapshots.forEach(snap => {
-          snap.forEach(docSnap => {
-            const d = docSnap.data();
-            const prev = Number(d.previous) || 0;
-            const rec = Number(d.received) || 0;
-            const curr = Number(d.current) || 0;
-            const outgoing = Math.max(0, (prev + rec) - curr);
-            
-            if (!itemOutgoings[docSnap.id]) itemOutgoings[docSnap.id] = [];
-            itemOutgoings[docSnap.id].push(outgoing);
-          });
-        });
-
-        const smartMins: Record<string, number> = {};
-        const averages: Record<string, number> = {};
-        Object.entries(itemOutgoings).forEach(([id, outs]) => {
-          if (outs.length === 0) return;
-          const totalOut = outs.reduce((a, b) => a + b, 0);
-          const avg = totalOut / outs.length;
-          smartMins[id] = Math.max(1, Math.ceil(avg * 1.2));
-          averages[id] = avg;
-        });
+        // Calcula médias e estoque inteligente com cache compartilhado
+        const { smartMins, averages } = await calculateSmartStockCached(db, activeUid, selectedMonth, 12);
         setHistoricalMinStock(smartMins);
         setRawAverages(averages);
       } catch (e) {
-        console.error("Erro ao carregar dados pesados:", e);
+        console.error("Erro ao carregar dados do inventário:", e);
       }
     }
     loadHeavyData();
@@ -325,6 +297,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
     if (!activeUid || !db || !selectedMonth) return;
     
     setLocalData(prev => ({ ...prev, [id]: { ...prev[id], [field]: value } }));
+    invalidateMonthCache(activeUid, monthKey, { id, [field]: value });
     
     const docRef = doc(db, 'users', activeUid, 'monthly_records', monthKey, 'items', id);
     setDocumentNonBlocking(docRef, { [field]: value, id, updatedAt: new Date().toISOString() }, { merge: true });
