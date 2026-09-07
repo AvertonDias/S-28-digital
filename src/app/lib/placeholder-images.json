@@ -254,51 +254,165 @@
     },
     {
       "id": "T-30",
-      "description": "Folheto O Que Você Acha da Bíblia?",
-      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-30/T/pt/T-30_T_lg.jpg",
-      "imageHint": "tract 30"
+      "description": "Folheto — Como você vê a Bíblia?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg",
+      "imageHint": "tract 30 biblia"
+    },
+    {
+      "id": "t-bbl",
+      "description": "Folheto — Como você vê a Bíblia?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg",
+      "imageHint": "tract biblia"
+    },
+    {
+      "id": "bbl",
+      "description": "Folheto — Como você vê a Bíblia?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg",
+      "imageHint": "tract biblia"
     },
     {
       "id": "T-31",
-      "description": "Folheto O Que Você Espera do Futuro?",
-      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-31/T/pt/T-31_T_lg.jpg",
-      "imageHint": "tract 31"
+      "description": "Folheto — Como você imagina o futuro?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg",
+      "imageHint": "tract 31 futuro"
+    },
+    {
+      "id": "t-ftr",
+      "description": "Folheto — Como você imagina o futuro?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg",
+      "imageHint": "tract futuro"
+    },
+    {
+      "id": "ftr",
+      "description": "Folheto — Como você imagina o futuro?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg",
+      "imageHint": "tract futuro"
     },
     {
       "id": "T-32",
-      "description": "Folheto Segredo para Família Feliz",
-      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-32/T/pt/T-32_T_lg.jpg",
-      "imageHint": "tract 32"
+      "description": "Folheto — Como Ter uma Família Feliz?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg",
+      "imageHint": "tract 32 familia"
+    },
+    {
+      "id": "t-fam",
+      "description": "Folheto — Como Ter uma Família Feliz?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg",
+      "imageHint": "tract familia"
+    },
+    {
+      "id": "fam",
+      "description": "Folheto — Como Ter uma Família Feliz?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg",
+      "imageHint": "tract familia"
     },
     {
       "id": "T-33",
-      "description": "Folheto Quem Controla o Mundo?",
-      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-33/T/pt/T-33_T_lg.jpg",
-      "imageHint": "tract 33"
+      "description": "Folheto — Quem realmente governa o mundo?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg",
+      "imageHint": "tract 33 mundo"
+    },
+    {
+      "id": "t-wld",
+      "description": "Folheto — Quem realmente governa o mundo?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg",
+      "imageHint": "tract mundo"
+    },
+    {
+      "id": "wld",
+      "description": "Folheto — Quem realmente governa o mundo?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg",
+      "imageHint": "tract mundo"
     },
     {
       "id": "T-34",
-      "description": "Folheto O Sofrimento Vai Acabar?",
-      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-34/T/pt/T-34_T_lg.jpg",
-      "imageHint": "tract 34"
+      "description": "Folheto — A Dor e a Tristeza Vão Acabar Algum Dia?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg",
+      "imageHint": "tract 34 sofrimento"
+    },
+    {
+      "id": "t-sfr",
+      "description": "Folheto — A Dor e a Tristeza Vão Acabar Algum Dia?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg",
+      "imageHint": "tract sofrimento"
+    },
+    {
+      "id": "sfr",
+      "description": "Folheto — A Dor e a Tristeza Vão Acabar Algum Dia?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg",
+      "imageHint": "tract sofrimento"
+    },
+    {
+      "id": "sff",
+      "description": "Folheto — A Dor e a Tristeza Vão Acabar Algum Dia?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg",
+      "imageHint": "tract sofrimento"
     },
     {
       "id": "T-35",
-      "description": "Folheto Voltar a Viver",
-      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-35/T/pt/T-35_T_lg.jpg",
-      "imageHint": "tract 35"
+      "description": "Folheto — Será que os mortos podem voltar a viver?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg",
+      "imageHint": "tract 35 mortos"
+    },
+    {
+      "id": "t-ded",
+      "description": "Folheto — Será que os mortos podem voltar a viver?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg",
+      "imageHint": "tract mortos"
+    },
+    {
+      "id": "ded",
+      "description": "Folheto — Será que os mortos podem voltar a viver?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg",
+      "imageHint": "tract mortos"
     },
     {
       "id": "T-36",
-      "description": "Folheto Reino",
-      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-36/T/pt/T-36_T_lg.jpg",
-      "imageHint": "tract 36"
+      "description": "Folheto — Como o Reino de Deus Vai Resolver Nossos Problemas?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg",
+      "imageHint": "tract 36 reino"
+    },
+    {
+      "id": "t-kng",
+      "description": "Folheto — Como o Reino de Deus Vai Resolver Nossos Problemas?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg",
+      "imageHint": "tract reino"
+    },
+    {
+      "id": "kng",
+      "description": "Folheto — Como o Reino de Deus Vai Resolver Nossos Problemas?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg",
+      "imageHint": "tract reino"
     },
     {
       "id": "T-37",
-      "description": "Folheto Respostas Importantes",
-      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/T-37/T/pt/T-37_T_lg.jpg",
-      "imageHint": "tract 37"
+      "description": "Folheto — Onde encontrar respostas para as grandes perguntas da vida?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-ans/T/pt/t-ans_T_lg.jpg",
+      "imageHint": "tract 37 respostas"
+    },
+    {
+      "id": "t-ans",
+      "description": "Folheto — Onde encontrar respostas para as grandes perguntas da vida?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-ans/T/pt/t-ans_T_lg.jpg",
+      "imageHint": "tract respostas"
+    },
+    {
+      "id": "ans",
+      "description": "Folheto — Onde encontrar respostas para as grandes perguntas da vida?",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-ans/T/pt/t-ans_T_lg.jpg",
+      "imageHint": "tract respostas"
+    },
+    {
+      "id": "T-38",
+      "description": "Folheto — jw.org (Respostas Importantes)",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg",
+      "imageHint": "tract 38 jw"
+    },
+    {
+      "id": "t-jw",
+      "description": "Folheto — jw.org (Respostas Importantes)",
+      "imageUrl": "https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg",
+      "imageHint": "tract jw"
     },
     {
       "id": "inv",

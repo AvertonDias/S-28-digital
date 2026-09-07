@@ -52,10 +52,41 @@ export function cleanPosterCode(rawCode: string): string {
  * folhetos e convites disponíveis no my.jw.org (Equipamento de Testemunho Público).
  */
 export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
-  't-sfr': 'https://cms-imgp.jw-cdn.org/img/p/T-34/T/pt/T-34_T_lg.jpg',
-  't-kng': 'https://cms-imgp.jw-cdn.org/img/p/T-36/T/pt/T-36_T_lg.jpg',
-  't-fam': 'https://cms-imgp.jw-cdn.org/img/p/T-32/T/pt/T-32_T_lg.jpg',
-  't-ftr': 'https://cms-imgp.jw-cdn.org/img/p/lffi/T/pt/lffi_T_lg.jpg',
+  // Folhetos Oficiais jw.org (códigos t-* e mnemônicos do WOL / jw.org)
+  't-ftr': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
+  'ftr': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
+  't-sfr': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
+  'sfr': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
+  'sff': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
+  't-fam': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
+  'fam': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
+  't-kng': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
+  'kng': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
+  't-bbl': 'https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg',
+  'bbl': 'https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg',
+  't-wld': 'https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg',
+  'wld': 'https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg',
+  't-ded': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
+  'ded': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
+  't-dth': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
+  'dth': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
+  't-ans': 'https://cms-imgp.jw-cdn.org/img/p/t-ans/T/pt/t-ans_T_lg.jpg',
+  'ans': 'https://cms-imgp.jw-cdn.org/img/p/t-ans/T/pt/t-ans_T_lg.jpg',
+  't-jw': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
+  'jw': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
+
+  // Numeração T-30 a T-38 (com fallback para imagens oficiais)
+  't-30': 'https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg',
+  't-31': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
+  't-32': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
+  't-33': 'https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg',
+  't-34': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
+  't-35': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
+  't-36': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
+  't-37': 'https://cms-imgp.jw-cdn.org/img/p/t-ans/T/pt/t-ans_T_lg.jpg',
+  't-38': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
+
+  // Outros cartazes especiais
   'wlc': 'https://cms-imgp.jw-cdn.org/img/p/lf/T/pt/lf_T_lg.jpg',
   'ffy': 'https://cms-imgp.jw-cdn.org/img/p/hf/T/pt/hf_T_lg.jpg',
   'fbc1': 'https://cms-imgp.jw-cdn.org/img/p/lff/T/pt/lff_T_lg.jpg',
@@ -63,7 +94,6 @@ export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
   'fbc1-af': 'https://cms-imgp.jw-cdn.org/img/p/lff/T/pt/lff_T_lg.jpg',
   'fbc2-af': 'https://cms-imgp.jw-cdn.org/img/p/lff/T/pt/lff_T_lg.jpg',
   'trs': 'https://cms-imgp.jw-cdn.org/img/p/lff/T/pt/lff_T_lg.jpg',
-  'sff': 'https://cms-imgp.jw-cdn.org/img/p/T-34/T/pt/T-34_T_lg.jpg',
   'pce': 'https://cms-imgp.jw-cdn.org/img/p/T-31/T/pt/T-31_T_lg.jpg',
   'nvt': 'https://cms-imgp.jw-cdn.org/img/p/inv/T/pt/inv_T_lg.jpg',
 };
@@ -73,11 +103,41 @@ export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
  * revistas (A Sentinela e Despertai!), brochuras, livros e folhetos.
  */
 export const KNOWN_POSTER_TITLES: Record<string, string> = {
-  // Cartazes Oficiais do my.jw.org (Equipamento de Testemunho Público / Cartaz Magnético Vertical)
+  // Folhetos Oficiais (jw.org / my.jw.org)
+  't-ftr': 'Como você imagina o futuro?',
+  'ftr': 'Como você imagina o futuro?',
   't-sfr': 'A Dor e a Tristeza Vão Acabar Algum Dia?',
-  't-kng': 'Como o Reino de Deus Vai Resolver Nossos Problemas?',
+  'sfr': 'A Dor e a Tristeza Vão Acabar Algum Dia?',
+  'sff': 'A Dor e a Tristeza Vão Acabar Algum Dia?',
   't-fam': 'Como Ter uma Família Feliz?',
-  't-ftr': 'É Possível Viver Feliz para Sempre?',
+  'fam': 'Como Ter uma Família Feliz?',
+  't-kng': 'Como o Reino de Deus Vai Resolver Nossos Problemas?',
+  'kng': 'Como o Reino de Deus Vai Resolver Nossos Problemas?',
+  't-bbl': 'Como você vê a Bíblia?',
+  'bbl': 'Como você vê a Bíblia?',
+  't-wld': 'Quem realmente governa o mundo?',
+  'wld': 'Quem realmente governa o mundo?',
+  't-ded': 'Será que os mortos podem voltar a viver?',
+  'ded': 'Será que os mortos podem voltar a viver?',
+  't-dth': 'Será que os mortos podem voltar a viver?',
+  'dth': 'Será que os mortos podem voltar a viver?',
+  't-ans': 'Onde encontrar respostas para as grandes perguntas da vida?',
+  'ans': 'Onde encontrar respostas para as grandes perguntas da vida?',
+  't-jw': 'Onde encontrar respostas para perguntas importantes da vida?',
+  'jw': 'Onde encontrar respostas para perguntas importantes da vida?',
+
+  // Folhetos com códigos numéricos T-30 até T-38
+  't-30': 'Como você vê a Bíblia?',
+  't-31': 'Como você imagina o futuro?',
+  't-32': 'Como Ter uma Família Feliz?',
+  't-33': 'Quem realmente governa o mundo?',
+  't-34': 'A Dor e a Tristeza Vão Acabar Algum Dia?',
+  't-35': 'Será que os mortos podem voltar a viver?',
+  't-36': 'Como o Reino de Deus Vai Resolver Nossos Problemas?',
+  't-37': 'Onde encontrar respostas para as grandes perguntas da vida?',
+  't-38': 'Onde encontrar respostas para perguntas importantes da vida?',
+
+  // Cartazes especiais de Carrinho / Display
   'wlc': 'Como a vida começou?',
   'ffy': 'Como ter uma família feliz',
   'fbc1': 'Curso bíblico gratuito — Divulgando cursos bíblicos presenciais',
@@ -85,7 +145,6 @@ export const KNOWN_POSTER_TITLES: Record<string, string> = {
   'fbc1-af': 'Curso bíblico gratuito (Africana - Presenciais)',
   'fbc2-af': 'Curso bíblico gratuito (Africana - Virtuais)',
   'trs': 'O que é ser feliz de verdade?',
-  'sff': 'O sofrimento vai ter fim?',
   'pce': 'Vamos ter paz um dia?',
   'nvt': 'Você está convidado',
 
@@ -156,17 +215,6 @@ export const KNOWN_POSTER_TITLES: Record<string, string> = {
   'ia': 'Imite a Sua Fé',
   'jy': 'Jesus — O Caminho, a Verdade e a Vida',
   'be': 'Beneficie-se da Escola do Ministério Teocrático',
-
-  // Folhetos T-30 até T-38
-  't-30': 'Como você vê a Bíblia?',
-  't-31': 'Como você vê o futuro?',
-  't-32': 'O que é preciso para ter uma família feliz?',
-  't-33': 'Quem realmente governa o mundo?',
-  't-34': 'Será que o sofrimento vai acabar algum dia?',
-  't-35': 'Será que os mortos podem voltar a viver?',
-  't-36': 'O que é o Reino de Deus?',
-  't-37': 'Onde encontrar respostas para as grandes perguntas da vida?',
-  't-38': 'O que você acha do futuro?',
 };
 
 /**
@@ -436,18 +484,35 @@ export const COMMON_POSTER_PRESETS: { code: string; name: string; type: 'carrinh
   { code: 'mvplmd', name: 'Ame as Pessoas — Faça Discípulos', type: 'display' },
   { code: 'mvpyp1', name: 'Os Jovens Perguntam — Respostas Práticas (Vol. 1)', type: 'carrinho' },
   { code: 'mvpyp2', name: 'Os Jovens Perguntam — Respostas Práticas (Vol. 2)', type: 'carrinho' },
+
+  // Folhetos Oficiais do jw.org
+  { code: 'mvpT-ftr', name: 'Como você imagina o futuro?', type: 'carrinho' },
+  { code: 'mvpT-sfr', name: 'A Dor e a Tristeza Vão Acabar Algum Dia?', type: 'carrinho' },
+  { code: 'mvpT-fam', name: 'Como Ter uma Família Feliz?', type: 'carrinho' },
+  { code: 'mvpT-kng', name: 'Como o Reino de Deus Vai Resolver Nossos Problemas?', type: 'carrinho' },
+  { code: 'mvpT-bbl', name: 'Como você vê a Bíblia?', type: 'carrinho' },
+  { code: 'mvpT-wld', name: 'Quem realmente governa o mundo?', type: 'carrinho' },
+  { code: 'mvpT-ded', name: 'Será que os mortos podem voltar a viver?', type: 'carrinho' },
+  { code: 'mvpT-ans', name: 'Onde encontrar respostas para as grandes perguntas da vida?', type: 'carrinho' },
+  { code: 'mvpT-jw', name: 'Onde encontrar respostas para perguntas importantes da vida? (jw.org)', type: 'carrinho' },
+
+  // Numeração T-30 a T-37
   { code: 'mvpT-30', name: 'Como você vê a Bíblia?', type: 'carrinho' },
-  { code: 'mvpT-31', name: 'Como você vê o futuro?', type: 'carrinho' },
-  { code: 'mvpT-32', name: 'O que é preciso para ter uma família feliz?', type: 'carrinho' },
+  { code: 'mvpT-31', name: 'Como você imagina o futuro?', type: 'carrinho' },
+  { code: 'mvpT-32', name: 'Como Ter uma Família Feliz?', type: 'carrinho' },
   { code: 'mvpT-33', name: 'Quem realmente governa o mundo?', type: 'carrinho' },
-  { code: 'mvpT-34', name: 'Será que o sofrimento vai acabar algum dia?', type: 'carrinho' },
+  { code: 'mvpT-34', name: 'A Dor e a Tristeza Vão Acabar Algum Dia?', type: 'carrinho' },
+  { code: 'mvpT-35', name: 'Será que os mortos podem voltar a viver?', type: 'carrinho' },
+  { code: 'mvpT-36', name: 'Como o Reino de Deus Vai Resolver Nossos Problemas?', type: 'carrinho' },
+  { code: 'mvpT-37', name: 'Onde encontrar respostas para as grandes perguntas da vida?', type: 'carrinho' },
+
   { code: 'mvpinv', name: 'Você está convidado', type: 'ambos' },
   { code: 'mvpjwcd1', name: 'A Bíblia no Seu Dia a Dia', type: 'display' },
   { code: 'mvpjwcd4', name: 'Acesse jw.org', type: 'display' },
 ];
 
 /**
- * Catálogo dos 38 Cartazes Oficiais de Testemunho Público do portal my.jw.org
+ * Catálogo dos Cartazes Oficiais de Testemunho Público do portal my.jw.org
  * (Equipamento de Testemunho Público / Cartaz magnético vertical)
  */
 export interface OfficialMyJwPoster {
@@ -459,7 +524,18 @@ export interface OfficialMyJwPoster {
 }
 
 export const OFFICIAL_MY_JW_POSTERS: OfficialMyJwPoster[] = [
-  { code: 'mvpT-sfr-T', name: 'A Dor e a Tristeza Vão Acabar Algum Dia?', publicationReference: 'Folheto T-34', category: 'Esperança', type: 'carrinho' },
+  // Folhetos Oficiais jw.org
+  { code: 'mvpT-ftr-T', name: 'Como você imagina o futuro?', publicationReference: 'Folheto — Futuro (T-31)', category: 'Esperança', type: 'carrinho' },
+  { code: 'mvpT-sfr-T', name: 'A Dor e a Tristeza Vão Acabar Algum Dia?', publicationReference: 'Folheto — Sofrimento (T-34)', category: 'Esperança', type: 'carrinho' },
+  { code: 'mvpT-fam-T', name: 'Como Ter uma Família Feliz?', publicationReference: 'Folheto — Família (T-32)', category: 'Família', type: 'carrinho' },
+  { code: 'mvpT-kng-T', name: 'Como o Reino de Deus Vai Resolver Nossos Problemas?', publicationReference: 'Folheto — Reino (T-36)', category: 'Reino de Deus', type: 'carrinho' },
+  { code: 'mvpT-bbl-T', name: 'Como você vê a Bíblia?', publicationReference: 'Folheto — Bíblia (T-30)', category: 'Bíblia', type: 'carrinho' },
+  { code: 'mvpT-wld-T', name: 'Quem realmente governa o mundo?', publicationReference: 'Folheto — Mundo (T-33)', category: 'Mundo', type: 'carrinho' },
+  { code: 'mvpT-ded-T', name: 'Será que os mortos podem voltar a viver?', publicationReference: 'Folheto — Mortos (T-35)', category: 'Esperança', type: 'carrinho' },
+  { code: 'mvpT-ans-T', name: 'Onde encontrar respostas para as grandes perguntas da vida?', publicationReference: 'Folheto — Respostas (T-37)', category: 'Bíblia', type: 'carrinho' },
+  { code: 'mvpT-jw-T', name: 'Onde encontrar respostas para perguntas importantes da vida?', publicationReference: 'Folheto — jw.org (T-38)', category: 'Bíblia', type: 'carrinho' },
+
+  // A Sentinela
   { code: 'mvpwp19.2-T', name: 'Você perdeu a alegria de viver?', publicationReference: 'A Sentinela N.º 2 2019', category: 'A Sentinela', type: 'carrinho' },
   { code: 'mvpwp20.2-T', name: 'O que é o Reino de Deus?', publicationReference: 'A Sentinela N.º 2 2020', category: 'A Sentinela', type: 'carrinho' },
   { code: 'mvpwp20.1-T', name: 'Em busca da verdade', publicationReference: 'A Sentinela N.º 1 2020', category: 'A Sentinela', type: 'carrinho' },
@@ -472,14 +548,16 @@ export const OFFICIAL_MY_JW_POSTERS: OfficialMyJwPoster[] = [
   { code: 'mvpwp19.1-T', name: 'O que você sabe sobre Deus?', publicationReference: 'A Sentinela N.º 1 2019', category: 'A Sentinela', type: 'carrinho' },
   { code: 'mvpwp25.1-T', name: 'O fim das guerras — Como?', publicationReference: 'A Sentinela N.º 1 2025', category: 'A Sentinela', type: 'carrinho' },
   { code: 'mvpwp18.3-T', name: 'Será que Deus se importa com você?', publicationReference: 'A Sentinela N.º 3 2018', category: 'A Sentinela', type: 'carrinho' },
+
+  // Brochuras e Cursos
   { code: 'mvpwlc-T', name: 'Como a vida começou?', publicationReference: 'Brochura A Origem da Vida', category: 'Criação', type: 'carrinho' },
-  { code: 'mvpT-kng-T', name: 'Como o Reino de Deus Vai Resolver Nossos Problemas?', publicationReference: 'Folheto T-36', category: 'Reino de Deus', type: 'carrinho' },
-  { code: 'mvpT-fam-T', name: 'Como Ter uma Família Feliz?', publicationReference: 'Folheto T-32', category: 'Família', type: 'carrinho' },
   { code: 'mvpffy-T', name: 'Como ter uma família feliz', publicationReference: 'Brochura Sua Família Pode Ser Feliz', category: 'Família', type: 'carrinho' },
   { code: 'mvpfbc2-T Af', name: 'Curso bíblico gratuito (Virtuais)', publicationReference: 'Africana - Virtuais', category: 'Curso Bíblico', type: 'carrinho' },
   { code: 'mvpfbc1-T Af', name: 'Curso bíblico gratuito (Presenciais)', publicationReference: 'Africana - Presenciais', category: 'Curso Bíblico', type: 'carrinho' },
   { code: 'mvpfbc1-T', name: 'Curso bíblico gratuito — Presenciais', publicationReference: 'Brochura Seja Feliz para Sempre!', category: 'Curso Bíblico', type: 'carrinho' },
   { code: 'mvpfbc2-T', name: 'Curso bíblico gratuito — Virtuais', publicationReference: 'Brochura Seja Feliz para Sempre!', category: 'Curso Bíblico', type: 'carrinho' },
+
+  // Despertai!
   { code: 'mvpg23.1-T', name: 'Será que a Terra vai sobreviver? — Motivos para ter esperança', publicationReference: 'Despertai! N.º 1 2023', category: 'Despertai!', type: 'carrinho' },
   { code: 'mvpg20.1-T', name: 'Como aliviar o estresse', publicationReference: 'Despertai! N.º 1 2020', category: 'Despertai!', type: 'carrinho' },
   { code: 'mvpg19.2-T', name: 'Seis lições para ensinar ao seu filho', publicationReference: 'Despertai! N.º 2 2019', category: 'Despertai!', type: 'carrinho' },
@@ -492,10 +570,11 @@ export const OFFICIAL_MY_JW_POSTERS: OfficialMyJwPoster[] = [
   { code: 'mvpg24.1-T', name: 'O que aconteceu com o respeito?', publicationReference: 'Despertai! N.º 1 2024', category: 'Despertai!', type: 'carrinho' },
   { code: 'mvpg25.1-T', name: '5 dicas para lidar com a alta nos preços', publicationReference: 'Despertai! N.º 1 2025', category: 'Despertai!', type: 'carrinho' },
   { code: 'mvpg18.2-T', name: '12 segredos para uma família ser feliz', publicationReference: 'Despertai! N.º 2 2018', category: 'Despertai!', type: 'carrinho' },
-  { code: 'mvpT-ftr-T', name: 'É Possível Viver Feliz para Sempre?', publicationReference: 'Brochura LFFI', category: 'Esperança', type: 'carrinho' },
+
+  // Cartazes temáticos e convites
   { code: 'mvptrs-T', name: 'O que é ser feliz de verdade?', publicationReference: 'Cartaz Magnético', category: 'Felicidade', type: 'carrinho' },
-  { code: 'mvpsff-T', name: 'O sofrimento vai ter fim?', publicationReference: 'Folheto T-34', category: 'Esperança', type: 'carrinho' },
-  { code: 'mvppce-T', name: 'Vamos ter paz um dia?', publicationReference: 'Folheto T-31', category: 'Paz', type: 'carrinho' },
+  { code: 'mvpsff-T', name: 'O sofrimento vai ter fim?', publicationReference: 'Folheto — Sofrimento (T-34)', category: 'Esperança', type: 'carrinho' },
+  { code: 'mvppce-T', name: 'Vamos ter paz um dia?', publicationReference: 'Folheto — Futuro (T-31)', category: 'Paz', type: 'carrinho' },
   { code: 'mvpnvt-T', name: 'Você está convidado', publicationReference: 'Convite Especial', category: 'Convite', type: 'carrinho' },
 ];
 
