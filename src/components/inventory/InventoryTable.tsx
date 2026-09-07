@@ -433,15 +433,15 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
             </Button>
           </div>
           
-          <div className="flex flex-col items-stretch gap-2 w-full md:flex-1 md:max-w-2xl overflow-hidden min-w-0">
-            <div className="relative w-full overflow-hidden">
+          <div className="flex flex-col sm:flex-row items-stretch gap-2 w-full md:flex-1 md:max-w-2xl overflow-hidden min-w-0">
+            <div className="relative w-full sm:flex-1 overflow-hidden">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Pesquisar publicação..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 pr-10 h-11 w-full font-medium shadow-sm max-w-full" />
+              <Input placeholder="Pesquisar publicação..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 pr-10 h-10 w-full font-medium shadow-sm max-w-full text-xs" />
               {searchTerm && <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => setSearchTerm('')}><X className="h-4 w-4" /></Button>}
             </div>
             
             <Select value={filterStatus} onValueChange={(v: any) => setFilterStatus(v)}>
-              <SelectTrigger className="w-full h-11 font-bold text-[10px] uppercase tracking-widest bg-neutral-50 border-neutral-200">
+              <SelectTrigger className="w-full sm:w-[180px] shrink-0 h-10 font-bold text-[10px] uppercase tracking-widest bg-neutral-50 border-neutral-200">
                 <div className="flex items-center gap-2 truncate">
                   <Filter className="h-3 w-3 text-primary shrink-0" />
                   <SelectValue placeholder="Filtrar por Status" />

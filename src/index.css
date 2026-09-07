@@ -91,6 +91,23 @@ body {
   font-family: var(--font-pt-sans), sans-serif;
   width: 100%;
   position: relative;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Otimizações para modo Paisagem (Landscape) em telas pequenas/celulares */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* Compactar cabeçalho para liberar espaço vertical útil */
+  header {
+    padding-top: 0.35rem !important;
+    padding-bottom: 0.35rem !important;
+  }
+  
+  /* Ajustar modais e diálogos para não estourarem na vertical */
+  [role="dialog"] {
+    max-height: 94vh !important;
+    overflow-y: auto !important;
+  }
 }
 
 input::-webkit-outer-spin-button,
