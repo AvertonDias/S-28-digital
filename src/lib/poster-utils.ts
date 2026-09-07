@@ -55,36 +55,60 @@ export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
   // Folhetos Oficiais jw.org (códigos t-* e mnemônicos do WOL / jw.org)
   't-ftr': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
   'ftr': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
+  't-31': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
+  't31': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
+  '7131': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
+
   't-sfr': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
   'sfr': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
   'sff': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
+  't-34': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
+  't34': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
+  '7134': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
+
   't-fam': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
   'fam': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
+  't-32': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
+  't32': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
+  '7132': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
+
   't-kng': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
   'kng': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
+  't-36': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
+  't36': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
+  '7136': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
+
   't-bbl': 'https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg',
   'bbl': 'https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg',
+  't-30': 'https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg',
+  't30': 'https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg',
+  '7130': 'https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg',
+
   't-wld': 'https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg',
   'wld': 'https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg',
+  't-33': 'https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg',
+  't33': 'https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg',
+  '7133': 'https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg',
+
   't-ded': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
   'ded': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
   't-dth': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
   'dth': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
-  't-ans': 'https://cms-imgp.jw-cdn.org/img/p/t-ans/T/pt/t-ans_T_lg.jpg',
-  'ans': 'https://cms-imgp.jw-cdn.org/img/p/t-ans/T/pt/t-ans_T_lg.jpg',
+  't-35': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
+  't35': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
+  '7135': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
+
+  't-ans': 'https://cms-imgp.jw-cdn.org/img/p/t-37/T/pt/t-37_T_lg.jpg',
+  'ans': 'https://cms-imgp.jw-cdn.org/img/p/t-37/T/pt/t-37_T_lg.jpg',
+  't-37': 'https://cms-imgp.jw-cdn.org/img/p/t-37/T/pt/t-37_T_lg.jpg',
+  't37': 'https://cms-imgp.jw-cdn.org/img/p/t-37/T/pt/t-37_T_lg.jpg',
+  '7137': 'https://cms-imgp.jw-cdn.org/img/p/t-37/T/pt/t-37_T_lg.jpg',
+
   't-jw': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
   'jw': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
-
-  // Numeração T-30 a T-38 (com fallback para imagens oficiais)
-  't-30': 'https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg',
-  't-31': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
-  't-32': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
-  't-33': 'https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg',
-  't-34': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
-  't-35': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
-  't-36': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
-  't-37': 'https://cms-imgp.jw-cdn.org/img/p/t-ans/T/pt/t-ans_T_lg.jpg',
   't-38': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
+  't38': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
+  '7138': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
 
   // Outros cartazes especiais
   'wlc': 'https://cms-imgp.jw-cdn.org/img/p/lf/T/pt/lf_T_lg.jpg',
@@ -94,8 +118,10 @@ export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
   'fbc1-af': 'https://cms-imgp.jw-cdn.org/img/p/lff/T/pt/lff_T_lg.jpg',
   'fbc2-af': 'https://cms-imgp.jw-cdn.org/img/p/lff/T/pt/lff_T_lg.jpg',
   'trs': 'https://cms-imgp.jw-cdn.org/img/p/lff/T/pt/lff_T_lg.jpg',
-  'pce': 'https://cms-imgp.jw-cdn.org/img/p/T-31/T/pt/T-31_T_lg.jpg',
+  'pce': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
   'nvt': 'https://cms-imgp.jw-cdn.org/img/p/inv/T/pt/inv_T_lg.jpg',
+  'inv': 'https://cms-imgp.jw-cdn.org/img/p/inv/T/pt/inv_T_lg.jpg',
+  '7305': 'https://cms-imgp.jw-cdn.org/img/p/inv/T/pt/inv_T_lg.jpg',
 };
 
 /**
@@ -373,12 +399,13 @@ export function resolvePosterPublication(rawCode: string, customUrl?: string): R
   const tractMatch = cleanCode.match(tractRegex);
   if (tractMatch) {
     const tractNum = tractMatch[1];
-    const theme = knownTitle || getKnownPosterTitle(`t-${tractNum}`) || officialMyJwMatch?.name;
+    const tractKey = `t-${tractNum}`;
+    const theme = knownTitle || getKnownPosterTitle(tractKey) || officialMyJwMatch?.name;
     const tractName = `Folheto T-${tractNum}`;
 
     const placeholderImg = PlaceHolderImages.find((img) => {
       const idLower = img.id.toLowerCase();
-      return idLower === cleanCode || idLower === `t-${tractNum}` || idLower === `t${tractNum}`;
+      return idLower === cleanCode || idLower === tractKey || idLower === `t${tractNum}`;
     });
 
     return {
@@ -386,7 +413,7 @@ export function resolvePosterPublication(rawCode: string, customUrl?: string): R
       cleanCode,
       name: theme || officialMyJwMatch?.name || tractName,
       publicationReference: tractName,
-      imageUrl: placeholderImg?.imageUrl || `https://cms-imgp.jw-cdn.org/img/p/T-${tractNum}/T/pt/T-${tractNum}_T_lg.jpg`,
+      imageUrl: POSTER_SPECIAL_IMAGES[tractKey] || placeholderImg?.imageUrl || `https://cms-imgp.jw-cdn.org/img/p/t-${tractNum}/T/pt/t-${tractNum}_T_lg.jpg`,
       foundInDatabase: true,
     };
   }
