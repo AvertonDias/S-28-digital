@@ -58,35 +58,42 @@ export function Header() {
 
   const handleCheckForUpdates = async () => {
     toast({
-      title: "Reiniciando sistema...",
-      description: "O aplicativo será reiniciado!",
+      title: "Limpando cache e atualizando...",
+      description: "O aplicativo está sendo recarregado do zero!",
     });
 
-    // Pequeno delay para o usuário ver a notificação antes de reiniciar
     setTimeout(async () => {
       if (typeof window !== 'undefined') {
         try {
-          // Limpa caches de ativos
+          // 1. Limpa todas as instâncias da Cache API (Workbox, PWA, imagens, etc.)
           if ('caches' in window) {
             const cacheNames = await caches.keys();
             await Promise.all(cacheNames.map(name => caches.delete(name)));
           }
           
-          // Desregistra Service Workers para garantir carga limpa do servidor
+          // 2. Desregistra todos os Service Workers
           if ('serviceWorker' in navigator) {
             const registrations = await navigator.serviceWorker.getRegistrations();
             for (const registration of registrations) {
               await registration.unregister();
             }
           }
+
+          // 3. Tenta limpar session storage
+          try {
+            sessionStorage.clear();
+          } catch {}
+
         } catch (err) {
-          console.error("Erro ao preparar reinicialização:", err);
+          console.error("Erro ao limpar cache:", err);
         }
         
-        // Recarrega a página forçando bypass do cache do navegador
-        window.location.reload();
+        // 4. Força o recarregamento via URL com timestamp para burlar cache de CDN/browser
+        const currentUrl = new URL(window.location.href);
+        currentUrl.searchParams.set('_v', Date.now().toString());
+        window.location.href = currentUrl.toString();
       }
-    }, 1000);
+    }, 600);
   };
 
   if (!mounted || isUserLoading || !user || user.isAnonymous) return null;

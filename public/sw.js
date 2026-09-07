@@ -1,11 +1,17 @@
-const CACHE_NAME = 's28-digital-v5';
-const STATIC_CACHE_NAME = 's28-static-v5';
-const IMAGE_CACHE_NAME = 's28-images-v5';
+const CACHE_NAME = 's28-digital-v6';
+const STATIC_CACHE_NAME = 's28-static-v6';
+const IMAGE_CACHE_NAME = 's28-images-v6';
 
 const ASSETS_TO_CACHE = [
   '/',
   '/icon.png'
 ];
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
