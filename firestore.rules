@@ -23,27 +23,41 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      // Perfil do usuário (permitir leitura pública para ver nomes no sistema)
-      allow get: if true;
+      // Perfil do usuário (permitir leitura pública para exibição do nome da congregação nos cartazes e links)
+      allow read: if true;
       allow write: if isOwner(userId);
 
-      // Acesso total para o Proprietário e Ajudantes Autorizados em toda a árvore do usuário
-      match /{allData=**} {
-        allow read, write: if isOwner(userId) || isAuthorizedHelper(userId);
+      // Cartazes de testemunho público (leitura pública para consulta via link público e QR Code)
+      match /posters/{posterId} {
+        allow read: if true;
+        allow write: if isOwner(userId) || isAuthorizedHelper(userId);
       }
 
-      // Exceções de leitura pública (necessárias para o funcionamento do link de convidado/relatórios)
+      // Inventário e Pedidos (leitura pública necessária para links de convidados e pedidos)
       match /inventory/{itemId} {
         allow read: if true;
+        allow write: if isOwner(userId) || isAuthorizedHelper(userId);
+
         match /requests/{requestId} {
           allow read: if true;
+          allow write: if isOwner(userId) || isAuthorizedHelper(userId);
         }
       }
+
+      // Registros mensais
       match /monthly_records/{monthKey} {
         allow read: if true;
+        allow write: if isOwner(userId) || isAuthorizedHelper(userId);
+
         match /items/{itemId} {
           allow read: if true;
+          allow write: if isOwner(userId) || isAuthorizedHelper(userId);
         }
+      }
+
+      // Acesso total para o Proprietário e Ajudantes Autorizados nas demais subcoleções
+      match /{allData=**} {
+        allow read, write: if isOwner(userId) || isAuthorizedHelper(userId);
       }
     }
 

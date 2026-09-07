@@ -13,6 +13,8 @@ import Login from '@/app/login/page';
 import MagazineDisplay from '@/app/magazine-display/page';
 import OrderForm from '@/app/order-form/page';
 import OrderSchedule from '@/app/order-schedule/page';
+import Posters from '@/app/posters/page';
+import PublicPostersPage from '@/app/posters/public/[userId]/page';
 import Profile from '@/app/profile/page';
 import Register from '@/app/register/page';
 import S60 from '@/app/s60/page';
@@ -26,8 +28,17 @@ function Router() {
   // Handle dynamic guest route: /guest/[token]
   if (pathname.startsWith('/guest/')) {
     const token = pathname.replace('/guest/', '');
-    const paramsPromise = Promise.resolve({ token });
-    return <Guest params={paramsPromise} />;
+    return <Guest token={token} />;
+  }
+
+  // Handle dynamic public posters route: /posters/public/[userId], /cartazes/public/[userId], /public-posters/[userId]
+  if (pathname.startsWith('/posters/public/') || pathname.startsWith('/cartazes/public/')) {
+    const userId = pathname.replace(/^\/(posters|cartazes)\/public\//, '').split('?')[0];
+    return <PublicPostersPage userId={userId} />;
+  }
+  if (pathname.startsWith('/public-posters/')) {
+    const userId = pathname.replace('/public-posters/', '').split('?')[0];
+    return <PublicPostersPage userId={userId} />;
   }
 
   switch (pathname) {
@@ -47,6 +58,9 @@ function Router() {
       return <InventoryReport />;
     case '/magazine-display':
       return <MagazineDisplay />;
+    case '/posters':
+    case '/cartazes':
+      return <Posters />;
     case '/order-form':
       return <OrderForm />;
     case '/order-schedule':

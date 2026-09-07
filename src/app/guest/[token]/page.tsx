@@ -1,6 +1,6 @@
 'use client';
 
-import React, { use, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { HistoryTable } from "@/components/inventory/HistoryTable";
 import { BookOpen, ShieldCheck, FileDown, AlertTriangle, Loader2 } from "lucide-react";
 import { useFirestore, useDoc, useMemoFirebase, useUser, setDocumentNonBlocking } from '@/firebase';
@@ -13,9 +13,39 @@ import { format } from 'date-fns';
 import { cleanOklabForHtml2Canvas } from "@/lib/utils";
 
 export default function GuestHistoryPage(props: {
-  params: Promise<{ token: string }>;
+  params?: Promise<{ token: string }> | { token: string };
+  token?: string;
 }) {
-  const params = use(props.params);
+  const [token, setToken] = useState<string>(() => {
+    if (props.token) return props.token;
+    if (props.params && 'token' in props.params && typeof (props.params as any).token === 'string') {
+      return (props.params as any).token;
+    }
+    if (typeof window !== 'undefined') {
+      const match = window.location.pathname.match(/\/guest\/([^/?#]+)/);
+      if (match && match[1]) return match[1];
+    }
+    return '';
+  });
+
+  React.useEffect(() => {
+    if (props.token) {
+      setToken(props.token);
+    } else if (props.params) {
+      if ('then' in props.params && typeof props.params.then === 'function') {
+        props.params.then((p) => {
+          if (p?.token) setToken(p.token);
+        });
+      } else if ('token' in props.params && typeof props.params.token === 'string') {
+        setToken(props.params.token);
+      }
+    } else if (typeof window !== 'undefined') {
+      const match = window.location.pathname.match(/\/guest\/([^/?#]+)/);
+      if (match && match[1]) setToken(match[1]);
+    }
+  }, [props.token, props.params]);
+
+  const currentToken = props.token || token;
   const db = useFirestore();
   const { user: guestUser, isUserLoading } = useUser();
   const router = useRouter();
@@ -24,14 +54,14 @@ export default function GuestHistoryPage(props: {
 
   useEffect(() => {
     if (!isUserLoading && !guestUser) {
-      router.push(`/login?redirect=/guest/${params.token}`);
+      router.push(`/login?redirect=/guest/${currentToken}`);
     }
-  }, [guestUser, isUserLoading, router, params.token]);
+  }, [guestUser, isUserLoading, router, currentToken]);
 
   const inviteRef = useMemoFirebase(() => {
-    if (!db || !params.token) return null;
-    return doc(db, 'invites', params.token);
-  }, [db, params.token]);
+    if (!db || !currentToken) return null;
+    return doc(db, 'invites', currentToken);
+  }, [db, currentToken]);
 
   const { data: invite, isLoading, error } = useDoc(inviteRef);
 

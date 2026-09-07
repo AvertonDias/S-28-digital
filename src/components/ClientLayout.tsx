@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
@@ -13,6 +14,8 @@ import { NetworkStatusNotifier } from '@/components/NetworkStatusNotifier';
 import { PendingInviteProcessor } from '@/components/PendingInviteProcessor';
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+
   useEffect(() => {
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
       // Registra o Service Worker apenas uma vez
@@ -40,6 +43,26 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
       });
     }
   }, []);
+
+  const isPublicPage = 
+    pathname.startsWith('/posters/public/') || 
+    pathname.startsWith('/cartazes/public/') || 
+    pathname.startsWith('/public-posters/') ||
+    pathname.startsWith('/guest/');
+
+  if (isPublicPage) {
+    return (
+      <FirebaseClientProvider>
+        <div className="bg-background min-h-screen flex flex-col w-full">
+          <NetworkStatusNotifier />
+          <main className="flex-1 w-full flex flex-col">
+            {children}
+          </main>
+          <Toaster />
+        </div>
+      </FirebaseClientProvider>
+    );
+  }
 
   return (
     <FirebaseClientProvider>

@@ -1,11 +1,10 @@
-const CACHE_NAME = 's28-digital-v3';
-const STATIC_CACHE_NAME = 's28-static-v3';
-const IMAGE_CACHE_NAME = 's28-images-v3';
+const CACHE_NAME = 's28-digital-v5';
+const STATIC_CACHE_NAME = 's28-static-v5';
+const IMAGE_CACHE_NAME = 's28-images-v5';
 
 const ASSETS_TO_CACHE = [
   '/',
-  '/icon.png',
-  '/manifest.json'
+  '/icon.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -34,9 +33,11 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Skip non-GET requests, Vite dev requests, and Firestore/Firebase Auth endpoints
+  // Skip non-GET requests, manifest.json, Vite dev requests, and Firestore/Firebase Auth endpoints
   if (
     request.method !== 'GET' || 
+    url.pathname === '/manifest.json' ||
+    url.pathname.endsWith('manifest.json') ||
     url.pathname.includes('/@vite') ||
     url.pathname.includes('/@id') ||
     url.pathname.includes('/@fs') ||

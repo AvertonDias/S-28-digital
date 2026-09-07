@@ -12,6 +12,7 @@ import {
   CheckSquare2,
   ClipboardList,
   Menu,
+  Image as ImageIcon,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -63,6 +64,7 @@ export function AppSidebar() {
     { href: '/stats', label: 'Estatísticas', icon: BarChart3 },
     { href: '/order-schedule', label: 'Cronograma de Pedidos', icon: Truck },
     { href: '/magazine-display', label: 'Programação de Exibição', icon: LayoutGrid },
+    { href: '/posters', label: 'Cartazes', icon: ImageIcon },
     { href: '/s60', label: 'Lista de Descartes (S-60)', icon: Trash2 },
     { href: '/special-orders', label: 'Pedidos Especiais', icon: ClipboardList },
     { href: '/helpers', label: 'Ajudantes', icon: Users, hideIfHelper: true },
