@@ -42,7 +42,8 @@ import {
   ArrowUpDown,
   Calendar,
   ArrowDownAZ,
-  ArrowUpAZ
+  ArrowUpAZ,
+  Globe
 } from "lucide-react";
 import { 
   Dialog, 
@@ -74,8 +75,13 @@ import { cn } from "@/lib/utils";
 import { 
   PosterItem, 
   PosterSortOption,
+  PosterDisplaySuggestion,
+  POSTER_DISPLAY_SUGGESTIONS,
   sortPosters,
   resolvePosterPublication,
+  detectPosterFormat,
+  detectPosterLanguage,
+  getCloudinaryPosterUrl,
   cleanPosterCode,
   OFFICIAL_MY_JW_POSTERS 
 } from '@/lib/poster-utils';
@@ -87,10 +93,16 @@ export default function PostersPage() {
   const { toast } = useToast();
 
   // Estados de Interface
+  const [activeMainTab, setActiveMainTab] = useState<'acervo' | 'sugestoes'>('acervo');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTypeFilter, setSelectedTypeFilter] = useState<'todos' | 'carrinho' | 'display'>('todos');
+  const [selectedLanguageFilter, setSelectedLanguageFilter] = useState<'todos' | 'pt' | 'outros'>('todos');
   const [sortBy, setSortBy] = useState<PosterSortOption>('alpha-asc');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+
+  // Estados da Aba de Sugestões de Exibição
+  const [suggestionFilter, setSuggestionFilter] = useState<'todas' | 'futuras' | 'passadas' | 'no-acervo' | 'falta-acervo'>('todas');
+  const [suggestionSearch, setSuggestionSearch] = useState('');
 
   // Modais
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -153,30 +165,43 @@ export default function PostersPage() {
 
   // Filtros aplicados e ordenação
   const filteredPosters = useMemo(() => {
+    const term = searchTerm.toLowerCase().trim();
     const filtered = posters.filter((poster) => {
+      const langInfo = detectPosterLanguage(poster.code);
+      
       const matchesSearch = 
-        poster.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        poster.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (poster.notes && poster.notes.toLowerCase().includes(searchTerm.toLowerCase()));
+        !term ||
+        poster.name.toLowerCase().includes(term) ||
+        poster.code.toLowerCase().includes(term) ||
+        langInfo.name.toLowerCase().includes(term) ||
+        langInfo.code.toLowerCase() === term ||
+        (poster.notes && poster.notes.toLowerCase().includes(term));
 
       const matchesType = 
         selectedTypeFilter === 'todos' ? true :
         selectedTypeFilter === 'carrinho' ? (poster.type === 'carrinho') :
         poster.type === 'display';
 
-      return matchesSearch && matchesType;
+      const matchesLanguage = 
+        selectedLanguageFilter === 'todos' ? true :
+        selectedLanguageFilter === 'pt' ? langInfo.isPortuguese :
+        !langInfo.isPortuguese;
+
+      return matchesSearch && matchesType && matchesLanguage;
     });
 
     return sortPosters(filtered, sortBy);
-  }, [posters, searchTerm, selectedTypeFilter, sortBy]);
+  }, [posters, searchTerm, selectedTypeFilter, selectedLanguageFilter, sortBy]);
 
   // Contadores
   const stats = useMemo(() => {
     const total = posters.length;
     const carrinho = posters.filter(p => p.type === 'carrinho').length;
     const display = posters.filter(p => p.type === 'display').length;
+    const portugues = posters.filter(p => detectPosterLanguage(p.code).isPortuguese).length;
+    const outrosIdiomas = posters.filter(p => !detectPosterLanguage(p.code).isPortuguese).length;
     const totalExemplares = posters.reduce((acc, p) => acc + (Number(p.quantity) || 1), 0);
-    return { total, carrinho, display, totalExemplares };
+    return { total, carrinho, display, portugues, outrosIdiomas, totalExemplares };
   }, [posters]);
 
   // Resolução em tempo real da publicação digitada no formulário
@@ -184,12 +209,13 @@ export default function PostersPage() {
     return resolvePosterPublication(formData.code, formData.customImageUrl);
   }, [formData.code, formData.customImageUrl]);
 
-  // Verificação de cartaz duplicado (por código ou nome)
+  // Verificação de cartaz duplicado (discriminando rigorosamente por código E idioma)
   const existingDuplicate = useMemo(() => {
     const rawCode = formData.code.trim().toLowerCase();
     const rawName = formData.name.trim().toLowerCase();
     if (!rawCode && !rawName) return null;
 
+    const inputLang = detectPosterLanguage(formData.code);
     const cleanInputCode = cleanPosterCode(rawCode);
 
     return posters.find(p => {
@@ -197,27 +223,50 @@ export default function PostersPage() {
       const pRawCode = p.code.trim().toLowerCase();
       const pCleanCode = cleanPosterCode(p.code);
       const pName = p.name.trim().toLowerCase();
+      const pLang = detectPosterLanguage(p.code);
 
-      const matchesCode = (rawCode && pRawCode === rawCode) || (cleanInputCode && pCleanCode === cleanInputCode);
-      const matchesName = Boolean(rawName && pName === rawName);
+      // Cartazes em idiomas diferentes (ex: Mvpg19.3-T vs Mvpg19.3-X) NUNCA são considerados duplicados!
+      const sameLanguage = inputLang.code.toLowerCase() === pLang.code.toLowerCase();
 
-      return matchesCode || matchesName;
+      // Só é duplicado se tiver o EXATO mesmo código completo
+      const matchesExactCode = Boolean(rawCode && pRawCode === rawCode);
+
+      // OU se tiver o mesmo código base E o mesmo idioma
+      const matchesBaseCodeAndLang = Boolean(cleanInputCode && pCleanCode === cleanInputCode && sameLanguage);
+
+      // OU se tiver o mesmo nome cadastrado com o mesmo idioma
+      const matchesNameAndLang = Boolean(rawName && pName === rawName && sameLanguage);
+
+      return matchesExactCode || matchesBaseCodeAndLang || matchesNameAndLang;
     });
   }, [formData.code, formData.name, posters, editingPoster]);
 
-  // Preenchimento automático do nome ao digitar o código (ex: wp19.1 -> O que você sabe sobre Deus?)
+  // Preenchimento automático do nome, formato e destino ao digitar o código (ex: mvpg19.3-t, mvpg19.3-x, hpwp21.3, etc.)
   const handleCodeChange = (newCode: string) => {
     const resolved = resolvePosterPublication(newCode, formData.customImageUrl);
     setFormData(prev => {
       let newName = prev.name;
-      // Preenche automaticamente o nome se a publicação for reconhecida com nome válido
-      if (resolved.name && !resolved.name.startsWith('Publicação ')) {
-        newName = resolved.name;
+      // Preenche automaticamente o nome se a publicação for reconhecida no catálogo oficial
+      if (resolved.foundInDatabase && resolved.name) {
+        // Se for em outro idioma além do português (ex: Alemão -X, Inglês -E, Espanhol -S), discrimina no nome
+        if (resolved.languageInfo && !resolved.languageInfo.isPortuguese) {
+          newName = `${resolved.name} [${resolved.languageInfo.name}]`;
+        } else {
+          newName = resolved.name;
+        }
       }
+
+      // Auto-seleciona o destino (Carrinho ou Display) com base no formato se reconhecido
+      let autoType = prev.type;
+      if (resolved.foundInDatabase && resolved.formatInfo?.suggestedType) {
+        autoType = resolved.formatInfo.suggestedType;
+      }
+
       return {
         ...prev,
         code: newCode,
         name: newName,
+        type: autoType,
       };
     });
   };
@@ -236,6 +285,63 @@ export default function PostersPage() {
     });
     setIsAddModalOpen(true);
   };
+
+  // Adicionar cartaz a partir de uma Sugestão de Exibição
+  const handleAddFromSuggestion = (sug: PosterDisplaySuggestion) => {
+    const resolved = resolvePosterPublication(sug.code);
+    setEditingPoster(null);
+    setFormData({
+      name: resolved.name || `Cartaz ${sug.code}`,
+      code: sug.code,
+      type: resolved.formatInfo?.suggestedType || 'carrinho',
+      quantity: String(sug.quantity > 0 ? sug.quantity : 1),
+      condition: 'bom',
+      notes: `Sugestão de exibição: ${sug.displayPeriod}`,
+      customImageUrl: '',
+    });
+    setIsAddModalOpen(true);
+  };
+
+  // Sugestões filtradas e estatísticas
+  const filteredSuggestions = useMemo(() => {
+    return POSTER_DISPLAY_SUGGESTIONS.filter((sug) => {
+      const resolved = resolvePosterPublication(sug.code);
+      const isPresentInInventory = posters.some(
+        (p) => cleanPosterCode(p.code) === cleanPosterCode(sug.code)
+      );
+
+      if (suggestionFilter === 'futuras' && !sug.isFuture) return false;
+      if (suggestionFilter === 'passadas' && !sug.isPastDeadline) return false;
+      if (suggestionFilter === 'no-acervo' && !isPresentInInventory) return false;
+      if (suggestionFilter === 'falta-acervo' && isPresentInInventory) return false;
+
+      if (suggestionSearch.trim()) {
+        const query = suggestionSearch.toLowerCase();
+        const codeMatches = sug.code.toLowerCase().includes(query);
+        const periodMatches = sug.displayPeriod.toLowerCase().includes(query);
+        const deadlineMatches = sug.deadlineDate.toLowerCase().includes(query);
+        const nameMatches = resolved.name?.toLowerCase().includes(query);
+        const refMatches = resolved.publicationReference?.toLowerCase().includes(query);
+        const insertedMatches = sug.insertedBy?.toLowerCase().includes(query);
+
+        return codeMatches || periodMatches || deadlineMatches || nameMatches || refMatches || insertedMatches;
+      }
+
+      return true;
+    });
+  }, [posters, suggestionFilter, suggestionSearch]);
+
+  const suggestionStats = useMemo(() => {
+    const total = POSTER_DISPLAY_SUGGESTIONS.length;
+    const futuras = POSTER_DISPLAY_SUGGESTIONS.filter(s => s.isFuture).length;
+    const passadas = POSTER_DISPLAY_SUGGESTIONS.filter(s => s.isPastDeadline).length;
+    const noAcervo = POSTER_DISPLAY_SUGGESTIONS.filter(s => 
+      posters.some(p => cleanPosterCode(p.code) === cleanPosterCode(s.code))
+    ).length;
+    const faltam = total - noAcervo;
+
+    return { total, futuras, passadas, noAcervo, faltam };
+  }, [posters]);
 
   // Abertura do Modal de Editar
   const handleOpenEditModal = (poster: PosterItem) => {
@@ -305,6 +411,17 @@ export default function PostersPage() {
     }
 
     const resolved = resolvePosterPublication(trimmedCode, formData.customImageUrl.trim());
+
+    // Validação estrita: Não permitir adicionar cartazes não encontrados / inexistentes no catálogo oficial
+    if (!resolved.foundInDatabase && !formData.customImageUrl.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Cartaz não encontrado no catálogo",
+        description: `O código "${trimmedCode}" não corresponde a nenhum cartaz oficial reconhecido. Não é permitido adicionar cartazes não catalogados. Por favor, utilize o catálogo oficial.`,
+      });
+      return;
+    }
+
     const id = editingPoster ? editingPoster.id : `poster_${Date.now()}`;
     const docRef = doc(db, 'users', activeUserId, 'posters', id);
 
@@ -418,7 +535,52 @@ export default function PostersPage() {
           </div>
         </div>
 
-        {/* Resumo / Cards Estatísticos */}
+        {/* Abas Principais de Navegação: Acervo da Congregação vs Sugestão para Exibição */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-neutral-200 pb-3">
+          <button
+            id="tab-acervo-button"
+            onClick={() => setActiveMainTab('acervo')}
+            className={cn(
+              "flex items-center gap-2 px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-150 cursor-pointer",
+              activeMainTab === 'acervo'
+                ? "bg-primary text-primary-foreground shadow-sm ring-1 ring-primary/20"
+                : "bg-white text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 border border-neutral-200/80"
+            )}
+          >
+            <Layers className="h-4 w-4" />
+            <span>Acervo da Congregação</span>
+            <span className={cn(
+              "text-[10px] px-2 py-0.5 rounded-full font-bold ml-1",
+              activeMainTab === 'acervo' ? "bg-white/20 text-white" : "bg-neutral-100 text-neutral-700"
+            )}>
+              {stats.total}
+            </span>
+          </button>
+
+          <button
+            id="tab-sugestoes-button"
+            onClick={() => setActiveMainTab('sugestoes')}
+            className={cn(
+              "flex items-center gap-2 px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-150 cursor-pointer",
+              activeMainTab === 'sugestoes'
+                ? "bg-primary text-primary-foreground shadow-sm ring-1 ring-primary/20"
+                : "bg-white text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 border border-neutral-200/80"
+            )}
+          >
+            <Calendar className="h-4 w-4" />
+            <span>Sugestão para Exibição</span>
+            <span className={cn(
+              "text-[10px] px-2 py-0.5 rounded-full font-bold ml-1",
+              activeMainTab === 'sugestoes' ? "bg-white/20 text-white" : "bg-amber-100 text-amber-900 font-extrabold"
+            )}>
+              {POSTER_DISPLAY_SUGGESTIONS.length}
+            </span>
+          </button>
+        </div>
+
+        {activeMainTab === 'acervo' ? (
+          <>
+            {/* Resumo / Cards Estatísticos */}
         <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
           <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
             <div className="bg-blue-50 text-blue-600 p-2 sm:p-2.5 rounded-lg border border-blue-100 shrink-0">
@@ -452,41 +614,98 @@ export default function PostersPage() {
         </div>
 
         {/* Barra de Filtros, Busca e Alternância de Visualização */}
-        <div className="bg-white p-4 rounded-2xl border border-neutral-200/80 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+        <div className="bg-white p-4 rounded-2xl border border-neutral-200/80 shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
           
-          {/* Abas de Filtro por Tipo */}
-          <div className="flex items-center gap-1.5 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
-            {(
-              [
-                { id: 'todos', label: 'Todos', icon: Layers, count: stats.total },
-                { id: 'carrinho', label: 'Carrinho', icon: ShoppingBag, count: stats.carrinho },
-                { id: 'display', label: 'Display', icon: Tv, count: stats.display },
-              ] as const
-            ).map((filter) => {
-              const isActive = selectedTypeFilter === filter.id;
-              const Icon = filter.icon;
-              return (
-                <button
-                  key={filter.id}
-                  onClick={() => setSelectedTypeFilter(filter.id)}
-                  className={cn(
-                    "flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap",
-                    isActive
-                      ? "bg-primary text-primary-foreground shadow-xs"
-                      : "bg-neutral-100 hover:bg-neutral-200/70 text-neutral-600"
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{filter.label}</span>
+          {/* Abas de Filtro por Tipo e Idioma */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Filtro por Destino (Todos / Carrinho / Display) */}
+            <div className="flex items-center gap-1 bg-neutral-100 p-1 rounded-xl border border-neutral-200/80">
+              {(
+                [
+                  { id: 'todos', label: 'Todos', icon: Layers, count: stats.total },
+                  { id: 'carrinho', label: 'Carrinho', icon: ShoppingBag, count: stats.carrinho },
+                  { id: 'display', label: 'Display', icon: Tv, count: stats.display },
+                ] as const
+              ).map((filter) => {
+                const isActive = selectedTypeFilter === filter.id;
+                const Icon = filter.icon;
+                return (
+                  <button
+                    key={filter.id}
+                    onClick={() => setSelectedTypeFilter(filter.id)}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                      isActive
+                        ? "bg-white text-primary shadow-xs"
+                        : "text-neutral-600 hover:text-neutral-900"
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{filter.label}</span>
+                    <span className={cn(
+                      "text-[9px] px-1.5 py-0.2 rounded-full font-black",
+                      isActive ? "bg-primary/10 text-primary" : "bg-neutral-200/80 text-neutral-600"
+                    )}>
+                      {filter.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Filtro por Idioma (Todos / Português / Outros Idiomas) */}
+            <div className="flex items-center gap-1 bg-neutral-100 p-1 rounded-xl border border-neutral-200/80">
+              <button
+                onClick={() => setSelectedLanguageFilter('todos')}
+                className={cn(
+                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                  selectedLanguageFilter === 'todos'
+                    ? "bg-white text-neutral-900 shadow-xs"
+                    : "text-neutral-600 hover:text-neutral-900"
+                )}
+              >
+                <Globe className="h-3 w-3" />
+                <span>Todos Idiomas</span>
+              </button>
+
+              <button
+                onClick={() => setSelectedLanguageFilter('pt')}
+                className={cn(
+                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                  selectedLanguageFilter === 'pt'
+                    ? "bg-sky-600 text-white shadow-xs"
+                    : "text-neutral-600 hover:text-neutral-900"
+                )}
+              >
+                <span>Português (T)</span>
+                <span className={cn(
+                  "text-[9px] px-1.5 py-0.2 rounded-full font-black",
+                  selectedLanguageFilter === 'pt' ? "bg-white/20 text-white" : "bg-neutral-200/80 text-neutral-600"
+                )}>
+                  {stats.portugues}
+                </span>
+              </button>
+
+              <button
+                onClick={() => setSelectedLanguageFilter('outros')}
+                className={cn(
+                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                  selectedLanguageFilter === 'outros'
+                    ? "bg-amber-600 text-white shadow-xs"
+                    : "text-neutral-600 hover:text-neutral-900"
+                )}
+              >
+                <span>Outros Idiomas</span>
+                {stats.outrosIdiomas > 0 && (
                   <span className={cn(
-                    "ml-1 text-[10px] px-1.5 py-0.5 rounded-full",
-                    isActive ? "bg-white/20 text-white" : "bg-neutral-200/80 text-neutral-700"
+                    "text-[9px] px-1.5 py-0.2 rounded-full font-black",
+                    selectedLanguageFilter === 'outros' ? "bg-white/20 text-white" : "bg-amber-200 text-amber-900 font-bold"
                   )}>
-                    {filter.count}
+                    {stats.outrosIdiomas}
                   </span>
-                </button>
-              );
-            })}
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Campo de Busca, Seletor de Ordenação e Alternância de Modo de Visualização */}
@@ -610,7 +829,8 @@ export default function PostersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
             {filteredPosters.map((poster) => {
               const resolved = resolvePosterPublication(poster.code, poster.imageUrl);
-              const imgUrl = poster.imageUrl || resolved.imageUrl;
+              // Tenta usar a imagem customizada/local, a resolvida do banco ou constrói o fallback do Cloudinary ju0kcp8a
+              const imgUrl = poster.imageUrl || resolved.imageUrl || getCloudinaryPosterUrl(poster.code);
 
               return (
                 <Card 
@@ -661,24 +881,7 @@ export default function PostersPage() {
                         </button>
                       )}
 
-                      {/* Badge Flutuante de Destino (Carrinho / Display) */}
-                      <div className="absolute top-2.5 left-2.5">
-                        <Badge 
-                          className={cn(
-                            "font-black uppercase text-[9px] tracking-wider px-2.5 py-1 rounded-lg border shadow-xs flex items-center gap-1",
-                            poster.type === 'carrinho' 
-                              ? "bg-amber-500/90 hover:bg-amber-500 text-white border-amber-600" 
-                              : "bg-purple-600/90 hover:bg-purple-600 text-white border-purple-700"
-                          )}
-                        >
-                          {poster.type === 'carrinho' ? <ShoppingBag className="h-3 w-3" /> : <Tv className="h-3 w-3" />}
-                          <span>
-                            {poster.type === 'carrinho' ? 'Carrinho' : 'Display'}
-                          </span>
-                        </Badge>
-                      </div>
-
-                      {/* Badge de Quantidade Disponível */}
+                      {/* Badge de Quantidade Disponível no Canto Superior */}
                       {poster.quantity > 1 && (
                         <div className="absolute top-2.5 right-2.5">
                           <span className="bg-neutral-900/80 text-white font-black text-[10px] px-2 py-0.5 rounded-md backdrop-blur-xs">
@@ -688,14 +891,15 @@ export default function PostersPage() {
                       )}
                     </div>
 
-                    {/* Informações Textuais */}
-                    <div className="p-4 space-y-2 text-left">
+                    {/* Informações Textuais abaixo da imagem */}
+                    <div className="p-3.5 sm:p-4 space-y-2.5 text-left">
                       
-                      {/* Código do Cartaz com botão de cópia */}
-                      <div className="flex items-center justify-between gap-2">
+                      {/* Linha 1: Código, Formato / Tipo do Cartaz, Idioma e Condição */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {/* Código do Cartaz com botão de cópia rápida */}
                         <span 
                           onClick={(e) => handleCopyCode(poster.code, e)}
-                          className="inline-flex items-center gap-1.5 text-[11px] font-mono font-black uppercase text-primary bg-primary/10 hover:bg-primary/20 px-2 py-0.5 rounded-md transition-colors cursor-pointer border border-primary/20"
+                          className="inline-flex items-center gap-1 text-[11px] font-mono font-black uppercase text-primary bg-primary/10 hover:bg-primary/20 px-2 py-0.5 rounded-md transition-colors cursor-pointer border border-primary/20"
                           title="Clique para copiar código"
                         >
                           <span>{poster.code}</span>
@@ -706,27 +910,69 @@ export default function PostersPage() {
                           )}
                         </span>
 
+                        {/* Tipo / Formato do Cartaz (Magnético Vertical, Vertical, Display) */}
+                        <Badge 
+                          className={cn(
+                            "font-black uppercase text-[9px] tracking-wider px-2 py-0.5 rounded-md border shadow-none flex items-center gap-1",
+                            poster.type === 'carrinho' 
+                              ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-600" 
+                              : "bg-purple-600 hover:bg-purple-700 text-white border-purple-700"
+                          )}
+                        >
+                          {poster.type === 'carrinho' ? <ShoppingBag className="h-2.5 w-2.5" /> : <Tv className="h-2.5 w-2.5" />}
+                          <span>
+                            {resolved.formatInfo?.shortLabel || (poster.type === 'carrinho' ? 'Carrinho' : 'Display')}
+                          </span>
+                        </Badge>
+
+                        {/* Idioma do Cartaz */}
+                        {resolved.languageInfo && (
+                          <span className={cn(
+                            "text-[9px] font-black uppercase px-2 py-0.5 rounded-md flex items-center gap-1 border",
+                            resolved.languageInfo.isPortuguese
+                              ? "bg-sky-50 text-sky-800 border-sky-200 font-bold"
+                              : "bg-amber-100 text-amber-900 border-amber-300 font-extrabold"
+                          )}>
+                            <Globe className="h-2.5 w-2.5 shrink-0" />
+                            <span>{resolved.languageInfo.name}</span>
+                          </span>
+                        )}
+
+                        {/* Estado / Condição */}
                         {poster.condition && (
                           <span className={cn(
-                            "text-[9px] font-black uppercase px-2 py-0.5 rounded-full",
-                            poster.condition === 'novo' && "bg-emerald-100 text-emerald-800",
-                            poster.condition === 'bom' && "bg-blue-100 text-blue-800",
-                            poster.condition === 'desgastado' && "bg-amber-100 text-amber-800",
-                            poster.condition === 'substituir' && "bg-red-100 text-red-800"
+                            "text-[9px] font-black uppercase px-2 py-0.5 rounded-md border",
+                            poster.condition === 'novo' && "bg-emerald-50 text-emerald-800 border-emerald-200",
+                            poster.condition === 'bom' && "bg-blue-50 text-blue-800 border-blue-200",
+                            poster.condition === 'desgastado' && "bg-amber-50 text-amber-800 border-amber-200",
+                            poster.condition === 'substituir' && "bg-rose-50 text-rose-800 border-rose-200"
                           )}>
                             {poster.condition}
                           </span>
                         )}
                       </div>
 
-                      {/* Nome do Cartaz */}
+                      {/* Linha 2: Publicação em que se baseia o cartaz (Destaque visual) */}
+                      {resolved.publicationReference ? (
+                        <div className="flex items-center gap-1.5 text-[11px] font-black text-amber-950 bg-amber-50/90 border border-amber-200 px-2.5 py-1 rounded-lg w-full">
+                          <BookOpen className="h-3.5 w-3.5 text-amber-700 shrink-0" />
+                          <span className="truncate">Publicação: <strong className="text-amber-900">{resolved.publicationReference}</strong></span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-600 bg-neutral-100/80 border border-neutral-200/80 px-2.5 py-1 rounded-lg w-full">
+                          <BookOpen className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
+                          <span className="truncate">Testemunho Público</span>
+                        </div>
+                      )}
+
+                      {/* Linha 3: Nome / Tema do Cartaz */}
                       <h4 className="font-black text-sm text-foreground uppercase line-clamp-2 leading-tight min-h-[2.5rem]">
                         {poster.name}
                       </h4>
 
-                      {/* Observações, se houver */}
+                      {/* Linha 4: Observações, se houver */}
                       {poster.notes && (
-                        <p className="text-[11px] text-muted-foreground font-medium line-clamp-2 italic">
+                        <p className="text-[11px] text-muted-foreground font-medium line-clamp-2 italic bg-neutral-50 p-1.5 rounded-md border border-neutral-100">
                           {poster.notes}
                         </p>
                       )}
@@ -824,6 +1070,12 @@ export default function PostersPage() {
 
                         <td className="py-2.5 px-4 text-foreground font-black">
                           <div>{poster.name}</div>
+                          {resolved.publicationReference && (
+                            <div className="flex items-center gap-1 text-[10px] text-amber-700 font-bold uppercase tracking-wider mt-0.5">
+                              <BookOpen className="h-3 w-3 text-amber-600 shrink-0" />
+                              <span>{resolved.publicationReference}</span>
+                            </div>
+                          )}
                           {poster.notes && (
                             <div className="text-[10px] text-muted-foreground font-normal normal-case italic">
                               {poster.notes}
@@ -832,17 +1084,30 @@ export default function PostersPage() {
                         </td>
 
                         <td className="py-2.5 px-4">
-                          <Badge 
-                            variant="secondary"
-                            className={cn(
-                              "font-black text-[9px] uppercase px-2 py-0.5 rounded-md",
-                              poster.type === 'carrinho' 
-                                ? "bg-amber-100 text-amber-900 border border-amber-200" 
-                                : "bg-purple-100 text-purple-900 border border-purple-200"
+                          <div className="flex flex-col gap-1 items-start">
+                            <Badge 
+                              variant="secondary"
+                              className={cn(
+                                "font-black text-[9px] uppercase px-2 py-0.5 rounded-md",
+                                poster.type === 'carrinho' 
+                                  ? "bg-amber-100 text-amber-900 border border-amber-200" 
+                                  : "bg-purple-100 text-purple-900 border border-purple-200"
+                              )}
+                            >
+                              {resolved.formatInfo?.shortLabel || (poster.type === 'carrinho' ? 'Carrinho' : 'Display')}
+                            </Badge>
+
+                            {resolved.languageInfo && (
+                              <span className={cn(
+                                "text-[8.5px] font-bold uppercase px-1.5 py-0.2 rounded border",
+                                resolved.languageInfo.isPortuguese
+                                  ? "bg-neutral-100 text-neutral-700 border-neutral-200"
+                                  : "bg-amber-100 text-amber-900 border-amber-300 font-extrabold"
+                              )}>
+                                {resolved.languageInfo.name}
+                              </span>
                             )}
-                          >
-                            {poster.type === 'carrinho' ? 'Carrinho' : 'Display'}
-                          </Badge>
+                          </div>
                         </td>
 
                         <td className="py-2.5 px-4 text-center font-black">
@@ -887,6 +1152,362 @@ export default function PostersPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
+        </>
+      ) : (
+          /* ABA: SUGESTÃO PARA EXIBIÇÃO */
+          <div className="space-y-6">
+            
+            {/* Banner Informativo do Cronograma */}
+            <div className="bg-gradient-to-r from-amber-500/10 via-primary/5 to-purple-500/10 p-5 rounded-2xl border border-amber-200/80 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="space-y-1 text-left">
+                <div className="flex items-center gap-2">
+                  <div className="bg-amber-500 text-white p-2 rounded-xl">
+                    <Calendar className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base sm:text-lg font-black uppercase tracking-tight text-foreground">
+                      Cronograma de Sugestões de Exibição
+                    </h2>
+                    <p className="text-xs text-muted-foreground font-bold">
+                      Períodos recomendados para exibição em carrinhos e displays.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 self-start md:self-center">
+                <span className="text-xs font-black uppercase px-3 py-1 rounded-xl bg-white border border-neutral-200 text-neutral-700 shadow-xs">
+                  {suggestionStats.total} Programações
+                </span>
+              </div>
+            </div>
+
+            {/* Cards Estatísticos da Sugestão */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
+              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+                <div className="bg-blue-50 text-blue-600 p-2 sm:p-2.5 rounded-lg border border-blue-100 shrink-0">
+                  <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+                <div className="text-left min-w-0">
+                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-muted-foreground truncate">Total Sugerido</p>
+                  <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.total}</p>
+                </div>
+              </div>
+
+              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+                <div className="bg-purple-50 text-purple-600 p-2 sm:p-2.5 rounded-lg border border-purple-100 shrink-0">
+                  <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+                <div className="text-left min-w-0">
+                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-purple-700 truncate">Próximas (2027)</p>
+                  <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.futuras}</p>
+                </div>
+              </div>
+
+              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+                <div className="bg-emerald-50 text-emerald-600 p-2 sm:p-2.5 rounded-lg border border-emerald-100 shrink-0">
+                  <Check className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+                <div className="text-left min-w-0">
+                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-emerald-700 truncate">No Seu Acervo</p>
+                  <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.noAcervo} / {suggestionStats.total}</p>
+                </div>
+              </div>
+
+              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+                <div className="bg-amber-50 text-amber-600 p-2 sm:p-2.5 rounded-lg border border-amber-100 shrink-0">
+                  <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+                <div className="text-left min-w-0">
+                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-700 truncate">Faltam Cadastrar</p>
+                  <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.faltam}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Barra de Filtros e Busca de Sugestões */}
+            <div className="bg-white p-4 rounded-2xl border border-neutral-200/80 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5">
+              
+              {/* Filtro por Status */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: 'todas', label: 'Todas as Sugestões', count: suggestionStats.total },
+                    { id: 'futuras', label: 'Futuras (2027)', count: suggestionStats.futuras },
+                    { id: 'passadas', label: 'Anteriores (2026)', count: suggestionStats.passadas },
+                    { id: 'no-acervo', label: 'Já no Acervo', count: suggestionStats.noAcervo },
+                    { id: 'falta-acervo', label: 'Falta no Acervo', count: suggestionStats.faltam },
+                  ] as const
+                ).map((f) => {
+                  const isActive = suggestionFilter === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      onClick={() => setSuggestionFilter(f.id)}
+                      className={cn(
+                        "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer",
+                        isActive
+                          ? "bg-primary text-primary-foreground shadow-xs"
+                          : "bg-neutral-100 text-neutral-600 hover:text-neutral-900"
+                      )}
+                    >
+                      <span>{f.label}</span>
+                      <span className={cn(
+                        "text-[9px] px-1.5 py-0.2 rounded-full font-black",
+                        isActive ? "bg-white/20 text-white" : "bg-neutral-200 text-neutral-700"
+                      )}>
+                        {f.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Busca em Sugestões */}
+              <div className="relative min-w-[240px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="text"
+                  placeholder="Buscar por código, tema ou data..."
+                  value={suggestionSearch}
+                  onChange={(e) => setSuggestionSearch(e.target.value)}
+                  className="pl-9 pr-8 h-10 text-xs font-bold rounded-xl border-neutral-200 bg-neutral-50/50 focus:bg-white"
+                />
+                {suggestionSearch && (
+                  <button
+                    onClick={() => setSuggestionSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Grade de Cards de Sugestão de Exibição */}
+            {filteredSuggestions.length === 0 ? (
+              <div className="bg-white border border-neutral-200 rounded-2xl p-12 text-center space-y-3">
+                <Calendar className="h-10 w-10 text-neutral-400 mx-auto" />
+                <h3 className="text-base font-black uppercase text-foreground">
+                  Nenhuma sugestão encontrada
+                </h3>
+                <p className="text-xs text-muted-foreground font-bold">
+                  Nenhuma sugestão de exibição corresponde ao filtro selecionado.
+                </p>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSuggestionFilter('todas');
+                    setSuggestionSearch('');
+                  }}
+                  className="text-xs font-black uppercase rounded-xl"
+                >
+                  Limpar Filtros
+                </Button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredSuggestions.map((sug) => {
+                  const resolved = resolvePosterPublication(sug.code);
+                  const imgUrl = resolved.imageUrl || getCloudinaryPosterUrl(sug.code);
+                  
+                  // Verifica se a congregação já possui esse cartaz no acervo
+                  const inventoryItem = posters.find(
+                    (p) => cleanPosterCode(p.code) === cleanPosterCode(sug.code)
+                  );
+                  const isPresent = Boolean(inventoryItem);
+
+                  return (
+                    <Card 
+                      key={sug.id}
+                      className="overflow-hidden border border-neutral-200/90 rounded-2xl shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between bg-white group"
+                    >
+                      <div>
+                        {/* Topo do Card: Período de Exibição em Destaque */}
+                        <div className={cn(
+                          "p-3.5 border-b flex items-center justify-between gap-2",
+                          sug.isFuture 
+                            ? "bg-gradient-to-r from-purple-500/15 to-indigo-500/10 border-purple-200 text-purple-950" 
+                            : "bg-gradient-to-r from-amber-500/15 to-orange-500/10 border-amber-200 text-amber-950"
+                        )}>
+                          <div className="flex items-center gap-2 text-left min-w-0">
+                            <Calendar className="h-4 w-4 shrink-0 text-primary" />
+                            <div>
+                              <span className="text-[10px] font-black uppercase tracking-wider block opacity-75">
+                                Período de Exibição
+                              </span>
+                              <span className="font-black text-xs uppercase tracking-tight block truncate">
+                                {sug.displayPeriod}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Tag de Status / Ano */}
+                          {(() => {
+                            const matchYear = sug.displayPeriod.match(/\b(20\d{2})\b/)?.[1];
+                            const yearTag = matchYear || (sug.isFuture ? '2027' : '2026');
+                            if (sug.categoryTag) {
+                              return (
+                                <Badge className="bg-purple-600 hover:bg-purple-700 text-white font-black text-[9px] uppercase tracking-wider border-purple-700 shrink-0">
+                                  {sug.categoryTag}
+                                </Badge>
+                              );
+                            }
+                            return (
+                              <Badge className={cn(
+                                "text-white font-black text-[9px] uppercase tracking-wider shrink-0",
+                                yearTag === '2027' ? "bg-amber-600 hover:bg-amber-700 border-amber-700" : "bg-amber-600 hover:bg-amber-700 border-amber-700"
+                              )}>
+                                {yearTag}
+                              </Badge>
+                            );
+                          })()}
+                        </div>
+
+                        {/* Imagem do Cartaz */}
+                        <div className="relative w-full aspect-[4/5] bg-neutral-100 border-b border-neutral-100 overflow-hidden flex items-center justify-center group/img">
+                          {imgUrl ? (
+                            <img
+                              src={imgUrl}
+                              alt={resolved.name || sug.code}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-contain p-2.5 transition-transform duration-300 group-hover/img:scale-105"
+                              onError={(e) => {
+                                (e.target as HTMLElement).style.display = 'none';
+                                const parent = (e.target as HTMLElement).parentElement;
+                                if (parent) {
+                                  const fallback = parent.querySelector('.fallback-container') as HTMLElement;
+                                  if (fallback) fallback.style.display = 'flex';
+                                }
+                              }}
+                            />
+                          ) : null}
+
+                          {/* Container de Fallback */}
+                          <div 
+                            className="fallback-container hidden flex-col items-center justify-center p-6 text-center text-neutral-400 gap-2"
+                            style={{ display: !imgUrl ? 'flex' : 'none' }}
+                          >
+                            <ImageIcon className="h-12 w-12 stroke-[1.5]" />
+                            <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500">
+                              Imagem não disponível
+                            </span>
+                            <span className="text-[9px] font-mono text-neutral-400">{sug.code}</span>
+                          </div>
+
+                          {/* Botão de Zoom */}
+                          {imgUrl && (
+                            <button
+                              onClick={() => setZoomPoster({
+                                id: sug.id,
+                                code: sug.code,
+                                name: resolved.name || sug.code,
+                                type: resolved.formatInfo?.suggestedType || 'carrinho',
+                                quantity: sug.quantity || 1,
+                                condition: 'novo',
+                                imageUrl: imgUrl,
+                                createdAt: new Date().toISOString(),
+                              })}
+                              className="absolute bottom-2.5 right-2.5 bg-black/70 hover:bg-black text-white p-2 rounded-xl backdrop-blur-xs opacity-0 group-hover/img:opacity-100 transition-all duration-200 shadow-sm cursor-pointer"
+                              title="Ampliar capa do cartaz"
+                            >
+                              <ZoomIn className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Informações Textuais da Sugestão */}
+                        <div className="p-4 space-y-2.5 text-left">
+                          
+                          {/* Linha 1: Código, Formato e Idioma */}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span 
+                              onClick={(e) => handleCopyCode(sug.code, e)}
+                              className="inline-flex items-center gap-1 text-[11px] font-mono font-black uppercase text-primary bg-primary/10 hover:bg-primary/20 px-2 py-0.5 rounded-md transition-colors cursor-pointer border border-primary/20"
+                              title="Clique para copiar código"
+                            >
+                              <span>{sug.code}</span>
+                              {copiedCode === sug.code ? (
+                                <Check className="h-3 w-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3 w-3 opacity-60" />
+                              )}
+                            </span>
+
+                            <Badge 
+                              className="bg-amber-500 hover:bg-amber-600 text-white font-black uppercase text-[9px] tracking-wider px-2 py-0.5 rounded-md border-amber-600 shadow-none flex items-center gap-1"
+                            >
+                              <ShoppingBag className="h-2.5 w-2.5" />
+                              <span>{resolved.formatInfo?.shortLabel || 'Carrinho'}</span>
+                            </Badge>
+
+                            {resolved.languageInfo && (
+                              <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md flex items-center gap-1 border bg-sky-50 text-sky-800 border-sky-200">
+                                <Globe className="h-2.5 w-2.5 shrink-0" />
+                                <span>{resolved.languageInfo.name}</span>
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Linha 2: Publicação em Destaque */}
+                          {resolved.publicationReference && (
+                            <div className="flex items-center gap-1.5 text-[11px] font-black text-amber-950 bg-amber-50/90 border border-amber-200 px-2.5 py-1 rounded-lg w-full">
+                              <BookOpen className="h-3.5 w-3.5 text-amber-700 shrink-0" />
+                              <span className="truncate">Publicação: <strong className="text-amber-900">{resolved.publicationReference}</strong></span>
+                            </div>
+                          )}
+
+                          {/* Linha 3: Nome / Tema do Cartaz */}
+                          <h4 className="font-black text-sm text-foreground uppercase line-clamp-2 leading-tight">
+                            {resolved.name || `Cartaz ${sug.code}`}
+                          </h4>
+                        </div>
+                      </div>
+
+                      {/* Rodapé: Situação no Acervo Local e Ação Rápida */}
+                      <div className="p-3 bg-neutral-50 border-t border-neutral-100 flex items-center justify-between gap-2">
+                        {isPresent ? (
+                          <div className="flex items-center gap-1.5 text-emerald-700 font-black text-xs">
+                            <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                            <span>No Acervo ({inventoryItem?.quantity || 1} un)</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1 text-amber-700 font-black text-xs">
+                            <AlertCircle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                            <span>Falta no Acervo</span>
+                          </div>
+                        )}
+
+                        {isPresent ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setActiveMainTab('acervo');
+                              setSearchTerm(sug.code);
+                            }}
+                            className="text-[11px] font-black uppercase h-8 px-3 rounded-lg border-neutral-300 hover:bg-neutral-100 text-neutral-700"
+                          >
+                            Ver no Acervo
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            onClick={() => handleAddFromSuggestion(sug)}
+                            className="bg-primary text-primary-foreground hover:bg-primary/90 text-[11px] font-black uppercase h-8 px-3 rounded-lg shadow-xs"
+                          >
+                            <Plus className="h-3.5 w-3.5 mr-1" />
+                            Cadastrar
+                          </Button>
+                        )}
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -950,7 +1571,7 @@ export default function PostersPage() {
                   className="text-[11px] font-black uppercase text-primary hover:text-primary/80 flex items-center gap-1.5 transition-colors"
                 >
                   <BookOpen className="h-3.5 w-3.5" />
-                  <span>{showOfficialCatalog ? 'Fechar catálogo do my.jw.org' : 'Escolher do catálogo do my.jw.org (38 cartazes)'}</span>
+                  <span>{showOfficialCatalog ? 'Fechar catálogo oficial' : `Escolher do catálogo oficial (${OFFICIAL_MY_JW_POSTERS.length} modelos)`}</span>
                 </button>
               </div>
 
@@ -959,7 +1580,7 @@ export default function PostersPage() {
                 <div className="mt-2 p-3 bg-neutral-100/90 rounded-xl border border-neutral-200 text-left space-y-2.5 animate-in fade-in duration-200">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
-                      38 Cartazes Oficiais do Equipamento de Testemunho
+                      Cartazes Oficiais de Testemunho Público
                     </p>
                     <span className="text-[9px] font-bold text-neutral-400">Clique para selecionar</span>
                   </div>
@@ -1032,71 +1653,130 @@ export default function PostersPage() {
               )}
             </div>
 
-            {/* Caixa de Detecção Automática da Publicação & Preview da Imagem */}
+            {/* Caixa de Detecção Automática do Formato, Idioma e Publicação */}
             {formData.code.trim() && (
-              <div className="p-3.5 rounded-xl border border-primary/20 bg-primary/5 flex items-center gap-3.5 text-left animate-in fade-in duration-200">
-                <div className="w-14 h-18 bg-white rounded-lg border border-primary/20 overflow-hidden shrink-0 flex items-center justify-center shadow-xs">
-                  {livePreviewPub.imageUrl ? (
-                    <img 
-                      src={livePreviewPub.imageUrl} 
-                      alt="Preview" 
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-contain p-0.5"
-                      onError={(e) => {
-                        (e.target as HTMLElement).style.display = 'none';
-                      }}
-                    />
-                  ) : (
-                    <ImageIcon className="h-6 w-6 text-primary/40" />
-                  )}
-                </div>
-
-                <div className="flex-1 space-y-1 overflow-hidden">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 text-primary shrink-0" />
-                      <span className="text-[10px] font-black uppercase tracking-wider text-primary truncate">
-                        Publicação Detectada
-                      </span>
-                    </div>
-
-                    {/* Referência da Publicação em cima */}
-                    {livePreviewPub.publicationReference && (
-                      <span className="inline-flex items-center gap-1 bg-primary/10 text-primary px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider truncate border border-primary/20">
-                        <BookOpen className="h-2.5 w-2.5 shrink-0" />
-                        <span>{livePreviewPub.publicationReference}</span>
-                      </span>
+              livePreviewPub.foundInDatabase ? (
+                <div className="p-3.5 rounded-xl border border-primary/20 bg-primary/5 flex flex-col sm:flex-row items-start sm:items-center gap-3.5 text-left animate-in fade-in duration-200">
+                  <div className="w-14 h-18 bg-white rounded-lg border border-primary/20 overflow-hidden shrink-0 flex items-center justify-center shadow-xs mx-auto sm:mx-0">
+                    {livePreviewPub.imageUrl ? (
+                      <img 
+                        src={livePreviewPub.imageUrl} 
+                        alt="Preview" 
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-contain p-0.5"
+                        onError={(e) => {
+                          (e.target as HTMLElement).style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <ImageIcon className="h-6 w-6 text-primary/40" />
                     )}
                   </div>
 
-                  {/* Nome do Tema do Cartaz */}
-                  <p className="text-xs font-black uppercase text-foreground truncate">
-                    {livePreviewPub.name || livePreviewPub.cleanCode.toUpperCase()}
-                  </p>
+                  <div className="flex-1 space-y-1.5 w-full overflow-hidden">
+                    
+                    {/* Badges de Formato e Idioma Detectados */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {/* Formato: mvp, vp ou hp */}
+                      {livePreviewPub.formatInfo && (
+                        <span className={cn(
+                          "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border",
+                          livePreviewPub.formatInfo.format === 'mvp' && "bg-emerald-100 text-emerald-900 border-emerald-300",
+                          livePreviewPub.formatInfo.format === 'vp' && "bg-blue-100 text-blue-900 border-blue-300",
+                          livePreviewPub.formatInfo.format === 'hp' && "bg-purple-100 text-purple-900 border-purple-300",
+                          livePreviewPub.formatInfo.format === 'outro' && "bg-neutral-100 text-neutral-800 border-neutral-300"
+                        )}>
+                          {livePreviewPub.formatInfo.format === 'hp' ? <Tv className="h-2.5 w-2.5 shrink-0" /> : <ShoppingBag className="h-2.5 w-2.5 shrink-0" />}
+                          <span>{livePreviewPub.formatInfo.label}</span>
+                        </span>
+                      )}
 
-                  <p className="text-[9px] font-mono text-muted-foreground truncate">
-                    Código base: {livePreviewPub.cleanCode || formData.code}
-                  </p>
+                      {/* Idioma: T, E, S, etc. */}
+                      {livePreviewPub.languageInfo && (
+                        <span className={cn(
+                          "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border",
+                          livePreviewPub.languageInfo.isPortuguese 
+                            ? "bg-sky-50 text-sky-900 border-sky-300" 
+                            : "bg-amber-100 text-amber-900 border-amber-300 font-extrabold"
+                        )}>
+                          <Globe className="h-2.5 w-2.5 shrink-0" />
+                          <span>{livePreviewPub.languageInfo.name} ({livePreviewPub.languageInfo.code})</span>
+                        </span>
+                      )}
 
-                  {/* Feedback de auto-preenchimento e opção de restaurar */}
-                  {livePreviewPub.name && (
-                    formData.name === livePreviewPub.name ? (
-                      <p className="text-[10px] font-bold text-emerald-600 flex items-center gap-1 mt-0.5">
-                        <Check className="h-3 w-3" />
-                        <span>Nome preenchido automaticamente</span>
-                      </p>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setFormData(prev => ({ ...prev, name: livePreviewPub.name }))}
-                        className="text-[10px] font-black uppercase text-primary hover:underline flex items-center gap-1 mt-1"
-                      >
-                        <span>Restaurar tema oficial</span>
-                      </button>
-                    )
-                  )}
+                      {/* Referência da Publicação em si */}
+                      {livePreviewPub.publicationReference && (
+                        <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider truncate">
+                          <BookOpen className="h-2.5 w-2.5 shrink-0 text-amber-700" />
+                          <span>{livePreviewPub.publicationReference}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Nome do Tema do Cartaz */}
+                    <p className="text-xs font-black uppercase text-foreground truncate">
+                      {livePreviewPub.name || livePreviewPub.cleanCode.toUpperCase()}
+                    </p>
+
+                    <p className="text-[9px] font-mono text-muted-foreground truncate">
+                      Código base: {livePreviewPub.cleanCode || formData.code}
+                    </p>
+
+                    {/* Feedback de auto-preenchimento e opção de restaurar */}
+                    {livePreviewPub.name && (
+                      formData.name === livePreviewPub.name ? (
+                        <p className="text-[10px] font-bold text-emerald-600 flex items-center gap-1 mt-0.5">
+                          <Check className="h-3 w-3" />
+                          <span>Nome e destino preenchidos automaticamente</span>
+                        </p>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setFormData(prev => ({ ...prev, name: livePreviewPub.name }))}
+                          className="text-[10px] font-black uppercase text-primary hover:underline flex items-center gap-1 mt-1 cursor-pointer"
+                        >
+                          <span>Restaurar tema oficial</span>
+                        </button>
+                      )
+                    )}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                /* Alerta quando o código NÃO é encontrado no catálogo oficial */
+                <div className="p-3.5 rounded-xl border border-amber-300 bg-amber-50/90 flex flex-col sm:flex-row items-start gap-3 text-left animate-in fade-in duration-200">
+                  <div className="bg-amber-100 text-amber-800 p-2 rounded-lg shrink-0 mt-0.5">
+                    <AlertCircle className="h-4 w-4" />
+                  </div>
+                  <div className="space-y-1.5 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-black uppercase text-amber-950">
+                        Cartaz não encontrado no catálogo oficial
+                      </p>
+                      <Badge variant="outline" className="text-[9px] font-black uppercase bg-amber-100 text-amber-900 border-amber-300">
+                        Não Catalogado
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] font-medium text-amber-900 leading-snug">
+                      O código <span className="font-mono font-bold bg-amber-100 px-1.5 py-0.5 rounded text-amber-950">&quot;{formData.code}&quot;</span> não foi encontrado no catálogo oficial de cartazes. Não é permitido adicionar cartazes inexistentes.
+                    </p>
+                    <div className="pt-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setShowOfficialCatalog(true);
+                          setCatalogSearch('');
+                        }}
+                        className="h-7 text-[10px] font-black uppercase bg-white border-amber-300 text-amber-900 hover:bg-amber-100 shadow-xs cursor-pointer"
+                      >
+                        <BookOpen className="h-3 w-3 mr-1 text-amber-700" />
+                        Escolher do Catálogo Oficial ({OFFICIAL_MY_JW_POSTERS.length} modelos)
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )
             )}
 
             {/* Campo 2: Nome do Cartaz */}
@@ -1240,10 +1920,21 @@ export default function PostersPage() {
           <DialogFooter className="p-6 bg-neutral-50 border-t flex flex-col gap-2.5">
             <Button
               onClick={handleSavePoster}
-              disabled={!formData.name.trim() || !formData.code.trim() || Boolean(existingDuplicate)}
-              className="w-full h-12 bg-primary font-black uppercase tracking-widest text-xs rounded-xl shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={
+                !formData.name.trim() || 
+                !formData.code.trim() || 
+                Boolean(existingDuplicate) ||
+                (!livePreviewPub.foundInDatabase && !formData.customImageUrl.trim() && Boolean(formData.code.trim()))
+              }
+              className="w-full h-12 bg-primary font-black uppercase tracking-widest text-xs rounded-xl shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
-              {existingDuplicate ? 'Cartaz Já Cadastrado' : (editingPoster ? 'Salvar Alterações' : 'Adicionar Cartaz')}
+              {existingDuplicate 
+                ? 'Cartaz Já Cadastrado' 
+                : (!livePreviewPub.foundInDatabase && !formData.customImageUrl.trim() && formData.code.trim()
+                    ? 'Cartaz Não Reconhecido no Catálogo'
+                    : (editingPoster ? 'Salvar Alterações' : 'Adicionar Cartaz')
+                  )
+              }
             </Button>
             <Button
               variant="ghost"
@@ -1304,15 +1995,39 @@ export default function PostersPage() {
                   />
                 </div>
 
-                <div className="space-y-1.5 text-left px-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono font-black text-xs text-primary-foreground bg-white/10 px-2.5 py-0.5 rounded-md">
-                      {zoomPoster.code}
-                    </span>
+                <div className="space-y-2 text-left px-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-black text-xs text-primary-foreground bg-white/10 px-2.5 py-0.5 rounded-md">
+                        {zoomPoster.code}
+                      </span>
+
+                      {/* Formato */}
+                      {resolvePosterPublication(zoomPoster.code).formatInfo && (
+                        <Badge className="font-black uppercase text-[9px] bg-primary/20 text-white border-white/20">
+                          {resolvePosterPublication(zoomPoster.code).formatInfo?.label}
+                        </Badge>
+                      )}
+
+                      {/* Idioma */}
+                      {resolvePosterPublication(zoomPoster.code).languageInfo && (
+                        <span className="inline-flex items-center gap-1 font-black uppercase text-[9px] bg-white/10 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-md">
+                          <Globe className="h-3 w-3" />
+                          <span>{resolvePosterPublication(zoomPoster.code).languageInfo?.name}</span>
+                        </span>
+                      )}
+                    </div>
+
                     <Badge className="font-black uppercase text-[9px]">
                       {zoomPoster.type === 'carrinho' ? 'Carrinho' : 'Display'}
                     </Badge>
                   </div>
+                  {resolvePosterPublication(zoomPoster.code).publicationReference && (
+                    <div className="flex items-center gap-1.5 text-[11px] font-black text-amber-300 bg-amber-950/60 border border-amber-500/30 px-2.5 py-1 rounded-md w-fit">
+                      <BookOpen className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                      <span>{resolvePosterPublication(zoomPoster.code).publicationReference}</span>
+                    </div>
+                  )}
                   <h3 className="font-black text-base uppercase leading-tight text-white">
                     {zoomPoster.name}
                   </h3>

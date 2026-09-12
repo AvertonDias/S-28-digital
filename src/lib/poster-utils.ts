@@ -14,6 +14,20 @@ export interface PosterItem {
   updatedAt?: string;
 }
 
+export interface PosterFormatInfo {
+  format: 'mvp' | 'vp' | 'hp' | 'outro';
+  label: 'Cartaz magnético vertical' | 'Cartaz vertical' | 'Cartaz para display' | 'Cartaz';
+  shortLabel: 'Magnético Vertical' | 'Vertical' | 'Display' | 'Padrão';
+  suggestedType: 'carrinho' | 'display';
+  description: string;
+}
+
+export interface PosterLanguageInfo {
+  code: string;
+  name: string;
+  isPortuguese: boolean;
+}
+
 export interface ResolvedPublication {
   code: string;
   cleanCode: string;
@@ -21,24 +35,223 @@ export interface ResolvedPublication {
   publicationReference?: string;
   imageUrl: string;
   foundInDatabase: boolean;
+  formatInfo?: PosterFormatInfo;
+  languageInfo?: PosterLanguageInfo;
 }
 
 /**
- * Limpa o código do cartaz removendo prefixos usuais como mvp-, cp-, mp-, dsp-, etc.
- * e sufixos de idioma do my.jw.org como -T, -T Af, etc.
- * Exemplo: 'mvpwp20.1-T' -> 'wp20.1', 'mvpfbc1-T Af' -> 'fbc1-af', 'mvpT-sfr-T' -> 't-sfr'
+ * Tabela de idiomas oficiais do JW.ORG por código / símbolo de idioma.
+ * T = Português, E = Inglês, S = Espanhol, etc.
+ */
+export const JW_LANGUAGES_MAP: Record<string, string> = {
+  't': 'Português',
+  't-af': 'Português (Variante Africana)',
+  'e': 'Inglês',
+  's': 'Espanhol',
+  'f': 'Francês',
+  'i': 'Italiano',
+  'x': 'Alemão',
+  'j': 'Japonês',
+  'c': 'Chinês Simplificado',
+  'chs': 'Chinês Simplificado',
+  'ch': 'Chinês Tradicional',
+  'cht': 'Chinês Tradicional',
+  'k': 'Coreano',
+  'ko': 'Coreano',
+  'r': 'Russo',
+  'rea': 'Russo',
+  'a': 'Árabe',
+  'alb': 'Albanês',
+  'g': 'Grego',
+  'd': 'Holandês',
+  'p': 'Polonês',
+  'h': 'Húngaro',
+  'ha': 'Crioulo Haitiano',
+  'hat': 'Crioulo Haitiano',
+  'lsb': 'Língua Brasileira de Sinais (Libras)',
+  'asl': 'American Sign Language (ASL)',
+  'lse': 'Língua de Sinais Espanhola (LSE)',
+  'ro': 'Romeno',
+  'sw': 'Suaíli',
+  'tg': 'Tagalo',
+  'uk': 'Ucraniano',
+  'v': 'Vietnamita',
+  'zu': 'Zulu',
+  'y': 'Iorubá',
+  'af': 'Africâner',
+  'cr': 'Crioulo Cabo-verdiano',
+  'bg': 'Búlgaro',
+  'cs': 'Tcheco',
+  'da': 'Dinamarquês',
+  'fi': 'Finlandês',
+  'sv': 'Sueco',
+  'no': 'Norueguês',
+  'tr': 'Turco',
+  'th': 'Tailandês',
+  'hi': 'Híndi',
+  'id': 'Indonésio',
+  'he': 'Hebraico',
+  'gu': 'Guzerate',
+  'pa': 'Panjabi',
+  'ta': 'Tâmil',
+  'te': 'Télugo',
+  'bn': 'Bengali',
+};
+
+/**
+ * Detecta o formato do cartaz pelo prefixo:
+ * - mvp* -> Cartaz magnético vertical (Carrinho)
+ * - vp*  -> Cartaz vertical (Carrinho)
+ * - hp* / hpg* / hpwp* -> Cartaz para display (Display de mesa)
+ */
+export function detectPosterFormat(rawCode: string): PosterFormatInfo {
+  if (!rawCode) {
+    return {
+      format: 'outro',
+      label: 'Cartaz',
+      shortLabel: 'Padrão',
+      suggestedType: 'carrinho',
+      description: 'Cartaz padrão'
+    };
+  }
+
+  const clean = rawCode.trim().toLowerCase().replace(/^(pub|iss)-/i, '');
+
+  // 1. mvp* -> Cartaz magnético vertical (para carrinho)
+  if (clean.startsWith('mvp') || clean.includes('-mvp')) {
+    return {
+      format: 'mvp',
+      label: 'Cartaz magnético vertical',
+      shortLabel: 'Magnético Vertical',
+      suggestedType: 'carrinho',
+      description: 'Cartaz magnético vertical para carrinho'
+    };
+  }
+
+  // 2. vp* -> Cartaz vertical (para carrinho)
+  if (clean.startsWith('vp') || clean.includes('-vp')) {
+    return {
+      format: 'vp',
+      label: 'Cartaz vertical',
+      shortLabel: 'Vertical',
+      suggestedType: 'carrinho',
+      description: 'Cartaz vertical para carrinho'
+    };
+  }
+
+  // 3. hp* / hpg* / hpwp* / dsp* -> Cartaz para display (mesa / balcão)
+  if (clean.startsWith('hp') || clean.startsWith('dsp') || clean.startsWith('disp') || clean.includes('-hp')) {
+    return {
+      format: 'hp',
+      label: 'Cartaz para display',
+      shortLabel: 'Display',
+      suggestedType: 'display',
+      description: 'Cartaz horizontal para display de mesa'
+    };
+  }
+
+  return {
+    format: 'outro',
+    label: 'Cartaz',
+    shortLabel: 'Padrão',
+    suggestedType: 'carrinho',
+    description: 'Cartaz de testemunho público'
+  };
+}
+
+/**
+ * Detecta o idioma do cartaz pelo sufixo do código (ex: -T, -E, -S, -F, etc.):
+ * - T -> Português
+ * - E -> Inglês
+ * - S -> Espanhol, etc.
+ */
+export function detectPosterLanguage(rawCode: string): PosterLanguageInfo {
+  if (!rawCode) {
+    return { code: 'T', name: 'Português', isPortuguese: true };
+  }
+
+  const trimmed = rawCode.trim();
+
+  // Verifica se há pipe com nome de idioma (ex: "mvpwp19.2-T | Português")
+  if (trimmed.includes('|')) {
+    const langPart = trimmed.split('|')[1].trim();
+    if (langPart) {
+      return {
+        code: 'T',
+        name: langPart,
+        isPortuguese: /portugu[eê]s/i.test(langPart),
+      };
+    }
+  }
+
+  const clean = trimmed.split('|')[0].trim().toLowerCase();
+
+  // Caso especial: Variante Africana (ex: -T Af ou -af)
+  if (/\baf\b/i.test(clean) || clean.endsWith('-af') || clean.endsWith(' af')) {
+    return { code: 'T-AF', name: 'Português (Variante Africana)', isPortuguese: true };
+  }
+
+  // Procura padrão de hífen no final (ex: -t, -e, -s, -f, -rea, -lsb, etc.)
+  const matchSuffix = clean.match(/-([a-z0-9]+)$/i);
+  if (matchSuffix) {
+    const suffix = matchSuffix[1].toLowerCase();
+    // Se o sufixo for apenas número (ex: 202609), não é idioma
+    if (!/^\d+$/.test(suffix)) {
+      if (JW_LANGUAGES_MAP[suffix]) {
+        return {
+          code: suffix.toUpperCase(),
+          name: JW_LANGUAGES_MAP[suffix],
+          isPortuguese: suffix === 't' || suffix === 't-af',
+        };
+      }
+      return {
+        code: suffix.toUpperCase(),
+        name: `Idioma (${suffix.toUpperCase()})`,
+        isPortuguese: suffix === 't',
+      };
+    }
+  }
+
+  // Se termina com T ou outra letra logo após os números (ex: mvpg18.2t, mvpg18.2e)
+  const matchInlineLetter = clean.match(/\d([a-z]{1,3})$/i);
+  if (matchInlineLetter) {
+    const letter = matchInlineLetter[1].toLowerCase();
+    if (JW_LANGUAGES_MAP[letter]) {
+      return {
+        code: letter.toUpperCase(),
+        name: JW_LANGUAGES_MAP[letter],
+        isPortuguese: letter === 't',
+      };
+    }
+  }
+
+  // Padrão do JW Brasil/Portugal quando não especificado é Português (T)
+  return { code: 'T', name: 'Português', isPortuguese: true };
+}
+
+/**
+ * Limpa o código do cartaz removendo prefixos de formato (mvp-, vp-, hp-, etc.)
+ * e qualquer sufixo de idioma como -T, -E, -S, -F, -X, etc.
+ * Exemplo: 'mvpwp20.1-T' -> 'wp20.1', 'mvpwp20.1-E' -> 'wp20.1', 'vp18.2-S' -> '18.2' ou 'wp18.2'
  */
 export function cleanPosterCode(rawCode: string): string {
   if (!rawCode) return '';
   // Trata cópias diretas do portal com pipe (ex: "mvpwp19.2-T | Português (Brasil)")
   let str = rawCode.split('|')[0].trim().toLowerCase();
   
+  // Trata prefixos docs.jw.org como pub- ou iss- (ex: pub-hpt-fam -> hpt-fam, iss-hpwp-202609 -> hpwp-202609)
+  str = str.replace(/^(pub|iss)-/i, '');
+
   // Detecta gravuras especiais, como variante africana
   const isAf = /\baf\b/i.test(str);
 
+  // Remove prefixos de tipo/formato (mvp, vp, hp, dsp, etc.)
+  str = str.replace(/^(mvp|vp|hp|hpg|hpwp|cp|mp|dsp|disp|display|cart|carrinho)[-_\s]*/i, '');
+
+  // Remove sufixos de idioma (ex: -t, -e, -s, -f, -x, -i, -j, -k, -chs, -cht, -rea, etc. ou -t af)
   str = str
-    .replace(/^(mvp|cp|mp|dsp|disp|display|cart|carrinho)[-_\s]*/i, '')
-    .replace(/[-_\s]+t(\s+af)?$/i, '')
+    .replace(/[-_\s]+(af|t\s+af)$/i, '')
+    .replace(/[-_\s]+[a-z]{1,4}$/i, '')
     .replace(/\s+af$/i, '');
 
   if (isAf && !str.endsWith('-af')) {
@@ -52,9 +265,11 @@ export function cleanPosterCode(rawCode: string): string {
  * folhetos e convites disponíveis no my.jw.org (Equipamento de Testemunho Público).
  */
 export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
-  // Folhetos Oficiais jw.org (códigos t-* e mnemônicos do WOL / jw.org)
+  // Folhetos Oficiais jw.org (códigos t-* e mnemônicos do WOL / jw.org / docs.jw.org)
   't-ftr': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
   'ftr': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
+  'hpt-ftr': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
+  'vpt-ftr': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
   't-31': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
   't31': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
   '7131': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
@@ -62,18 +277,24 @@ export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
   't-sfr': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
   'sfr': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
   'sff': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
+  'hpt-sfr': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
+  'vpt-sfr': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
   't-34': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
   't34': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
   '7134': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
 
   't-fam': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
   'fam': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
+  'hpt-fam': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
+  'vpt-fam': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
   't-32': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
   't32': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
   '7132': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
 
   't-kng': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
   'kng': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
+  'hpt-kng': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
+  'vpt-kng': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
   't-36': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
   't36': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
   '7136': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
@@ -109,6 +330,104 @@ export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
   't-38': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
   't38': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
   '7138': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
+
+  // Imagens do Cloudinary ju0kcp8a (Poster Display - hp* e Poster Magnético - mvp*)
+  'hpwp21.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp21.3-T.jpg',
+  'hpwp18.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp18.2-T.jpg',
+  'hpwp20.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp20.2-T.jpg',
+  'hpwp20.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp20.3-T.jpg',
+  'hpg21.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg21.3-T.jpg',
+  'hpwp21.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp21.2-T.jpg',
+  'hpwp19.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp19.2-T.jpg',
+  'hpwp20.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp20.1-T.jpg',
+  'hpwp18.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp18.3-T.jpg',
+  'hppbs2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hppbs2-T.jpg',
+  'hpwp19.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp19.1-T.jpg',
+  'hpwp18.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp18.1-T.jpg',
+  'hppbs3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hppbs3-T.jpg',
+  'hpt-sfr-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpT-sfr-T.jpg',
+  'hpt-kng-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpT-kng-T.jpg',
+  'hpt-ftr-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpT-ftr-T.jpg',
+  'hpg23.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg23.1-T.jpg',
+  'hpg24.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg24.1-T.jpg',
+  'hpg25.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg25.1-T.jpg',
+  'hpg22.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg22.1-T.jpg',
+  'hpg21.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg21.2-T.jpg',
+  'hpg18.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg18.3-T.jpg',
+  'hpg20.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg20.3-T.jpg',
+  'hpg20.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg20.1-T.jpg',
+  'hpg18.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg18.2-T.jpg',
+  'hpg19.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg19.1-T.jpg',
+  'hpg18.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg18.1-T.jpg',
+  'hpg19.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg19.2-T.jpg',
+  'hpwp22.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp22.1-T.jpg',
+  'hpg19.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg19.3-T.jpg',
+  'hpwp25.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp25.1-T.jpg',
+  'hpt-fam-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpT-fam-T.jpg',
+  'hpwp24.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp24.1-T.jpg',
+  'hpfbc1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpfbc1-T.jpg',
+  'hpwp21.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp21.1-T.jpg',
+  'hpwp19.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp19.3-T.jpg',
+  'hpwp26.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp26.1-T.jpg',
+  'hpwp23.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp23.1-T.jpg',
+  'hpfbc2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpfbc2-T.jpg',
+
+  // Poster magnético (mvp*)
+  'mvpg18.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg18.2-T.jpg',
+  'mvpg21.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg21.3-T.jpg',
+  'mvpwp18.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp18.2-T.jpg',
+  'mvpwp21.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp21.2-T.jpg',
+  'mvpg20.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg20.3-T.jpg',
+  'mvpg23.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg23.1-T.jpg',
+  'mvpg18.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg18.3-T.jpg',
+  'mvpwp22.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp22.1-T.jpg',
+  'mvpg19.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg19.1-T.jpg',
+  'mvpg19.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg19.2-T.jpg',
+  'mvpg20.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789170832/mvpg20.1-T.jpg',
+  'mvpg20.1': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789170832/mvpg20.1-T.jpg',
+  'mvpg20.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
+  'mvpg20.2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
+  'vpg20.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
+  'vpg20.2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
+  'mvpg19.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg19.3-T.jpg',
+  'mvpg22.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg22.1-T.jpg',
+  'mvpg24.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg24.1-T.jpg',
+  'mvpt-ftr-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpT-ftr-T.jpg',
+  'mvpg21.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg21.2-T.jpg',
+  'mvpwp18.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp18.3-T.jpg',
+  'mvppbs2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvppbs2-T.jpg',
+  'mvpwp21.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp21.3-T.jpg',
+  'mvppbs3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvppbs3-T.jpg',
+  'mvpwp25.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp25.1-T.jpg',
+  'mvpt-kng-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpT-kng-T.jpg',
+  'mvpg25.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg25.1-T.jpg',
+  'mvpwp18.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp18.1-T.jpg',
+  'mvpwp20.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp20.3-T.jpg',
+  'mvpt-sfr-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpT-sfr-T.jpg',
+  'mvpwp19.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp19.1-T.jpg',
+  'mvpwp19.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp19.2-T.jpg',
+  'mvpg18.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg18.1-T.jpg',
+  'mvpwp20.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp20.1-T.jpg',
+  'mvpwp20.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp20.2-T.jpg',
+  'mvpwp21.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp21.1-T.jpg',
+  'mvpt-fam-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpT-fam-T.jpg',
+  'mvpwp26.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp26.1-T.jpg',
+  'mvpwp24.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp24.1-T.jpg',
+  'mvpfbc2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpfbc2-T.jpg',
+  'mvpwp23.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp23.1-T.jpg',
+  'mvpwp19.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp19.3-T.jpg',
+  'mvpfbc1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpfbc1-T.jpg',
+
+  // Cartazes de Testemunho Público / Curso Bíblico / docs.jw.org
+  'hpfbc1': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpfbc1-T.jpg',
+  'hpfbc2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpfbc2-T.jpg',
+  'vpfbc1': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpfbc1-T.jpg',
+  'vpfbc2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpfbc2-T.jpg',
+  'hppbs2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hppbs2-T.jpg',
+  'hppbs3': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hppbs3-T.jpg',
+  'vppbs2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvppbs2-T.jpg',
+  'vppbs3': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvppbs3-T.jpg',
+  'yt26': 'https://cms-imgp.jw-cdn.org/img/p/nwt/T/pt/nwt_T_lg.jpg',
 
   // Outros cartazes especiais
   'wlc': 'https://cms-imgp.jw-cdn.org/img/p/lf/T/pt/lf_T_lg.jpg',
@@ -198,6 +517,7 @@ export const KNOWN_POSTER_TITLES: Record<string, string> = {
   'wp24.1': 'Como saber o que é certo e errado?',
   'wp25.1': 'O fim das guerras — Como?',
   'wp26.1': 'Paz mundial — Apenas um sonho?',
+  'wp27.1': 'A Sentinela (Edição Especial 2027)',
 
   // Despertai! (g)
   'g17.1': 'Você se sente sobrecarregado?',
@@ -223,6 +543,7 @@ export const KNOWN_POSTER_TITLES: Record<string, string> = {
   'g24.1': 'O que aconteceu com o respeito?',
   'g25.1': '5 dicas para lidar com a alta nos preços',
   'g26.1': 'O que fazer se me sinto sozinho?',
+  'g27.1': 'Despertai! (Edição Especial 2027)',
 
   // Livros, Brochuras e Cursos da Bíblia
   'lff': 'Seja Feliz para Sempre! — Um Curso da Bíblia para Você',
@@ -293,11 +614,244 @@ function getAwakeIssueMonth(issue: string): string {
   return '03';
 }
 
+export const CLOUDINARY_CLOUD_NAME = 'ju0kcp8a';
+
+/**
+ * Mapeamento exato dos arquivos JPG disponíveis na sua conta Cloudinary ju0kcp8a.
+ */
+export const CLOUDINARY_ASSETS_MAP: Record<string, string> = {
+  // Poster Display (hp*)
+  'hpwp21.3': 'hpwp21.3-T',
+  'hpwp21.3-t': 'hpwp21.3-T',
+  'hpwp18.2': 'hpwp18.2-T',
+  'hpwp18.2-t': 'hpwp18.2-T',
+  'hpwp20.2': 'hpwp20.2-T',
+  'hpwp20.2-t': 'hpwp20.2-T',
+  'hpwp20.3': 'hpwp20.3-T',
+  'hpwp20.3-t': 'hpwp20.3-T',
+  'hpg21.3': 'hpg21.3-T',
+  'hpg21.3-t': 'hpg21.3-T',
+  'hpwp21.2': 'hpwp21.2-T',
+  'hpwp21.2-t': 'hpwp21.2-T',
+  'hpwp19.2': 'hpwp19.2-T',
+  'hpwp19.2-t': 'hpwp19.2-T',
+  'hpwp20.1': 'hpwp20.1-T',
+  'hpwp20.1-t': 'hpwp20.1-T',
+  'hpwp18.3': 'hpwp18.3-T',
+  'hpwp18.3-t': 'hpwp18.3-T',
+  'hppbs2': 'hppbs2-T',
+  'hppbs2-t': 'hppbs2-T',
+  'hpwp19.1': 'hpwp19.1-T',
+  'hpwp19.1-t': 'hpwp19.1-T',
+  'hpwp18.1': 'hpwp18.1-T',
+  'hpwp18.1-t': 'hpwp18.1-T',
+  'hppbs3': 'hppbs3-T',
+  'hppbs3-t': 'hppbs3-T',
+  'hpt-sfr': 'hpT-sfr-T',
+  'hpt-sfr-t': 'hpT-sfr-T',
+  'hpt-kng': 'hpT-kng-T',
+  'hpt-kng-t': 'hpT-kng-T',
+  'hpt-ftr': 'hpT-ftr-T',
+  'hpt-ftr-t': 'hpT-ftr-T',
+  'hpg23.1': 'hpg23.1-T',
+  'hpg23.1-t': 'hpg23.1-T',
+  'hpg24.1': 'hpg24.1-T',
+  'hpg24.1-t': 'hpg24.1-T',
+  'hpg25.1': 'hpg25.1-T',
+  'hpg25.1-t': 'hpg25.1-T',
+  'hpg22.1': 'hpg22.1-T',
+  'hpg22.1-t': 'hpg22.1-T',
+  'hpg21.2': 'hpg21.2-T',
+  'hpg21.2-t': 'hpg21.2-T',
+  'hpg18.3': 'hpg18.3-T',
+  'hpg18.3-t': 'hpg18.3-T',
+  'hpg20.3': 'hpg20.3-T',
+  'hpg20.3-t': 'hpg20.3-T',
+  'hpg20.1': 'hpg20.1-T',
+  'hpg20.1-t': 'hpg20.1-T',
+  'hpg18.2': 'hpg18.2-T',
+  'hpg18.2-t': 'hpg18.2-T',
+  'hpg19.1': 'hpg19.1-T',
+  'hpg19.1-t': 'hpg19.1-T',
+  'hpg18.1': 'hpg18.1-T',
+  'hpg18.1-t': 'hpg18.1-T',
+  'hpg19.2': 'hpg19.2-T',
+  'hpg19.2-t': 'hpg19.2-T',
+  'hpwp22.1': 'hpwp22.1-T',
+  'hpwp22.1-t': 'hpwp22.1-T',
+  'hpg19.3': 'hpg19.3-T',
+  'hpg19.3-t': 'hpg19.3-T',
+  'hpwp25.1': 'hpwp25.1-T',
+  'hpwp25.1-t': 'hpwp25.1-T',
+  'hpt-fam': 'hpT-fam-T',
+  'hpt-fam-t': 'hpT-fam-T',
+  'hpwp24.1': 'hpwp24.1-T',
+  'hpwp24.1-t': 'hpwp24.1-T',
+  'hpfbc1': 'hpfbc1-T',
+  'hpfbc1-t': 'hpfbc1-T',
+  'hpwp21.1': 'hpwp21.1-T',
+  'hpwp21.1-t': 'hpwp21.1-T',
+  'hpwp19.3': 'hpwp19.3-T',
+  'hpwp19.3-t': 'hpwp19.3-T',
+  'hpwp26.1': 'hpwp26.1-T',
+  'hpwp26.1-t': 'hpwp26.1-T',
+  'hpwp23.1': 'hpwp23.1-T',
+  'hpwp23.1-t': 'hpwp23.1-T',
+  'hpfbc2': 'hpfbc2-T',
+  'hpfbc2-t': 'hpfbc2-T',
+
+  // Poster magnético (mvp*)
+  'mvpg18.2': 'mvpg18.2-T',
+  'mvpg18.2-t': 'mvpg18.2-T',
+  'mvpg21.3': 'mvpg21.3-T',
+  'mvpg21.3-t': 'mvpg21.3-T',
+  'mvpwp18.2': 'mvpwp18.2-T',
+  'mvpwp18.2-t': 'mvpwp18.2-T',
+  'mvpwp21.2': 'mvpwp21.2-T',
+  'mvpwp21.2-t': 'mvpwp21.2-T',
+  'mvpg20.3': 'mvpg20.3-T',
+  'mvpg20.3-t': 'mvpg20.3-T',
+  'mvpg23.1': 'mvpg23.1-T',
+  'mvpg23.1-t': 'mvpg23.1-T',
+  'mvpg18.3': 'mvpg18.3-T',
+  'mvpg18.3-t': 'mvpg18.3-T',
+  'mvpwp22.1': 'mvpwp22.1-T',
+  'mvpwp22.1-t': 'mvpwp22.1-T',
+  'mvpg19.1': 'mvpg19.1-T',
+  'mvpg19.1-t': 'mvpg19.1-T',
+  'mvpg19.2': 'mvpg19.2-T',
+  'mvpg19.2-t': 'mvpg19.2-T',
+  'mvpg20.1': 'mvpg20.1-T',
+  'mvpg20.1-t': 'mvpg20.1-T',
+  'hpg20.2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
+  'hpg20.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
+  'mvpg20.2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
+  'mvpg20.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
+  'vpg20.2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
+  'vpg20.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
+  'mvpg19.3': 'mvpg19.3-T',
+  'mvpg19.3-t': 'mvpg19.3-T',
+  'mvpg22.1': 'mvpg22.1-T',
+  'mvpg22.1-t': 'mvpg22.1-T',
+  'mvpg24.1': 'mvpg24.1-T',
+  'mvpg24.1-t': 'mvpg24.1-T',
+  'mvpt-ftr': 'mvpT-ftr-T',
+  'mvpt-ftr-t': 'mvpT-ftr-T',
+  'mvpg21.2': 'mvpg21.2-T',
+  'mvpg21.2-t': 'mvpg21.2-T',
+  'mvpwp18.3': 'mvpwp18.3-T',
+  'mvpwp18.3-t': 'mvpwp18.3-T',
+  'mvppbs2': 'mvppbs2-T',
+  'mvppbs2-t': 'mvppbs2-T',
+  'mvpwp21.3': 'mvpwp21.3-T',
+  'mvpwp21.3-t': 'mvpwp21.3-T',
+  'mvppbs3': 'mvppbs3-T',
+  'mvppbs3-t': 'mvppbs3-T',
+  'mvpwp25.1': 'mvpwp25.1-T',
+  'mvpwp25.1-t': 'mvpwp25.1-T',
+  'mvpt-kng': 'mvpT-kng-T',
+  'mvpt-kng-t': 'mvpT-kng-T',
+  'mvpg25.1': 'mvpg25.1-T',
+  'mvpg25.1-t': 'mvpg25.1-T',
+  'mvpwp18.1': 'mvpwp18.1-T',
+  'mvpwp18.1-t': 'mvpwp18.1-T',
+  'mvpwp20.3': 'mvpwp20.3-T',
+  'mvpwp20.3-t': 'mvpwp20.3-T',
+  'mvpt-sfr': 'mvpT-sfr-T',
+  'mvpt-sfr-t': 'mvpT-sfr-T',
+  'mvpwp19.1': 'mvpwp19.1-T',
+  'mvpwp19.1-t': 'mvpwp19.1-T',
+  'mvpwp19.2': 'mvpwp19.2-T',
+  'mvpwp19.2-t': 'mvpwp19.2-T',
+  'mvpg18.1': 'mvpg18.1-T',
+  'mvpg18.1-t': 'mvpg18.1-T',
+  'mvpwp20.1': 'mvpwp20.1-T',
+  'mvpwp20.1-t': 'mvpwp20.1-T',
+  'mvpwp20.2': 'mvpwp20.2-T',
+  'mvpwp20.2-t': 'mvpwp20.2-T',
+  'mvpwp21.1': 'mvpwp21.1-T',
+  'mvpwp21.1-t': 'mvpwp21.1-T',
+  'mvpt-fam': 'mvpT-fam-T',
+  'mvpt-fam-t': 'mvpT-fam-T',
+  'mvpwp26.1': 'mvpwp26.1-T',
+  'mvpwp26.1-t': 'mvpwp26.1-T',
+  'mvpwp24.1': 'mvpwp24.1-T',
+  'mvpwp24.1-t': 'mvpwp24.1-T',
+  'mvpfbc2': 'mvpfbc2-T',
+  'mvpfbc2-t': 'mvpfbc2-T',
+  'mvpwp23.1': 'mvpwp23.1-T',
+  'mvpwp23.1-t': 'mvpwp23.1-T',
+  'mvpwp19.3': 'mvpwp19.3-T',
+  'mvpwp19.3-t': 'mvpwp19.3-T',
+  'mvpfbc1': 'mvpfbc1-T',
+  'mvpfbc1-t': 'mvpfbc1-T',
+  'vpfbc1': 'mvpfbc1-T',
+  'vpfbc2': 'mvpfbc2-T',
+  'vppbs2': 'mvppbs2-T',
+  'vppbs3': 'mvppbs3-T',
+  'vpt-fam': 'mvpT-fam-T',
+  'vpt-ftr': 'mvpT-ftr-T',
+  'vpt-kng': 'mvpT-kng-T',
+  'vpt-sfr': 'mvpT-sfr-T',
+};
+
+export function formatCloudinaryUrl(assetOrUrl: string): string {
+  if (!assetOrUrl) return '';
+  if (assetOrUrl.startsWith('http://') || assetOrUrl.startsWith('https://')) {
+    return assetOrUrl;
+  }
+  const cleanFilename = assetOrUrl.endsWith('.jpg') || assetOrUrl.endsWith('.png') ? assetOrUrl : `${assetOrUrl}.jpg`;
+  return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/image/upload/${cleanFilename}`;
+}
+
+/**
+ * Retorna a URL direta do Cloudinary para o código do cartaz.
+ * Se o código for de outro idioma (ex: -E, -S, -F), utiliza automaticamente a imagem em Português (-T).
+ */
+export function getCloudinaryPosterUrl(codeOrCleanCode: string): string {
+  if (!codeOrCleanCode) return '';
+  const raw = codeOrCleanCode.trim();
+  const rawLower = raw.toLowerCase();
+  const clean = cleanPosterCode(codeOrCleanCode);
+  
+  // 1. Procura em POSTER_SPECIAL_IMAGES
+  const specialUrl = POSTER_SPECIAL_IMAGES[rawLower] || 
+                     POSTER_SPECIAL_IMAGES[raw] || 
+                     POSTER_SPECIAL_IMAGES[clean] || 
+                     POSTER_SPECIAL_IMAGES[`${clean}-t`] ||
+                     POSTER_SPECIAL_IMAGES[`mvp${clean}-t`] ||
+                     POSTER_SPECIAL_IMAGES[`v${clean}-t`];
+  if (specialUrl) return formatCloudinaryUrl(specialUrl);
+
+  // 2. Procura em CLOUDINARY_ASSETS_MAP
+  const mapValue = CLOUDINARY_ASSETS_MAP[rawLower] ||
+                   CLOUDINARY_ASSETS_MAP[raw] ||
+                   CLOUDINARY_ASSETS_MAP[clean] ||
+                   CLOUDINARY_ASSETS_MAP[`${clean}-t`] ||
+                   CLOUDINARY_ASSETS_MAP[`mvp${clean}-t`] ||
+                   CLOUDINARY_ASSETS_MAP[`v${clean}-t`] ||
+                   CLOUDINARY_ASSETS_MAP[`hp${clean}-t`];
+  if (mapValue) return formatCloudinaryUrl(mapValue);
+
+  if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    return raw;
+  }
+
+  // 3. Fallback dinâmico com ID público da Cloudinary (ex: mvpg26.1-T ou hpg26.1-T)
+  if (raw.includes('-') || raw.includes('_')) {
+    return formatCloudinaryUrl(raw);
+  }
+
+  const prefix = rawLower.startsWith('hp') ? 'hp' : 'mvp';
+  const cleanNum = clean.replace(/^(hp|mvp)/i, '');
+  return formatCloudinaryUrl(`${prefix}${cleanNum}-T`);
+}
+
 /**
  * Resolve a publicação e a URL da imagem correspondente ao código do cartaz.
- * Trata códigos como 'mvpwp20.1' -> 'wp20.1' -> https://cms-imgp.jw-cdn.org/img/p/wp/202001/T/pt/wp_T_202001_lg.jpg
+ * Prioriza as imagens enviadas para o Cloudinary ju0kcp8a.
  */
-export function resolvePosterPublication(rawCode: string, customUrl?: string): ResolvedPublication {
+function resolvePosterPublicationRaw(rawCode: string, customUrl?: string): ResolvedPublication {
   const code = (rawCode || '').trim();
   const cleanCode = cleanPosterCode(code);
   const knownTitle = getKnownPosterTitle(cleanCode) || getKnownPosterTitle(code);
@@ -312,6 +866,17 @@ export function resolvePosterPublication(rawCode: string, customUrl?: string): R
     };
   }
 
+  // Se o usuário colou ou cadastrou diretamente uma URL do Cloudinary no código do cartaz
+  if (code.includes('cloudinary.com')) {
+    return {
+      code,
+      cleanCode,
+      name: knownTitle || 'Cartaz Cloudinary',
+      imageUrl: code,
+      foundInDatabase: true,
+    };
+  }
+
   if (!code) {
     return {
       code: '',
@@ -322,79 +887,117 @@ export function resolvePosterPublication(rawCode: string, customUrl?: string): R
     };
   }
 
-  // 1. Catálogo oficial dos 38 cartazes do my.jw.org (busca pelo código original ex: mvpwp20.1-T ou código limpo)
+  // 1. Verifica se o código possui imagem direta nas listas especiais ou no mapa do Cloudinary
+  const lowerCode = code.toLowerCase();
+  const codeWithT = lowerCode.replace(/[-_\s]+[a-z]{1,4}$/i, '-t');
+  
+  const specialImage = POSTER_SPECIAL_IMAGES[lowerCode] || 
+                       POSTER_SPECIAL_IMAGES[codeWithT] || 
+                       POSTER_SPECIAL_IMAGES[cleanCode] ||
+                       POSTER_SPECIAL_IMAGES[`v${cleanCode}-t`] ||
+                       POSTER_SPECIAL_IMAGES[`v${cleanCode}`] ||
+                       POSTER_SPECIAL_IMAGES[`mvp${cleanCode}-t`];
+
+  const directCloudinaryFilename = CLOUDINARY_ASSETS_MAP[lowerCode] || 
+                                   CLOUDINARY_ASSETS_MAP[codeWithT] || 
+                                   CLOUDINARY_ASSETS_MAP[cleanCode] || 
+                                   CLOUDINARY_ASSETS_MAP[`${cleanCode}-t`] ||
+                                   CLOUDINARY_ASSETS_MAP[`mvp${cleanCode}-t`] ||
+                                   CLOUDINARY_ASSETS_MAP[`v${cleanCode}-t`] ||
+                                   CLOUDINARY_ASSETS_MAP[`mvp${cleanCode}`] ||
+                                   CLOUDINARY_ASSETS_MAP[`hp${cleanCode}-t`] ||
+                                   CLOUDINARY_ASSETS_MAP[`hp${cleanCode}`];
+
+  const rawImageUrl = specialImage || directCloudinaryFilename;
+  const cloudinaryDirectUrl = rawImageUrl ? formatCloudinaryUrl(rawImageUrl) : null;
+
+  // 2. Catálogo oficial dos cartazes do my.jw.org (busca pelo código original ex: mvpg18.2, com -T ou código limpo)
   const officialMyJwMatch = OFFICIAL_MY_JW_POSTERS.find((p) => {
     const pCode = p.code.toLowerCase();
     const raw = code.toLowerCase();
-    return pCode === raw || cleanPosterCode(p.code) === cleanCode;
+    return pCode === raw || pCode === codeWithT || cleanPosterCode(p.code) === cleanCode;
   });
 
-  // 2. Imagem Especial do catálogo my.jw.org (folhetos temáticos, convites, cursos e brochuras de carrinho)
-  if (POSTER_SPECIAL_IMAGES[cleanCode]) {
+  // Se tiver correspondência no Cloudinary, usa com prioridade máxima
+  if (cloudinaryDirectUrl) {
+    let magazineRef = officialMyJwMatch?.publicationReference;
+    
+    // Se não encontrou no catálogo direto, deduz pelo padrão do código
+    if (!magazineRef) {
+      const wpM = cleanCode.match(/^wp(\d{2})\.?([1-3])$/i);
+      if (wpM) {
+        magazineRef = `A Sentinela N.º ${wpM[2]} 20${wpM[1]}`;
+      } else {
+        const gM = cleanCode.match(/^g(\d{2})\.?([1-3])$/i);
+        if (gM) {
+          magazineRef = `Despertai! N.º ${gM[2]} 20${gM[1]}`;
+        }
+      }
+    }
+
+    return {
+      code,
+      cleanCode,
+      name: officialMyJwMatch?.name || knownTitle || `Cartaz ${cleanCode.toUpperCase()}`,
+      publicationReference: magazineRef || 'Testemunho Público',
+      imageUrl: cloudinaryDirectUrl,
+      foundInDatabase: true,
+    };
+  }
+
+  // 3. Imagem Especial do catálogo my.jw.org (folhetos temáticos, convites, cursos e brochuras de carrinho)
+  if (specialImage) {
     return {
       code,
       cleanCode,
       name: officialMyJwMatch ? officialMyJwMatch.name : (knownTitle || code),
       publicationReference: officialMyJwMatch?.publicationReference || 'Testemunho Público',
-      imageUrl: POSTER_SPECIAL_IMAGES[cleanCode],
+      imageUrl: formatCloudinaryUrl(specialImage),
       foundInDatabase: true,
     };
   }
 
-  // 3. Se for A Sentinela (wpYY.N ou wpYYN)
+  // 4. Se for A Sentinela (wpYY.N ou wpYYN)
   const wpRegex = /^wp(\d{2})\.?([1-3])$/i;
   const wpMatch = cleanCode.match(wpRegex);
   if (wpMatch) {
     const yearDigits = wpMatch[1];
     const issueNum = wpMatch[2];
     const yearFull = `20${yearDigits}`;
-    const month = getWatchtowerIssueMonth(issueNum);
     const theme = knownTitle || getKnownPosterTitle(`wp${yearDigits}.${issueNum}`) || officialMyJwMatch?.name;
     const magazineName = `A Sentinela N.º ${issueNum} ${yearFull}`;
-
-    // Procura imagem em PlaceHolderImages ou usa URL direta do jw-cdn
-    const placeholderImg = PlaceHolderImages.find((img) => {
-      const idLower = img.id.toLowerCase();
-      return idLower === cleanCode || idLower === `wp${yearDigits}.${issueNum}` || idLower === `wp${yearDigits}${issueNum}`;
-    });
 
     return {
       code,
       cleanCode,
       name: theme || officialMyJwMatch?.name || magazineName,
       publicationReference: magazineName,
-      imageUrl: placeholderImg?.imageUrl || `https://cms-imgp.jw-cdn.org/img/p/wp/${yearFull}${month}/T/pt/wp_T_${yearFull}${month}_lg.jpg`,
+      imageUrl: cloudinaryDirectUrl || specialImage || '',
       foundInDatabase: true,
     };
   }
 
-  // 4. Se for Despertai! (gYY.N ou gYYN)
+  // 5. Se for Despertai! (gYY.N ou gYYN)
   const gRegex = /^g(\d{2})\.?([1-3])$/i;
   const gMatch = cleanCode.match(gRegex);
   if (gMatch) {
     const yearDigits = gMatch[1];
     const issueNum = gMatch[2];
     const yearFull = `20${yearDigits}`;
-    const month = getAwakeIssueMonth(issueNum);
     const theme = knownTitle || getKnownPosterTitle(`g${yearDigits}.${issueNum}`) || officialMyJwMatch?.name;
     const magazineName = `Despertai! N.º ${issueNum} ${yearFull}`;
-
-    const placeholderImg = PlaceHolderImages.find((img) => {
-      const idLower = img.id.toLowerCase();
-      return idLower === cleanCode || idLower === `g${yearDigits}.${issueNum}` || idLower === `g${yearDigits}${issueNum}`;
-    });
 
     return {
       code,
       cleanCode,
       name: theme || officialMyJwMatch?.name || magazineName,
       publicationReference: magazineName,
-      imageUrl: placeholderImg?.imageUrl || `https://cms-imgp.jw-cdn.org/img/p/g/${yearFull}${month}/T/pt/g_T_${yearFull}${month}_lg.jpg`,
+      imageUrl: cloudinaryDirectUrl || specialImage || '',
       foundInDatabase: true,
     };
   }
 
-  // 5. Se for Folheto (T-30 até T-38)
+  // 6. Se for Folheto (T-30 até T-38)
   const tractRegex = /^t-?(\d{2})$/i;
   const tractMatch = cleanCode.match(tractRegex);
   if (tractMatch) {
@@ -403,60 +1006,17 @@ export function resolvePosterPublication(rawCode: string, customUrl?: string): R
     const theme = knownTitle || getKnownPosterTitle(tractKey) || officialMyJwMatch?.name;
     const tractName = `Folheto T-${tractNum}`;
 
-    const placeholderImg = PlaceHolderImages.find((img) => {
-      const idLower = img.id.toLowerCase();
-      return idLower === cleanCode || idLower === tractKey || idLower === `t${tractNum}`;
-    });
-
     return {
       code,
       cleanCode,
       name: theme || officialMyJwMatch?.name || tractName,
       publicationReference: tractName,
-      imageUrl: POSTER_SPECIAL_IMAGES[tractKey] || placeholderImg?.imageUrl || `https://cms-imgp.jw-cdn.org/img/p/t-${tractNum}/T/pt/t-${tractNum}_T_lg.jpg`,
+      imageUrl: POSTER_SPECIAL_IMAGES[tractKey] || specialImage || cloudinaryDirectUrl || '',
       foundInDatabase: true,
     };
   }
 
-  // 6. Procura diretamente em PlaceHolderImages pelo código limpo ou original
-  const directMatch = PlaceHolderImages.find((img) => {
-    const idLower = img.id.toLowerCase();
-    return idLower === cleanCode || idLower === code.toLowerCase();
-  });
-
-  if (directMatch) {
-    return {
-      code,
-      cleanCode,
-      name: officialMyJwMatch?.name || knownTitle || directMatch.description,
-      publicationReference: officialMyJwMatch?.publicationReference || directMatch.description,
-      imageUrl: directMatch.imageUrl,
-      foundInDatabase: true,
-    };
-  }
-
-  // 7. Tenta variação sem ponto ou com hífen (ex: 'wp201' <-> 'wp20.1' ou 't30' <-> 't-30')
-  const altCleanCode = cleanCode.includes('.') 
-    ? cleanCode.replace('.', '') 
-    : cleanCode.replace(/([a-z]+)(\d{2})(\d)/i, '$1$2.$3');
-
-  const altMatch = PlaceHolderImages.find((img) => {
-    const idLower = img.id.toLowerCase();
-    return idLower === altCleanCode || idLower === cleanCode.replace('-', '');
-  });
-
-  if (altMatch) {
-    return {
-      code,
-      cleanCode,
-      name: officialMyJwMatch?.name || knownTitle || altMatch.description,
-      publicationReference: officialMyJwMatch?.publicationReference || altMatch.description,
-      imageUrl: altMatch.imageUrl,
-      foundInDatabase: true,
-    };
-  }
-
-  // 8. Procura em OFFICIAL_PUBLICATIONS
+  // 7. Se for do catálogo oficial ou reconhecido por título ou catálogo MyJW
   const officialMatch = OFFICIAL_PUBLICATIONS.find((pub) => {
     if (!pub.abbr && !pub.code) return false;
     const pubAbbr = String(pub.abbr || '').toLowerCase();
@@ -464,31 +1024,95 @@ export function resolvePosterPublication(rawCode: string, customUrl?: string): R
     return pubAbbr === cleanCode || pubCode === cleanCode;
   });
 
-  if (officialMatch && officialMatch.imageKey) {
-    const targetImageKey = String(officialMatch.imageKey).toLowerCase();
-    const imageKeyMatch = PlaceHolderImages.find(
-      (img) => img.id.toLowerCase() === targetImageKey
-    );
-    if (imageKeyMatch) {
-      return {
-        code,
-        cleanCode,
-        name: officialMyJwMatch?.name || knownTitle || String(officialMatch.item || ''),
-        publicationReference: String(officialMatch.item || ''),
-        imageUrl: imageKeyMatch.imageUrl,
-        foundInDatabase: true,
-      };
-    }
+  if (officialMyJwMatch || knownTitle || (officialMatch && officialMatch.item)) {
+    return {
+      code,
+      cleanCode,
+      name: officialMyJwMatch?.name || knownTitle || String(officialMatch?.item || ''),
+      publicationReference: officialMyJwMatch?.publicationReference || (officialMatch ? String(officialMatch.item || '') : undefined),
+      imageUrl: officialMyJwMatch?.code ? (getCloudinaryPosterUrl(officialMyJwMatch.code) || '') : (cloudinaryDirectUrl || specialImage || ''),
+      foundInDatabase: true,
+    };
   }
 
-  // 9. Fallback padrão jw-cdn para livros e brochuras
+  // 10. Se NÃO foi encontrado no catálogo oficial, NÃO inventa publicação fake nem imagem
   return {
     code,
     cleanCode,
-    name: officialMyJwMatch?.name || knownTitle || (officialMatch ? String(officialMatch.item || '') : `Publicação ${cleanCode.toUpperCase()}`),
-    publicationReference: officialMyJwMatch?.publicationReference || (officialMatch ? String(officialMatch.item || '') : undefined),
-    imageUrl: `https://cms-imgp.jw-cdn.org/img/p/${cleanCode}/T/pt/${cleanCode}_T_lg.jpg`,
-    foundInDatabase: Boolean(officialMyJwMatch || knownTitle),
+    name: '',
+    publicationReference: undefined,
+    imageUrl: '',
+    foundInDatabase: false,
+  };
+}
+
+/**
+ * Detecta a publicação em que o cartaz se baseia a partir do código
+ */
+export function detectPosterPublicationReference(rawCode: string): string | undefined {
+  if (!rawCode) return undefined;
+  const clean = cleanPosterCode(rawCode).toLowerCase();
+  const raw = rawCode.trim().toLowerCase();
+
+  // 1. Sentinela (ex: wp19.3, wp20.1, wp21.2, wp18.1, wp26.1)
+  const wpMatch = clean.match(/^wp(\d{2})\.?([1-3])$/i) || raw.match(/wp(\d{2})\.?([1-3])/i);
+  if (wpMatch) {
+    return `A Sentinela N.º ${wpMatch[2]} 20${wpMatch[1]}`;
+  }
+
+  // 2. Despertai! (ex: g18.1, g18.2, g19.1, g19.2, g19.3, g20.1, g20.2, g21.1)
+  const gMatch = clean.match(/^g(\d{2})\.?([1-3])$/i) || raw.match(/g(\d{2})\.?([1-3])/i);
+  if (gMatch) {
+    return `Despertai! N.º ${gMatch[2]} 20${gMatch[1]}`;
+  }
+
+  // 3. Folhetos T-30 até T-37
+  const tractNum = clean.match(/^t-?(\d{2})$/i) || raw.match(/t-?(\d{2})/i);
+  if (tractNum) {
+    return `Folheto T-${tractNum[1]}`;
+  }
+
+  // 4. Folhetos por mnemônico
+  if (clean === 't-fam' || raw.includes('t-fam')) return 'Folheto Família Feliz (T-32)';
+  if (clean === 't-ftr' || raw.includes('t-ftr')) return 'Folheto Futuro (T-31)';
+  if (clean === 't-kng' || raw.includes('t-kng')) return 'Folheto Reino de Deus (T-36)';
+  if (clean === 't-sfr' || raw.includes('t-sfr')) return 'Folheto Sofrimento (T-34)';
+  if (clean === 't-bbl' || raw.includes('t-bbl')) return 'Folheto A Bíblia (T-30)';
+  if (clean === 't-wld' || raw.includes('t-wld')) return 'Folheto Quem Governa o Mundo (T-33)';
+  if (clean === 't-ded' || raw.includes('t-ded')) return 'Folheto Os Mortos Podem Viver (T-35)';
+  if (clean === 't-ans' || raw.includes('t-ans')) return 'Folheto Respostas da Vida (T-37)';
+  if (clean === 't-jw' || raw.includes('t-jw')) return 'Folheto Onde Encontrar Respostas (jw.org)';
+
+  // 5. Brochuras e Livros
+  if (clean.startsWith('fbc1') || raw.includes('fbc1')) return 'Brochura Boas Notícias de Deus!';
+  if (clean.startsWith('fbc2') || raw.includes('fbc2')) return 'Brochura Escute a Deus e Viva';
+  if (clean.startsWith('pbs2') || clean.startsWith('pbs3') || clean.startsWith('lff') || raw.includes('pbs') || raw.includes('lff')) return 'Livro Seja Feliz para Sempre!';
+  if (clean.startsWith('bhs') || raw.includes('bhs')) return 'Livro O Que a Bíblia Nos Ensina?';
+  if (clean.startsWith('th') || raw.includes('th')) return 'Brochura Melhore Sua Leitura';
+  if (clean.startsWith('hf') || raw.includes('hf')) return 'Brochura Sua Família Pode Ser Feliz';
+  if (clean.startsWith('yp1') || clean.startsWith('yp2') || raw.includes('yp')) return 'Livro Os Jovens Perguntam';
+  if (clean.startsWith('ijwyp') || raw.includes('ijwyp')) return 'Artigo para Jovens (JW.ORG)';
+
+  // 6. Procura no catálogo oficial
+  const official = OFFICIAL_MY_JW_POSTERS.find(p => cleanPosterCode(p.code) === clean);
+  if (official?.publicationReference) {
+    return official.publicationReference;
+  }
+
+  return undefined;
+}
+
+/**
+ * Resolve a publicação, imagem, formato (mvp / vp / hp) e idioma (-T, -E, -S, etc.)
+ */
+export function resolvePosterPublication(rawCode: string, customUrl?: string): ResolvedPublication {
+  const result = resolvePosterPublicationRaw(rawCode, customUrl);
+  const detectedRef = detectPosterPublicationReference(rawCode);
+  return {
+    ...result,
+    publicationReference: result.publicationReference || detectedRef,
+    formatInfo: detectPosterFormat(rawCode),
+    languageInfo: detectPosterLanguage(rawCode),
   };
 }
 
@@ -551,7 +1175,99 @@ export interface OfficialMyJwPoster {
 }
 
 export const OFFICIAL_MY_JW_POSTERS: OfficialMyJwPoster[] = [
-  // Folhetos Oficiais jw.org
+  // --- ITENS OFICIAIS DE COMUNICAÇÃO VISUAL (docs.jw.org / my.jw.org) ---
+  // Cursos e Campanhas
+  { code: 'hpfbc1', name: 'Cartaz para testemunho público do curso bíblico gratuito [horizontal]', publicationReference: 'Curso Bíblico Gratuito (Presenciais)', category: 'Curso Bíblico', type: 'carrinho' },
+  { code: 'hpfbc2', name: 'Cartaz para testemunho público do curso bíblico gratuito [horizontal]', publicationReference: 'Curso Bíblico Gratuito (Virtuais)', category: 'Curso Bíblico', type: 'carrinho' },
+  { code: 'vpfbc1', name: 'Cartaz para testemunho público do curso bíblico gratuito [vertical]', publicationReference: 'Curso Bíblico Gratuito (Presenciais)', category: 'Curso Bíblico', type: 'carrinho' },
+  { code: 'vpfbc2', name: 'Cartaz para testemunho público do curso bíblico gratuito [vertical]', publicationReference: 'Curso Bíblico Gratuito (Virtuais)', category: 'Curso Bíblico', type: 'carrinho' },
+  { code: 'hppbs2', name: 'Curso bíblico particular gratuito [horizontal]', publicationReference: 'Curso Bíblico Particular', category: 'Curso Bíblico', type: 'carrinho' },
+  { code: 'hppbs3', name: 'Curso bíblico particular gratuito [horizontal]', publicationReference: 'Curso Bíblico Particular', category: 'Curso Bíblico', type: 'carrinho' },
+  { code: 'vppbs2', name: 'Curso bíblico particular gratuito [vertical]', publicationReference: 'Curso Bíblico Particular', category: 'Curso Bíblico', type: 'carrinho' },
+  { code: 'vppbs3', name: 'Curso bíblico particular gratuito [vertical]', publicationReference: 'Curso Bíblico Particular', category: 'Curso Bíblico', type: 'carrinho' },
+  { code: 'yt26', name: 'Texto do ano para 2026', publicationReference: 'Letreiro Anual 2026', category: 'Letreiros', type: 'display' },
+
+  // Folhetos / Temáticos
+  { code: 'hpT-fam', name: 'Como ter uma família feliz? [horizontal]', publicationReference: 'Folheto — Família (T-32)', category: 'Família', type: 'carrinho' },
+  { code: 'vpT-fam', name: 'Como ter uma família feliz? [vertical]', publicationReference: 'Folheto — Família (T-32)', category: 'Família', type: 'carrinho' },
+  { code: 'hpT-ftr', name: 'É possível viver feliz para sempre? [horizontal]', publicationReference: 'Folheto — Futuro (T-31)', category: 'Esperança', type: 'carrinho' },
+  { code: 'vpT-ftr', name: 'É possível viver feliz para sempre? [vertical]', publicationReference: 'Folheto — Futuro (T-31)', category: 'Esperança', type: 'carrinho' },
+  { code: 'hpT-kng', name: 'Como o Reino de Deus vai resolver nossos problemas? [horizontal]', publicationReference: 'Folheto — Reino (T-36)', category: 'Reino de Deus', type: 'carrinho' },
+  { code: 'vpT-kng', name: 'Como o Reino de Deus vai resolver nossos problemas? [vertical]', publicationReference: 'Folheto — Reino (T-36)', category: 'Reino de Deus', type: 'carrinho' },
+  { code: 'hpT-sfr', name: 'A dor e a tristeza vão acabar algum dia? [horizontal]', publicationReference: 'Folheto — Sofrimento (T-34)', category: 'Esperança', type: 'carrinho' },
+  { code: 'vpT-sfr', name: 'A dor e a tristeza vão acabar algum dia? [vertical]', publicationReference: 'Folheto — Sofrimento (T-34)', category: 'Esperança', type: 'carrinho' },
+
+  // Despertai! (Horizontais e Verticais docs.jw.org)
+  { code: 'iss-hpg-202511', name: 'Despertai!, N.º 1 2025 [horizontal]', publicationReference: 'Despertai! N.º 1 2025', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-202511', name: 'Despertai!, N.º 1 2025 [vertical]', publicationReference: 'Despertai! N.º 1 2025', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-202411', name: 'Despertai!, N.º 1 2024 [horizontal]', publicationReference: 'Despertai! N.º 1 2024', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-202411', name: 'Despertai!, N.º 1 2024 [vertical]', publicationReference: 'Despertai! N.º 1 2024', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-202311', name: 'Despertai!, N.º 1 2023 [horizontal]', publicationReference: 'Despertai! N.º 1 2023', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-202311', name: 'Despertai!, N.º 1 2023 [vertical]', publicationReference: 'Despertai! N.º 1 2023', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-202207', name: 'Despertai!, N.º 1 2022 [horizontal]', publicationReference: 'Despertai! N.º 1 2022', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-202207', name: 'Despertai!, N.º 1 2022 [vertical]', publicationReference: 'Despertai! N.º 1 2022', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-202111', name: 'Despertai!, N.º 3 2021 [horizontal]', publicationReference: 'Despertai! N.º 3 2021', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-202111', name: 'Despertai!, N.º 3 2021 [vertical]', publicationReference: 'Despertai! N.º 3 2021', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-202107', name: 'Despertai!, N.º 2 2021 [horizontal]', publicationReference: 'Despertai! N.º 2 2021', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-202107', name: 'Despertai!, N.º 2 2021 [vertical]', publicationReference: 'Despertai! N.º 2 2021', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-202103', name: 'Awake!, No. 1 2021 [horizontal]', publicationReference: 'Awake! No. 1 2021 (English)', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-202103', name: 'Awake!, No. 1 2021 [vertical]', publicationReference: 'Awake! No. 1 2021 (English)', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-202011', name: 'Despertai!, N.º 3 2020 [horizontal]', publicationReference: 'Despertai! N.º 3 2020', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-202011', name: 'Despertai!, N.º 3 2020 [vertical]', publicationReference: 'Despertai! N.º 3 2020', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-202007', name: 'Despertai!, N.º 2 2020 [horizontal]', publicationReference: 'Despertai! N.º 2 2020', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-202007', name: 'Despertai!, N.º 2 2020 [vertical]', publicationReference: 'Despertai! N.º 2 2020', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-202003', name: 'Despertai!, N.º 1 2020 [horizontal]', publicationReference: 'Despertai! N.º 1 2020', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-202003', name: 'Despertai!, N.º 1 2020 [vertical]', publicationReference: 'Despertai! N.º 1 2020', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-201911', name: 'Despertai!, N.º 3 2019 [horizontal]', publicationReference: 'Despertai! N.º 3 2019', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-201911', name: 'Despertai!, N.º 3 2019 [vertical]', publicationReference: 'Despertai! N.º 3 2019', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-201907', name: 'Despertai!, N.º 2 2019 [horizontal]', publicationReference: 'Despertai! N.º 2 2019', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-201907', name: 'Despertai!, N.º 2 2019 [vertical]', publicationReference: 'Despertai! N.º 2 2019', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-201903', name: 'Despertai!, N.º 1 2019 [horizontal]', publicationReference: 'Despertai! N.º 1 2019', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-201903', name: 'Despertai!, N.º 1 2019 [vertical]', publicationReference: 'Despertai! N.º 1 2019', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-201811', name: 'Despertai!, N.º 3 2018 [horizontal]', publicationReference: 'Despertai! N.º 3 2018', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-201811', name: 'Despertai!, N.º 3 2018 [vertical]', publicationReference: 'Despertai! N.º 3 2018', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-201807', name: 'Despertai!, N.º 2 2018 [horizontal]', publicationReference: 'Despertai! N.º 2 2018', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-201807', name: 'Despertai!, N.º 2 2018 [vertical]', publicationReference: 'Despertai! N.º 2 2018', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-hpg-201803', name: 'Despertai!, N.° 1 2018 [horizontal]', publicationReference: 'Despertai! N.º 1 2018', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-201803', name: 'Despertai!, N.° 1 2018 [vertical]', publicationReference: 'Despertai! N.º 1 2018', category: 'Despertai!', type: 'carrinho' },
+
+  // A Sentinela (Horizontais e Verticais docs.jw.org)
+  { code: 'iss-hpwp-202609', name: 'A Sentinela, Nº 1 2026 [horizontal]', publicationReference: 'A Sentinela N.º 1 2026', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-202609', name: 'A Sentinela, Nº 1 2026 [vertical]', publicationReference: 'A Sentinela N.º 1 2026', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-202509', name: 'A Sentinela, N.º 1 2025 [horizontal]', publicationReference: 'A Sentinela N.º 1 2025', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-202509', name: 'A Sentinela, N.º 1 2025 [vertical]', publicationReference: 'A Sentinela N.º 1 2025', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-202407', name: 'A Sentinela, N.º 1 2024 [horizontal]', publicationReference: 'A Sentinela N.º 1 2024', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-202407', name: 'A Sentinela, N.º 1 2024 [vertical]', publicationReference: 'A Sentinela N.º 1 2024', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-202305', name: 'A Sentinela, N.º 1 2023 [horizontal]', publicationReference: 'A Sentinela N.º 1 2023', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-202305', name: 'A Sentinela, N.º 1 2023 [vertical]', publicationReference: 'A Sentinela N.º 1 2023', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-202205', name: 'A Sentinela, N.º 1 2022 [horizontal]', publicationReference: 'A Sentinela N.º 1 2022', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-202205', name: 'A Sentinela, N.º 1 2022 [vertical]', publicationReference: 'A Sentinela N.º 1 2022', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-202109', name: 'A Sentinela, N.º 3 2021 [horizontal]', publicationReference: 'A Sentinela N.º 3 2021', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-202109', name: 'A Sentinela, N.º 3 2021 [vertical]', publicationReference: 'A Sentinela N.º 3 2021', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-202105', name: 'A Sentinela, N.º 2 2021 [horizontal]', publicationReference: 'A Sentinela N.º 2 2021', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-202105', name: 'A Sentinela, N.º 2 2021 [vertical]', publicationReference: 'A Sentinela N.º 2 2021', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-202101', name: 'A Sentinela, N.º 1 2021 [horizontal]', publicationReference: 'A Sentinela N.º 1 2021', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-202101', name: 'A Sentinela, N.º 1 2021 [vertical]', publicationReference: 'A Sentinela N.º 1 2021', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-202009', name: 'A Sentinela, N.º 3 2020 [horizontal]', publicationReference: 'A Sentinela N.º 3 2020', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-202009', name: 'A Sentinela, N.º 3 2020 [vertical]', publicationReference: 'A Sentinela N.º 3 2020', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-202005', name: 'A Sentinela, N.º 2 2020 [horizontal]', publicationReference: 'A Sentinela N.º 2 2020', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-202005', name: 'A Sentinela, N.º 2 2020 [vertical]', publicationReference: 'A Sentinela N.º 2 2020', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-202001', name: 'A Sentinela, N.º 1 2020 [horizontal]', publicationReference: 'A Sentinela N.º 1 2020', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-202001', name: 'A Sentinela, N.º 1 2020 [vertical]', publicationReference: 'A Sentinela N.º 1 2020', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-201909', name: 'A Sentinela, N.º 3 2019 [horizontal]', publicationReference: 'A Sentinela N.º 3 2019', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-201909', name: 'A Sentinela, N.º 3 2019 [vertical]', publicationReference: 'A Sentinela N.º 3 2019', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-201905', name: 'A Sentinela, N.º 2 2019 [horizontal]', publicationReference: 'A Sentinela N.º 2 2019', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-201905', name: 'A Sentinela, N.º 2 2019 [vertical]', publicationReference: 'A Sentinela N.º 2 2019', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-201901', name: 'A Sentinela, N.º 1 2019 [horizontal]', publicationReference: 'A Sentinela N.º 1 2019', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-201901', name: 'A Sentinela, N.º 1 2019 [vertical]', publicationReference: 'A Sentinela N.º 1 2019', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-201809', name: 'A Sentinela, N.° 3 2018 [horizontal]', publicationReference: 'A Sentinela N.º 3 2018', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-201809', name: 'A Sentinela, N.º 3 2018 [vertical]', publicationReference: 'A Sentinela N.º 3 2018', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-201805', name: 'A Sentinela, N.º 2 2018 [horizontal]', publicationReference: 'A Sentinela N.º 2 2018', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-201805', name: 'A Sentinela, N.° 2 2018 [vertical]', publicationReference: 'A Sentinela N.º 2 2018', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-hpwp-201801', name: 'A Sentinela, N.º 1 2018 [horizontal]', publicationReference: 'A Sentinela N.º 1 2018', category: 'A Sentinela', type: 'carrinho' },
+  { code: 'iss-vpwp-201801', name: 'A Sentinela, N.º 1 2018 [vertical]', publicationReference: 'A Sentinela N.º 1 2018', category: 'A Sentinela', type: 'carrinho' },
+
+  // Mapeamentos com prefixo mvp e sufixo -T (my.jw.org)
   { code: 'mvpT-ftr-T', name: 'Como você imagina o futuro?', publicationReference: 'Folheto — Futuro (T-31)', category: 'Esperança', type: 'carrinho' },
   { code: 'mvpT-sfr-T', name: 'A Dor e a Tristeza Vão Acabar Algum Dia?', publicationReference: 'Folheto — Sofrimento (T-34)', category: 'Esperança', type: 'carrinho' },
   { code: 'mvpT-fam-T', name: 'Como Ter uma Família Feliz?', publicationReference: 'Folheto — Família (T-32)', category: 'Família', type: 'carrinho' },
@@ -561,8 +1277,6 @@ export const OFFICIAL_MY_JW_POSTERS: OfficialMyJwPoster[] = [
   { code: 'mvpT-ded-T', name: 'Será que os mortos podem voltar a viver?', publicationReference: 'Folheto — Mortos (T-35)', category: 'Esperança', type: 'carrinho' },
   { code: 'mvpT-ans-T', name: 'Onde encontrar respostas para as grandes perguntas da vida?', publicationReference: 'Folheto — Respostas (T-37)', category: 'Bíblia', type: 'carrinho' },
   { code: 'mvpT-jw-T', name: 'Onde encontrar respostas para perguntas importantes da vida?', publicationReference: 'Folheto — jw.org (T-38)', category: 'Bíblia', type: 'carrinho' },
-
-  // A Sentinela
   { code: 'mvpwp19.2-T', name: 'Você perdeu a alegria de viver?', publicationReference: 'A Sentinela N.º 2 2019', category: 'A Sentinela', type: 'carrinho' },
   { code: 'mvpwp20.2-T', name: 'O que é o Reino de Deus?', publicationReference: 'A Sentinela N.º 2 2020', category: 'A Sentinela', type: 'carrinho' },
   { code: 'mvpwp20.1-T', name: 'Em busca da verdade', publicationReference: 'A Sentinela N.º 1 2020', category: 'A Sentinela', type: 'carrinho' },
@@ -575,16 +1289,12 @@ export const OFFICIAL_MY_JW_POSTERS: OfficialMyJwPoster[] = [
   { code: 'mvpwp19.1-T', name: 'O que você sabe sobre Deus?', publicationReference: 'A Sentinela N.º 1 2019', category: 'A Sentinela', type: 'carrinho' },
   { code: 'mvpwp25.1-T', name: 'O fim das guerras — Como?', publicationReference: 'A Sentinela N.º 1 2025', category: 'A Sentinela', type: 'carrinho' },
   { code: 'mvpwp18.3-T', name: 'Será que Deus se importa com você?', publicationReference: 'A Sentinela N.º 3 2018', category: 'A Sentinela', type: 'carrinho' },
-
-  // Brochuras e Cursos
   { code: 'mvpwlc-T', name: 'Como a vida começou?', publicationReference: 'Brochura A Origem da Vida', category: 'Criação', type: 'carrinho' },
   { code: 'mvpffy-T', name: 'Como ter uma família feliz', publicationReference: 'Brochura Sua Família Pode Ser Feliz', category: 'Família', type: 'carrinho' },
   { code: 'mvpfbc2-T Af', name: 'Curso bíblico gratuito (Virtuais)', publicationReference: 'Africana - Virtuais', category: 'Curso Bíblico', type: 'carrinho' },
   { code: 'mvpfbc1-T Af', name: 'Curso bíblico gratuito (Presenciais)', publicationReference: 'Africana - Presenciais', category: 'Curso Bíblico', type: 'carrinho' },
   { code: 'mvpfbc1-T', name: 'Curso bíblico gratuito — Presenciais', publicationReference: 'Brochura Seja Feliz para Sempre!', category: 'Curso Bíblico', type: 'carrinho' },
   { code: 'mvpfbc2-T', name: 'Curso bíblico gratuito — Virtuais', publicationReference: 'Brochura Seja Feliz para Sempre!', category: 'Curso Bíblico', type: 'carrinho' },
-
-  // Despertai!
   { code: 'mvpg23.1-T', name: 'Será que a Terra vai sobreviver? — Motivos para ter esperança', publicationReference: 'Despertai! N.º 1 2023', category: 'Despertai!', type: 'carrinho' },
   { code: 'mvpg20.1-T', name: 'Como aliviar o estresse', publicationReference: 'Despertai! N.º 1 2020', category: 'Despertai!', type: 'carrinho' },
   { code: 'mvpg19.2-T', name: 'Seis lições para ensinar ao seu filho', publicationReference: 'Despertai! N.º 2 2019', category: 'Despertai!', type: 'carrinho' },
@@ -597,8 +1307,6 @@ export const OFFICIAL_MY_JW_POSTERS: OfficialMyJwPoster[] = [
   { code: 'mvpg24.1-T', name: 'O que aconteceu com o respeito?', publicationReference: 'Despertai! N.º 1 2024', category: 'Despertai!', type: 'carrinho' },
   { code: 'mvpg25.1-T', name: '5 dicas para lidar com a alta nos preços', publicationReference: 'Despertai! N.º 1 2025', category: 'Despertai!', type: 'carrinho' },
   { code: 'mvpg18.2-T', name: '12 segredos para uma família ser feliz', publicationReference: 'Despertai! N.º 2 2018', category: 'Despertai!', type: 'carrinho' },
-
-  // Cartazes temáticos e convites
   { code: 'mvptrs-T', name: 'O que é ser feliz de verdade?', publicationReference: 'Cartaz Magnético', category: 'Felicidade', type: 'carrinho' },
   { code: 'mvpsff-T', name: 'O sofrimento vai ter fim?', publicationReference: 'Folheto — Sofrimento (T-34)', category: 'Esperança', type: 'carrinho' },
   { code: 'mvppce-T', name: 'Vamos ter paz um dia?', publicationReference: 'Folheto — Futuro (T-31)', category: 'Paz', type: 'carrinho' },
@@ -652,3 +1360,89 @@ export function sortPosters(posters: PosterItem[], sortBy: PosterSortOption): Po
     return 0;
   });
 }
+
+export interface PosterDisplaySuggestion {
+  id: string;
+  code: string;
+  displayPeriod: string; // Ex: "Maio de 2027 – junho de 2027"
+  deadlineDate?: string; // Ex: "21 de outubro de 2026"
+  quantity: number;
+  insertedBy?: string; // Ex: "Filial", "Averton Silva Dias"
+  insertedAt?: string; // Ex: "16 de maio de 2026", "9 de junho de 2025"
+  isFuture?: boolean;
+  isPastDeadline?: boolean;
+  categoryTag?: string; // Ex: "Números futuros"
+  statusNote?: string; // Ex: "Não pode ser alterado. A data-limite é no passado."
+}
+
+export const POSTER_DISPLAY_SUGGESTIONS: PosterDisplaySuggestion[] = [
+  // 2026
+  {
+    id: 'sug-mvpwp18.3-t',
+    code: 'mvpwp18.3-T',
+    displayPeriod: 'Janeiro de 2026 – fevereiro de 2026',
+    quantity: 1,
+  },
+  {
+    id: 'sug-mvpg20.1-t',
+    code: 'mvpg20.1-T',
+    displayPeriod: 'Março de 2026 – abril de 2026',
+    quantity: 1,
+  },
+  {
+    id: 'sug-mvpwp19.2-t',
+    code: 'mvpwp19.2-T',
+    displayPeriod: 'Maio de 2026 – junho de 2026',
+    quantity: 1,
+  },
+  {
+    id: 'sug-mvpg18.2-t',
+    code: 'mvpg18.2-T',
+    displayPeriod: 'Julho de 2026 – agosto de 2026',
+    quantity: 1,
+  },
+  {
+    id: 'sug-mvpwp26.1-t',
+    code: 'mvpwp26.1-T',
+    displayPeriod: 'Setembro de 2026 – outubro de 2026',
+    quantity: 1,
+  },
+  {
+    id: 'sug-mvpg26.1-t',
+    code: 'mvpg26.1-T',
+    displayPeriod: 'Novembro de 2026 – dezembro de 2026',
+    quantity: 1,
+  },
+  // 2027
+  {
+    id: 'sug-mvpwp23.1-t',
+    code: 'mvpwp23.1-T',
+    displayPeriod: 'Janeiro de 2027 – fevereiro de 2027',
+    quantity: 0,
+  },
+  {
+    id: 'sug-mvpg20.2-t',
+    code: 'mvpg20.2-T',
+    displayPeriod: 'Março de 2027 – abril de 2027',
+    quantity: 0,
+  },
+  {
+    id: 'sug-mvpwp27.1-t',
+    code: 'mvpwp27.1-T',
+    displayPeriod: 'Maio de 2027 – junho de 2027',
+    quantity: 1,
+  },
+  {
+    id: 'sug-mvpg22.1-t',
+    code: 'mvpg22.1-T',
+    displayPeriod: 'Julho de 2027 – agosto de 2027',
+    quantity: 0,
+  },
+  {
+    id: 'sug-mvpg27.1-t',
+    code: 'mvpg27.1-T',
+    displayPeriod: 'Novembro de 2027 – dezembro de 2027',
+    quantity: 1,
+  },
+];
+

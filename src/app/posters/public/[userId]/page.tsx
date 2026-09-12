@@ -6,8 +6,13 @@ import { collection, doc } from 'firebase/firestore';
 import { 
   PosterItem, 
   PosterSortOption,
+  PosterDisplaySuggestion,
+  POSTER_DISPLAY_SUGGESTIONS,
   sortPosters,
-  resolvePosterPublication 
+  resolvePosterPublication,
+  detectPosterLanguage,
+  cleanPosterCode,
+  getCloudinaryPosterUrl
 } from '@/lib/poster-utils';
 import { 
   Search, 
@@ -29,7 +34,9 @@ import {
   ArrowUpDown,
   Calendar,
   ArrowDownAZ,
-  ArrowUpAZ
+  ArrowUpAZ,
+  BookOpen,
+  Globe
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -90,11 +97,17 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
   const db = useFirestore();
 
   // Estados locais da página pública
+  const [activeMainTab, setActiveMainTab] = useState<'acervo' | 'sugestoes'>('acervo');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTypeFilter, setSelectedTypeFilter] = useState<'todos' | 'carrinho' | 'display'>('todos');
+  const [selectedLanguageFilter, setSelectedLanguageFilter] = useState<'todos' | 'pt' | 'outros'>('todos');
   const [sortBy, setSortBy] = useState<PosterSortOption>('alpha-asc');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [zoomPoster, setZoomPoster] = useState<PosterItem | null>(null);
+
+  // Estados da aba de sugestões de exibição
+  const [suggestionFilter, setSuggestionFilter] = useState<'todas' | 'futuras' | 'passadas' | 'no-acervo' | 'falta-acervo'>('todas');
+  const [suggestionSearch, setSuggestionSearch] = useState('');
 
   // Perfil do proprietário para exibir a congregação
   const userProfileRef = useMemoFirebase(() => {
@@ -120,35 +133,89 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
 
   // Filtros aplicados e ordenação
   const filteredPosters = useMemo(() => {
+    const term = searchTerm.toLowerCase().trim();
     const filtered = posters.filter((poster) => {
+      const langInfo = detectPosterLanguage(poster.code);
+
       const matchesSearch = 
-        poster.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        poster.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (poster.notes && poster.notes.toLowerCase().includes(searchTerm.toLowerCase()));
+        !term ||
+        poster.name.toLowerCase().includes(term) ||
+        poster.code.toLowerCase().includes(term) ||
+        langInfo.name.toLowerCase().includes(term) ||
+        langInfo.code.toLowerCase() === term ||
+        (poster.notes && poster.notes.toLowerCase().includes(term));
 
       const matchesType = 
         selectedTypeFilter === 'todos' ? true :
         selectedTypeFilter === 'carrinho' ? (poster.type === 'carrinho') :
         poster.type === 'display';
 
-      return matchesSearch && matchesType;
+      const matchesLanguage = 
+        selectedLanguageFilter === 'todos' ? true :
+        selectedLanguageFilter === 'pt' ? langInfo.isPortuguese :
+        !langInfo.isPortuguese;
+
+      return matchesSearch && matchesType && matchesLanguage;
     });
 
     return sortPosters(filtered, sortBy);
-  }, [posters, searchTerm, selectedTypeFilter, sortBy]);
+  }, [posters, searchTerm, selectedTypeFilter, selectedLanguageFilter, sortBy]);
 
   // Estatísticas
   const stats = useMemo(() => {
     const total = posters.length;
     const carrinho = posters.filter(p => p.type === 'carrinho').length;
     const display = posters.filter(p => p.type === 'display').length;
+    const portugues = posters.filter(p => detectPosterLanguage(p.code).isPortuguese).length;
+    const outrosIdiomas = posters.filter(p => !detectPosterLanguage(p.code).isPortuguese).length;
     const totalExemplares = posters.reduce((acc, curr) => acc + (Number(curr.quantity) || 1), 0);
-    return { total, carrinho, display, totalExemplares };
+    return { total, carrinho, display, portugues, outrosIdiomas, totalExemplares };
   }, [posters]);
 
   const congregationTitle = userProfile?.congregation 
     ? `Congregação ${userProfile.congregation}` 
     : 'Testemunho Público';
+
+  // Sugestões filtradas e estatísticas para a aba pública de sugestões
+  const filteredSuggestions = useMemo(() => {
+    return POSTER_DISPLAY_SUGGESTIONS.filter((sug) => {
+      const resolved = resolvePosterPublication(sug.code);
+      const isPresentInInventory = posters.some(
+        (p) => cleanPosterCode(p.code) === cleanPosterCode(sug.code)
+      );
+
+      if (suggestionFilter === 'futuras' && !sug.isFuture) return false;
+      if (suggestionFilter === 'passadas' && !sug.isPastDeadline) return false;
+      if (suggestionFilter === 'no-acervo' && !isPresentInInventory) return false;
+      if (suggestionFilter === 'falta-acervo' && isPresentInInventory) return false;
+
+      if (suggestionSearch.trim()) {
+        const query = suggestionSearch.toLowerCase();
+        const codeMatches = sug.code.toLowerCase().includes(query);
+        const periodMatches = sug.displayPeriod.toLowerCase().includes(query);
+        const deadlineMatches = sug.deadlineDate.toLowerCase().includes(query);
+        const nameMatches = resolved.name?.toLowerCase().includes(query);
+        const refMatches = resolved.publicationReference?.toLowerCase().includes(query);
+        const insertedMatches = sug.insertedBy?.toLowerCase().includes(query);
+
+        return codeMatches || periodMatches || deadlineMatches || nameMatches || refMatches || insertedMatches;
+      }
+
+      return true;
+    });
+  }, [posters, suggestionFilter, suggestionSearch]);
+
+  const suggestionStats = useMemo(() => {
+    const total = POSTER_DISPLAY_SUGGESTIONS.length;
+    const futuras = POSTER_DISPLAY_SUGGESTIONS.filter(s => s.isFuture).length;
+    const passadas = POSTER_DISPLAY_SUGGESTIONS.filter(s => s.isPastDeadline).length;
+    const noAcervo = POSTER_DISPLAY_SUGGESTIONS.filter(s => 
+      posters.some(p => cleanPosterCode(p.code) === cleanPosterCode(s.code))
+    ).length;
+    const faltam = total - noAcervo;
+
+    return { total, futuras, passadas, noAcervo, faltam };
+  }, [posters]);
 
   const handlePrint = () => {
     window.print();
@@ -193,7 +260,50 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
           </div>
         </div>
 
-        {/* Resumo de Estoque / Estatísticas */}
+        {/* Abas Principais de Navegação: Acervo da Congregação vs Sugestão para Exibição */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-neutral-200 pb-3 print:hidden">
+          <button
+            onClick={() => setActiveMainTab('acervo')}
+            className={cn(
+              "flex items-center gap-2 px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-150 cursor-pointer",
+              activeMainTab === 'acervo'
+                ? "bg-primary text-primary-foreground shadow-sm ring-1 ring-primary/20"
+                : "bg-white text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 border border-neutral-200/80"
+            )}
+          >
+            <Layers className="h-4 w-4" />
+            <span>Acervo da Congregação</span>
+            <span className={cn(
+              "text-[10px] px-2 py-0.5 rounded-full font-bold ml-1",
+              activeMainTab === 'acervo' ? "bg-white/20 text-white" : "bg-neutral-100 text-neutral-700"
+            )}>
+              {stats.total}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveMainTab('sugestoes')}
+            className={cn(
+              "flex items-center gap-2 px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-150 cursor-pointer",
+              activeMainTab === 'sugestoes'
+                ? "bg-primary text-primary-foreground shadow-sm ring-1 ring-primary/20"
+                : "bg-white text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 border border-neutral-200/80"
+            )}
+          >
+            <Calendar className="h-4 w-4" />
+            <span>Sugestão para Exibição</span>
+            <span className={cn(
+              "text-[10px] px-2 py-0.5 rounded-full font-bold ml-1",
+              activeMainTab === 'sugestoes' ? "bg-white/20 text-white" : "bg-amber-100 text-amber-900 font-extrabold"
+            )}>
+              {POSTER_DISPLAY_SUGGESTIONS.length}
+            </span>
+          </button>
+        </div>
+
+        {activeMainTab === 'acervo' ? (
+          <>
+            {/* Resumo de Estoque / Estatísticas */}
         <div className="grid grid-cols-3 gap-2.5 sm:gap-4 print:hidden">
           <div className="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-neutral-200/80 shadow-xs flex items-center gap-2.5 sm:gap-3.5">
             <div className="bg-blue-50 text-blue-600 p-2 sm:p-2.5 rounded-lg sm:rounded-xl border border-blue-100 shrink-0">
@@ -227,41 +337,98 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
         </div>
 
         {/* Barra de Filtros, Busca e Alternância de Visualização */}
-        <div className="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-neutral-200/80 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 print:hidden">
+        <div className="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-neutral-200/80 shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 print:hidden">
           
-          {/* Abas de Filtro por Tipo */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
-            {(
-              [
-                { id: 'todos', label: 'Todos', icon: Layers, count: stats.total },
-                { id: 'carrinho', label: 'Carrinho', icon: ShoppingBag, count: stats.carrinho },
-                { id: 'display', label: 'Display', icon: Tv, count: stats.display },
-              ] as const
-            ).map((filter) => {
-              const isActive = selectedTypeFilter === filter.id;
-              const Icon = filter.icon;
-              return (
-                <button
-                  key={filter.id}
-                  onClick={() => setSelectedTypeFilter(filter.id)}
-                  className={cn(
-                    "flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all shrink-0 select-none",
-                    isActive
-                      ? "bg-primary text-primary-foreground shadow-xs"
-                      : "bg-neutral-100 hover:bg-neutral-200/70 text-neutral-600 active:bg-neutral-200"
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{filter.label}</span>
+          {/* Abas de Filtro por Tipo e Idioma */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Filtro por Destino */}
+            <div className="flex items-center gap-1 bg-neutral-100 p-1 rounded-xl border border-neutral-200/80">
+              {(
+                [
+                  { id: 'todos', label: 'Todos', icon: Layers, count: stats.total },
+                  { id: 'carrinho', label: 'Carrinho', icon: ShoppingBag, count: stats.carrinho },
+                  { id: 'display', label: 'Display', icon: Tv, count: stats.display },
+                ] as const
+              ).map((filter) => {
+                const isActive = selectedTypeFilter === filter.id;
+                const Icon = filter.icon;
+                return (
+                  <button
+                    key={filter.id}
+                    onClick={() => setSelectedTypeFilter(filter.id)}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                      isActive
+                        ? "bg-white text-primary shadow-xs"
+                        : "text-neutral-600 hover:text-neutral-900"
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{filter.label}</span>
+                    <span className={cn(
+                      "text-[9px] px-1.5 py-0.2 rounded-full font-black",
+                      isActive ? "bg-primary/10 text-primary" : "bg-neutral-200/80 text-neutral-600"
+                    )}>
+                      {filter.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Filtro por Idioma */}
+            <div className="flex items-center gap-1 bg-neutral-100 p-1 rounded-xl border border-neutral-200/80">
+              <button
+                onClick={() => setSelectedLanguageFilter('todos')}
+                className={cn(
+                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                  selectedLanguageFilter === 'todos'
+                    ? "bg-white text-neutral-900 shadow-xs"
+                    : "text-neutral-600 hover:text-neutral-900"
+                )}
+              >
+                <Globe className="h-3 w-3" />
+                <span>Todos</span>
+              </button>
+
+              <button
+                onClick={() => setSelectedLanguageFilter('pt')}
+                className={cn(
+                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                  selectedLanguageFilter === 'pt'
+                    ? "bg-sky-600 text-white shadow-xs"
+                    : "text-neutral-600 hover:text-neutral-900"
+                )}
+              >
+                <span>Português (T)</span>
+                <span className={cn(
+                  "text-[9px] px-1.5 py-0.2 rounded-full font-black",
+                  selectedLanguageFilter === 'pt' ? "bg-white/20 text-white" : "bg-neutral-200/80 text-neutral-600"
+                )}>
+                  {stats.portugues}
+                </span>
+              </button>
+
+              <button
+                onClick={() => setSelectedLanguageFilter('outros')}
+                className={cn(
+                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                  selectedLanguageFilter === 'outros'
+                    ? "bg-amber-600 text-white shadow-xs"
+                    : "text-neutral-600 hover:text-neutral-900"
+                )}
+              >
+                <span>Outros</span>
+                {stats.outrosIdiomas > 0 && (
                   <span className={cn(
-                    "ml-0.5 text-[9px] sm:text-[10px] px-1.5 py-0.2 rounded-full font-mono",
-                    isActive ? "bg-white/20 text-white" : "bg-neutral-200/80 text-neutral-700"
+                    "text-[9px] px-1.5 py-0.2 rounded-full font-black",
+                    selectedLanguageFilter === 'outros' ? "bg-white/20 text-white" : "bg-amber-200 text-amber-900 font-bold"
                   )}>
-                    {filter.count}
+                    {stats.outrosIdiomas}
                   </span>
-                </button>
-              );
-            })}
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Campo de Busca, Seletor de Ordenação e Alternância de Modo de Visualização */}
@@ -427,35 +594,50 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                         <ZoomIn className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       </button>
 
-                      {/* Badge Flutuante de Destino */}
-                      <div className="absolute top-2 left-2">
-                        <Badge 
-                          className={cn(
-                            "text-[8px] sm:text-[9px] uppercase font-black tracking-wider px-1.5 sm:px-2 py-0.5 rounded border shadow-xs",
-                            poster.type === 'carrinho' 
-                              ? "bg-amber-500/90 hover:bg-amber-500 text-white border-amber-600" 
-                              : "bg-purple-600/90 hover:bg-purple-600 text-white border-purple-700"
-                          )}
-                        >
-                          {poster.type === 'carrinho' ? 'Carrinho' : 'Display'}
-                        </Badge>
-                      </div>
-
                       {/* Badge de Quantidade em Estoque */}
-                      <div className="absolute top-2 right-2">
-                        <span className="bg-neutral-900/80 backdrop-blur-xs text-white text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded shadow-xs font-mono">
-                          {poster.quantity || 1} un
-                        </span>
-                      </div>
+                      {poster.quantity > 1 && (
+                        <div className="absolute top-2 right-2">
+                          <span className="bg-neutral-900/80 backdrop-blur-xs text-white text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded shadow-xs font-mono">
+                            {poster.quantity} un
+                          </span>
+                        </div>
+                      )}
                     </div>
 
-                    {/* Informações Textuais */}
-                    <div className="p-2.5 sm:p-4 space-y-1 sm:space-y-2 text-left">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-black uppercase text-primary tracking-wider bg-primary/5 px-1.5 sm:px-2 py-0.5 rounded border border-primary/10 truncate">
+                    {/* Informações Textuais abaixo da imagem */}
+                    <div className="p-2.5 sm:p-4 space-y-1.5 sm:space-y-2 text-left">
+                      {/* Linha 1: Código, Formato / Tipo, Idioma e Condição */}
+                      <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-black uppercase text-primary tracking-wider bg-primary/10 px-1.5 sm:px-2 py-0.5 rounded border border-primary/20 truncate">
                           {poster.code}
                         </span>
 
+                        {/* Formato / Destino */}
+                        <Badge 
+                          className={cn(
+                            "text-[8px] sm:text-[9px] uppercase font-black tracking-wider px-1.5 sm:px-2 py-0.5 rounded border shadow-none",
+                            poster.type === 'carrinho' 
+                              ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-600" 
+                              : "bg-purple-600 hover:bg-purple-700 text-white border-purple-700"
+                          )}
+                        >
+                          {resolved.formatInfo?.shortLabel || (poster.type === 'carrinho' ? 'Carrinho' : 'Display')}
+                        </Badge>
+
+                        {/* Idioma */}
+                        {resolved.languageInfo && (
+                          <span className={cn(
+                            "text-[7.5px] sm:text-[8px] font-black uppercase px-1.5 py-0.5 rounded flex items-center gap-0.5 border",
+                            resolved.languageInfo.isPortuguese
+                              ? "bg-sky-50 text-sky-800 border-sky-200 font-bold"
+                              : "bg-amber-100 text-amber-900 border-amber-300 font-extrabold"
+                          )}>
+                            <Globe className="h-2 w-2 shrink-0" />
+                            <span>{resolved.languageInfo.name}</span>
+                          </span>
+                        )}
+
+                        {/* Condição */}
                         {poster.condition && (
                           <span className={cn(
                             "text-[8px] sm:text-[9px] font-black uppercase px-1.5 py-0.5 rounded border shrink-0",
@@ -468,6 +650,19 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                           </span>
                         )}
                       </div>
+
+                      {/* Linha 2: Publicação em que se baseia o cartaz */}
+                      {resolved.publicationReference ? (
+                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-black text-amber-950 bg-amber-50 border border-amber-200/90 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md max-w-full truncate">
+                          <BookOpen className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-700 shrink-0" />
+                          <span className="truncate">Publicação: <strong>{resolved.publicationReference}</strong></span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-bold text-neutral-600 bg-neutral-100 border border-neutral-200/80 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md max-w-full truncate">
+                          <BookOpen className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-neutral-500 shrink-0" />
+                          <span className="truncate">Testemunho Público</span>
+                        </div>
+                      )}
 
                       <h3 className="text-[11px] sm:text-xs font-black uppercase text-foreground line-clamp-2 leading-tight min-h-[1.75rem] sm:min-h-[2rem]">
                         {poster.name}
@@ -544,6 +739,12 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                     <p className="text-xs sm:text-sm font-black uppercase text-foreground truncate group-hover:text-primary transition-colors">
                       {poster.name}
                     </p>
+                    {resolved.publicationReference && (
+                      <div className="flex items-center gap-1 text-[9px] font-black text-amber-800">
+                        <BookOpen className="h-2.5 w-2.5 text-amber-600 shrink-0" />
+                        <span>{resolved.publicationReference}</span>
+                      </div>
+                    )}
                     {poster.notes && (
                       <p className="text-[9px] sm:text-[10px] text-muted-foreground truncate max-w-xl">
                         {poster.notes}
@@ -563,8 +764,293 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
             })}
           </div>
         )}
+        </>
+      ) : (
+          /* ABA PÚBLICA: SUGESTÃO PARA EXIBIÇÃO */
+          <div className="space-y-6">
+            
+            {/* Banner Informativo do Cronograma */}
+            <div className="bg-gradient-to-r from-amber-500/10 via-primary/5 to-purple-500/10 p-4 sm:p-6 rounded-2xl border border-amber-200/80 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="space-y-1 text-left">
+                <div className="flex items-center gap-2">
+                  <div className="bg-amber-500 text-white p-2 rounded-xl">
+                    <Calendar className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base sm:text-lg font-black uppercase tracking-tight text-foreground">
+                      Cronograma de Sugestões de Exibição
+                    </h2>
+                    <p className="text-xs text-muted-foreground font-bold">
+                      Períodos recomendados pela Filial para uso dos cartazes no testemunho público.
+                    </p>
+                  </div>
+                </div>
+              </div>
 
-        {/* Rodapé / Informações de Acesso */}
+              <div className="flex items-center gap-2 self-start md:self-center">
+                <span className="text-xs font-black uppercase px-3 py-1 rounded-xl bg-white border border-neutral-200 text-neutral-700 shadow-xs">
+                  {suggestionStats.total} Programações
+                </span>
+              </div>
+            </div>
+
+            {/* Cards Estatísticos da Sugestão */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 print:hidden">
+              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+                <div className="bg-blue-50 text-blue-600 p-2 sm:p-2.5 rounded-lg border border-blue-100 shrink-0">
+                  <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+                <div className="text-left min-w-0">
+                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-muted-foreground truncate">Total Sugerido</p>
+                  <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.total}</p>
+                </div>
+              </div>
+
+              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+                <div className="bg-purple-50 text-purple-600 p-2 sm:p-2.5 rounded-lg border border-purple-100 shrink-0">
+                  <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+                <div className="text-left min-w-0">
+                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-purple-700 truncate">Próximas (2027)</p>
+                  <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.futuras}</p>
+                </div>
+              </div>
+
+              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+                <div className="bg-emerald-50 text-emerald-600 p-2 sm:p-2.5 rounded-lg border border-emerald-100 shrink-0">
+                  <Check className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+                <div className="text-left min-w-0">
+                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-emerald-700 truncate">No Acervo</p>
+                  <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.noAcervo} / {suggestionStats.total}</p>
+                </div>
+              </div>
+
+              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+                <div className="bg-amber-50 text-amber-600 p-2 sm:p-2.5 rounded-lg border border-amber-100 shrink-0">
+                  <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+                <div className="text-left min-w-0">
+                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-700 truncate">Falta no Acervo</p>
+                  <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.faltam}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Barra de Filtros e Busca de Sugestões */}
+            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-neutral-200/80 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5 print:hidden">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: 'todas', label: 'Todas as Sugestões', count: suggestionStats.total },
+                    { id: 'futuras', label: 'Futuras (2027)', count: suggestionStats.futuras },
+                    { id: 'passadas', label: 'Anteriores (2026)', count: suggestionStats.passadas },
+                    { id: 'no-acervo', label: 'Disponíveis no Acervo', count: suggestionStats.noAcervo },
+                  ] as const
+                ).map((f) => {
+                  const isActive = suggestionFilter === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      onClick={() => setSuggestionFilter(f.id)}
+                      className={cn(
+                        "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer",
+                        isActive
+                          ? "bg-primary text-primary-foreground shadow-xs"
+                          : "bg-neutral-100 text-neutral-600 hover:text-neutral-900"
+                      )}
+                    >
+                      <span>{f.label}</span>
+                      <span className={cn(
+                        "text-[9px] px-1.5 py-0.2 rounded-full font-black",
+                        isActive ? "bg-white/20 text-white" : "bg-neutral-200 text-neutral-700"
+                      )}>
+                        {f.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="relative min-w-[240px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="text"
+                  placeholder="Buscar por código, tema ou data..."
+                  value={suggestionSearch}
+                  onChange={(e) => setSuggestionSearch(e.target.value)}
+                  className="pl-9 pr-8 h-10 text-xs font-bold rounded-xl border-neutral-200 bg-neutral-50/50 focus:bg-white"
+                />
+                {suggestionSearch && (
+                  <button
+                    onClick={() => setSuggestionSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Grade de Sugestões de Exibição */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {filteredSuggestions.map((sug) => {
+                const resolved = resolvePosterPublication(sug.code);
+                const imgUrl = resolved.imageUrl || getCloudinaryPosterUrl(sug.code);
+                
+                const inventoryItem = posters.find(
+                  (p) => cleanPosterCode(p.code) === cleanPosterCode(sug.code)
+                );
+                const isPresent = Boolean(inventoryItem);
+
+                return (
+                  <Card 
+                    key={sug.id}
+                    className="overflow-hidden border border-neutral-200/90 rounded-2xl shadow-xs flex flex-col justify-between bg-white group"
+                  >
+                    <div>
+                      {/* Topo: Período de Exibição */}
+                      <div className={cn(
+                        "p-3.5 border-b flex items-center justify-between gap-2",
+                        sug.isFuture 
+                          ? "bg-gradient-to-r from-purple-500/15 to-indigo-500/10 border-purple-200 text-purple-950" 
+                          : "bg-gradient-to-r from-amber-500/15 to-orange-500/10 border-amber-200 text-amber-950"
+                      )}>
+                        <div className="flex items-center gap-2 text-left min-w-0">
+                          <Calendar className="h-4 w-4 shrink-0 text-primary" />
+                          <div>
+                            <span className="text-[10px] font-black uppercase tracking-wider block opacity-75">
+                              Período de Exibição
+                            </span>
+                            <span className="font-black text-xs uppercase tracking-tight block truncate">
+                              {sug.displayPeriod}
+                            </span>
+                          </div>
+                        </div>
+
+                        {(() => {
+                          const matchYear = sug.displayPeriod.match(/\b(20\d{2})\b/)?.[1];
+                          const yearTag = matchYear || (sug.isFuture ? '2027' : '2026');
+                          if (sug.categoryTag) {
+                            return (
+                              <Badge className="bg-purple-600 text-white font-black text-[9px] uppercase tracking-wider border-purple-700 shrink-0">
+                                {sug.categoryTag}
+                              </Badge>
+                            );
+                          }
+                          return (
+                            <Badge className="bg-amber-600 text-white font-black text-[9px] uppercase tracking-wider border-amber-700 shrink-0">
+                              {yearTag}
+                            </Badge>
+                          );
+                        })()}
+                      </div>
+
+                      {/* Imagem do Cartaz */}
+                      <div className="relative w-full aspect-[4/5] bg-neutral-100 border-b border-neutral-100 overflow-hidden flex items-center justify-center group/img">
+                        {imgUrl ? (
+                          <img
+                            src={imgUrl}
+                            alt={resolved.name || sug.code}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-contain p-2.5 transition-transform duration-300 group-hover/img:scale-105"
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center justify-center p-6 text-center text-neutral-400 gap-2">
+                            <ImageIcon className="h-12 w-12 stroke-[1.5]" />
+                            <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500">
+                              Imagem não disponível
+                            </span>
+                            <span className="text-[9px] font-mono text-neutral-400">{sug.code}</span>
+                          </div>
+                        )}
+
+                        {imgUrl && (
+                          <button
+                            onClick={() => setZoomPoster({
+                              id: sug.id,
+                              code: sug.code,
+                              name: resolved.name || sug.code,
+                              type: resolved.formatInfo?.suggestedType || 'carrinho',
+                              quantity: sug.quantity || 1,
+                              condition: 'novo',
+                              imageUrl: imgUrl,
+                              createdAt: new Date().toISOString(),
+                            })}
+                            className="absolute bottom-2.5 right-2.5 bg-black/70 hover:bg-black text-white p-2 rounded-xl backdrop-blur-xs opacity-0 group-hover/img:opacity-100 transition-all duration-200 shadow-sm cursor-pointer"
+                            title="Ampliar capa do cartaz"
+                          >
+                            <ZoomIn className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Informações Textuais */}
+                      <div className="p-4 space-y-2.5 text-left">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20">
+                            {sug.code}
+                          </span>
+
+                          <Badge className="bg-amber-500 text-white font-black uppercase text-[9px] tracking-wider px-2 py-0.5 rounded-md border-amber-600 shadow-none">
+                            {resolved.formatInfo?.shortLabel || 'Carrinho'}
+                          </Badge>
+
+                          {resolved.languageInfo && (
+                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md flex items-center gap-1 border bg-sky-50 text-sky-800 border-sky-200">
+                              <Globe className="h-2.5 w-2.5 shrink-0" />
+                              <span>{resolved.languageInfo.name}</span>
+                            </span>
+                          )}
+                        </div>
+
+                        {resolved.publicationReference && (
+                          <div className="flex items-center gap-1.5 text-[11px] font-black text-amber-950 bg-amber-50/90 border border-amber-200 px-2.5 py-1 rounded-lg w-full">
+                            <BookOpen className="h-3.5 w-3.5 text-amber-700 shrink-0" />
+                            <span className="truncate">Publicação: <strong className="text-amber-900">{resolved.publicationReference}</strong></span>
+                          </div>
+                        )}
+
+                        <h4 className="font-black text-sm text-foreground uppercase line-clamp-2 leading-tight">
+                          {resolved.name || `Cartaz ${sug.code}`}
+                        </h4>
+                      </div>
+                    </div>
+
+                    {/* Rodapé: Situação no Acervo */}
+                    <div className="p-3 bg-neutral-50 border-t border-neutral-100 flex items-center justify-between gap-2">
+                      {isPresent ? (
+                        <div className="flex items-center gap-1.5 text-emerald-700 font-black text-xs">
+                          <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                          <span>Disponível no Acervo ({inventoryItem?.quantity || 1} un)</span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1 text-amber-700 font-black text-xs">
+                          <AlertCircle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                          <span>Não cadastrado no acervo</span>
+                        </div>
+                      )}
+
+                      {isPresent && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setActiveMainTab('acervo');
+                            setSearchTerm(sug.code);
+                          }}
+                          className="text-[11px] font-black uppercase h-8 px-3 rounded-lg border-neutral-300 hover:bg-neutral-100 text-neutral-700"
+                        >
+                          Ver no Acervo
+                        </Button>
+                      )}
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <div className="pt-4 sm:pt-6 border-t border-neutral-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left print:hidden">
           <p className="text-[11px] sm:text-xs font-bold text-muted-foreground uppercase">
             {congregationTitle} • Gestão de Testemunho Público
@@ -589,8 +1075,13 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                 <DialogTitle className="text-xs sm:text-sm font-black uppercase text-foreground truncate max-w-[240px] sm:max-w-xs">
                   {zoomPoster.name}
                 </DialogTitle>
-                <DialogDescription className="text-[9px] sm:text-[10px] font-mono font-bold text-muted-foreground uppercase">
-                  {zoomPoster.code} • Destino: {zoomPoster.type}
+                <DialogDescription className="text-[9px] sm:text-[10px] font-mono font-bold text-muted-foreground uppercase flex items-center gap-1.5 flex-wrap">
+                  <span>{zoomPoster.code} • Destino: {zoomPoster.type}</span>
+                  {resolvePosterPublication(zoomPoster.code).publicationReference && (
+                    <span className="text-amber-800 font-bold bg-amber-100 px-1.5 py-0.2 rounded">
+                      📖 {resolvePosterPublication(zoomPoster.code).publicationReference}
+                    </span>
+                  )}
                 </DialogDescription>
               </div>
             </div>

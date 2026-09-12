@@ -1,5 +1,5 @@
 {
-  "id": "/",
+  "id": "s28-digital-app",
   "name": "S-28 Digital",
   "short_name": "S-28 Digital",
   "description": "Sistema inteligente para gestão de inventário de publicações.",
@@ -15,13 +15,19 @@
       "src": "/icon.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/icon.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
