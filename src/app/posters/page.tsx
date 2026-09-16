@@ -21,6 +21,7 @@ import {
   Trash2, 
   Loader2, 
   Image as ImageIcon, 
+  ImageOff, 
   Search, 
   Pencil, 
   ShoppingBag, 
@@ -79,6 +80,7 @@ import {
   POSTER_DISPLAY_SUGGESTIONS,
   sortPosters,
   resolvePosterPublication,
+  getBasePublicationCoverUrl,
   detectPosterFormat,
   detectPosterLanguage,
   getCloudinaryPosterUrl,
@@ -97,6 +99,7 @@ export default function PostersPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTypeFilter, setSelectedTypeFilter] = useState<'todos' | 'carrinho' | 'display'>('todos');
   const [selectedLanguageFilter, setSelectedLanguageFilter] = useState<'todos' | 'pt' | 'outros'>('todos');
+  const [selectedConditionFilter, setSelectedConditionFilter] = useState<'todos' | 'novo' | 'bom' | 'desgastado' | 'substituir'>('todos');
   const [sortBy, setSortBy] = useState<PosterSortOption>('alpha-asc');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
 
@@ -187,11 +190,15 @@ export default function PostersPage() {
         selectedLanguageFilter === 'pt' ? langInfo.isPortuguese :
         !langInfo.isPortuguese;
 
-      return matchesSearch && matchesType && matchesLanguage;
+      const matchesCondition = 
+        selectedConditionFilter === 'todos' ? true :
+        (poster.condition || 'bom') === selectedConditionFilter;
+
+      return matchesSearch && matchesType && matchesLanguage && matchesCondition;
     });
 
     return sortPosters(filtered, sortBy);
-  }, [posters, searchTerm, selectedTypeFilter, selectedLanguageFilter, sortBy]);
+  }, [posters, searchTerm, selectedTypeFilter, selectedLanguageFilter, selectedConditionFilter, sortBy]);
 
   // Contadores
   const stats = useMemo(() => {
@@ -706,6 +713,25 @@ export default function PostersPage() {
                 )}
               </button>
             </div>
+
+            {/* Filtro por Estado de Conservação */}
+            <div className="w-40 shrink-0">
+              <Select value={selectedConditionFilter} onValueChange={(val: any) => setSelectedConditionFilter(val)}>
+                <SelectTrigger className="h-9 text-[11px] font-black uppercase tracking-wider rounded-xl bg-neutral-100 border-neutral-200">
+                  <div className="flex items-center gap-1.5 truncate">
+                    <ShieldCheck className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
+                    <SelectValue placeholder="Estado" />
+                  </div>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos" className="text-xs font-bold uppercase">Todos Estados</SelectItem>
+                  <SelectItem value="novo" className="text-xs font-bold uppercase">✨ Novo</SelectItem>
+                  <SelectItem value="bom" className="text-xs font-bold uppercase">👍 Bom Estado</SelectItem>
+                  <SelectItem value="desgastado" className="text-xs font-bold uppercase">😐 Desgastado</SelectItem>
+                  <SelectItem value="substituir" className="text-xs font-bold uppercase">⚠️ Substituir</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {/* Campo de Busca, Seletor de Ordenação e Alternância de Modo de Visualização */}
@@ -860,12 +886,12 @@ export default function PostersPage() {
 
                       {/* Container de Fallback em caso de erro na imagem */}
                       <div 
-                        className="fallback-container hidden flex-col items-center justify-center p-6 text-center text-neutral-400 gap-2"
+                        className="fallback-container flex-col items-center justify-center p-6 text-center text-neutral-400 gap-2"
                         style={{ display: !imgUrl ? 'flex' : 'none' }}
                       >
-                        <ImageIcon className="h-12 w-12 stroke-[1.5]" />
+                        <ImageOff className="h-10 w-10 stroke-[1.5] text-neutral-400" />
                         <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500">
-                          Imagem não disponível
+                          Imagem indisponível
                         </span>
                         <span className="text-[9px] font-mono text-neutral-400">{poster.code}</span>
                       </div>
@@ -954,7 +980,18 @@ export default function PostersPage() {
 
                       {/* Linha 2: Publicação em que se baseia o cartaz (Destaque visual) */}
                       {resolved.publicationReference ? (
-                        <div className="flex items-center gap-1.5 text-[11px] font-black text-amber-950 bg-amber-50/90 border border-amber-200 px-2.5 py-1 rounded-lg w-full">
+                        <div 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setZoomPoster({
+                              ...poster,
+                              name: `Capa: ${resolved.publicationReference}`,
+                              imageUrl: resolved.publicationCoverUrl || getBasePublicationCoverUrl(poster.code) || resolved.imageUrl || undefined
+                            });
+                          }}
+                          className="flex items-center gap-1.5 text-[11px] font-black text-amber-950 bg-amber-50/90 border border-amber-200 px-2.5 py-1 rounded-lg w-full cursor-pointer hover:bg-amber-100 hover:border-amber-300 transition-all active:scale-98"
+                          title="Clique para ver a capa oficial da publicação"
+                        >
                           <BookOpen className="h-3.5 w-3.5 text-amber-700 shrink-0" />
                           <span className="truncate">Publicação: <strong className="text-amber-900">{resolved.publicationReference}</strong></span>
                         </div>
@@ -1046,10 +1083,23 @@ export default function PostersPage() {
                                 alt={poster.name} 
                                 referrerPolicy="no-referrer"
                                 className="w-full h-full object-contain p-0.5 group-hover/thumb:scale-110 transition-transform" 
+                                onError={(e) => {
+                                  (e.target as HTMLElement).style.display = 'none';
+                                  const parent = (e.target as HTMLElement).parentElement;
+                                  if (parent) {
+                                    const fallback = parent.querySelector('.list-fallback') as HTMLElement;
+                                    if (fallback) fallback.style.display = 'flex';
+                                  }
+                                }}
                               />
-                            ) : (
-                              <ImageIcon className="h-4 w-4 text-neutral-400" />
-                            )}
+                            ) : null}
+                            <div 
+                              className="list-fallback flex-col items-center justify-center p-0.5 text-center text-neutral-400 gap-0.5 w-full h-full"
+                              style={{ display: !imgUrl ? 'flex' : 'none' }}
+                              title="Imagem indisponível"
+                            >
+                              <ImageOff className="h-4 w-4 text-neutral-400" />
+                            </div>
                           </div>
                         </td>
 
@@ -1070,12 +1120,23 @@ export default function PostersPage() {
 
                         <td className="py-2.5 px-4 text-foreground font-black">
                           <div>{poster.name}</div>
-                          {resolved.publicationReference && (
-                            <div className="flex items-center gap-1 text-[10px] text-amber-700 font-bold uppercase tracking-wider mt-0.5">
-                              <BookOpen className="h-3 w-3 text-amber-600 shrink-0" />
-                              <span>{resolved.publicationReference}</span>
-                            </div>
-                          )}
+                           {resolved.publicationReference && (
+                             <div 
+                               onClick={(e) => {
+                                 e.stopPropagation();
+                                 setZoomPoster({
+                                   ...poster,
+                                   name: `Capa: ${resolved.publicationReference}`,
+                                   imageUrl: resolved.publicationCoverUrl || getBasePublicationCoverUrl(poster.code) || resolved.imageUrl || undefined
+                                 });
+                               }}
+                               className="inline-flex items-center gap-1 text-[10px] text-amber-700 hover:text-amber-900 font-bold uppercase tracking-wider mt-0.5 cursor-pointer hover:underline"
+                               title="Clique para ver a capa oficial da publicação"
+                             >
+                               <BookOpen className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                               <span>{resolved.publicationReference}</span>
+                             </div>
+                           )}
                           {poster.notes && (
                             <div className="text-[10px] text-muted-foreground font-normal normal-case italic">
                               {poster.notes}
@@ -1387,12 +1448,12 @@ export default function PostersPage() {
 
                           {/* Container de Fallback */}
                           <div 
-                            className="fallback-container hidden flex-col items-center justify-center p-6 text-center text-neutral-400 gap-2"
+                            className="fallback-container flex-col items-center justify-center p-6 text-center text-neutral-400 gap-2"
                             style={{ display: !imgUrl ? 'flex' : 'none' }}
                           >
-                            <ImageIcon className="h-12 w-12 stroke-[1.5]" />
+                            <ImageOff className="h-10 w-10 stroke-[1.5] text-neutral-400" />
                             <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500">
-                              Imagem não disponível
+                              Imagem indisponível
                             </span>
                             <span className="text-[9px] font-mono text-neutral-400">{sug.code}</span>
                           </div>
@@ -1453,7 +1514,22 @@ export default function PostersPage() {
 
                           {/* Linha 2: Publicação em Destaque */}
                           {resolved.publicationReference && (
-                            <div className="flex items-center gap-1.5 text-[11px] font-black text-amber-950 bg-amber-50/90 border border-amber-200 px-2.5 py-1 rounded-lg w-full">
+                            <div 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setZoomPoster({
+                                  id: sug.id,
+                                  code: sug.code,
+                                  name: `Capa: ${resolved.publicationReference}`,
+                                  type: (resolved.formatInfo?.suggestedType === 'display' ? 'display' : 'carrinho') as 'carrinho' | 'display' | 'ambos',
+                                  quantity: sug.quantity || 1,
+                                  imageUrl: resolved.publicationCoverUrl || getBasePublicationCoverUrl(sug.code) || resolved.imageUrl || undefined,
+                                  createdAt: sug.insertedAt || new Date().toISOString()
+                                });
+                              }}
+                              className="flex items-center gap-1.5 text-[11px] font-black text-amber-950 bg-amber-50/90 border border-amber-200 px-2.5 py-1 rounded-lg w-full cursor-pointer hover:bg-amber-100 hover:border-amber-300 transition-all active:scale-98"
+                              title="Clique para ver a capa oficial da publicação"
+                            >
                               <BookOpen className="h-3.5 w-3.5 text-amber-700 shrink-0" />
                               <span className="truncate">Publicação: <strong className="text-amber-900">{resolved.publicationReference}</strong></span>
                             </div>
@@ -1657,7 +1733,7 @@ export default function PostersPage() {
             {formData.code.trim() && (
               livePreviewPub.foundInDatabase ? (
                 <div className="p-3.5 rounded-xl border border-primary/20 bg-primary/5 flex flex-col sm:flex-row items-start sm:items-center gap-3.5 text-left animate-in fade-in duration-200">
-                  <div className="w-14 h-18 bg-white rounded-lg border border-primary/20 overflow-hidden shrink-0 flex items-center justify-center shadow-xs mx-auto sm:mx-0">
+                  <div className="w-16 h-20 bg-white rounded-lg border border-primary/20 overflow-hidden shrink-0 flex items-center justify-center shadow-xs mx-auto sm:mx-0 relative">
                     {livePreviewPub.imageUrl ? (
                       <img 
                         src={livePreviewPub.imageUrl} 
@@ -1666,11 +1742,23 @@ export default function PostersPage() {
                         className="w-full h-full object-contain p-0.5"
                         onError={(e) => {
                           (e.target as HTMLElement).style.display = 'none';
+                          const parent = (e.target as HTMLElement).parentElement;
+                          if (parent) {
+                            const fallback = parent.querySelector('.preview-fallback') as HTMLElement;
+                            if (fallback) fallback.style.display = 'flex';
+                          }
                         }}
                       />
-                    ) : (
-                      <ImageIcon className="h-6 w-6 text-primary/40" />
-                    )}
+                    ) : null}
+                    <div 
+                      className="preview-fallback flex-col items-center justify-center p-1 text-center text-neutral-400 gap-1 w-full h-full"
+                      style={{ display: !livePreviewPub.imageUrl ? 'flex' : 'none' }}
+                    >
+                      <ImageOff className="h-5 w-5 text-neutral-400 stroke-[1.5]" />
+                      <span className="text-[8px] font-black uppercase tracking-tight text-neutral-500 leading-tight">
+                        Imagem indisponível
+                      </span>
+                    </div>
                   </div>
 
                   <div className="flex-1 space-y-1.5 w-full overflow-hidden">
@@ -1986,13 +2074,33 @@ export default function PostersPage() {
 
             {zoomPoster && (
               <div className="space-y-4 w-full text-center">
-                <div className="w-full max-h-[65vh] flex items-center justify-center overflow-hidden rounded-xl bg-black/40 p-2">
-                  <img
-                    src={zoomPoster.imageUrl || resolvePosterPublication(zoomPoster.code).imageUrl}
-                    alt={zoomPoster.name}
-                    referrerPolicy="no-referrer"
-                    className="max-h-[60vh] object-contain rounded-lg shadow-2xl"
-                  />
+                <div className="w-full max-h-[65vh] flex items-center justify-center overflow-hidden rounded-xl bg-black/40 p-4 relative min-h-[220px]">
+                  {zoomPoster.imageUrl || resolvePosterPublication(zoomPoster.code).imageUrl ? (
+                    <img
+                      src={zoomPoster.imageUrl || resolvePosterPublication(zoomPoster.code).imageUrl}
+                      alt={zoomPoster.name}
+                      referrerPolicy="no-referrer"
+                      className="max-h-[60vh] object-contain rounded-lg shadow-2xl"
+                      onError={(e) => {
+                        (e.target as HTMLElement).style.display = 'none';
+                        const parent = (e.target as HTMLElement).parentElement;
+                        if (parent) {
+                          const fb = parent.querySelector('.zoom-fallback') as HTMLElement;
+                          if (fb) fb.style.display = 'flex';
+                        }
+                      }}
+                    />
+                  ) : null}
+                  <div 
+                    className="zoom-fallback flex-col items-center justify-center text-white/70 gap-2 p-6 text-center"
+                    style={{ display: !(zoomPoster.imageUrl || resolvePosterPublication(zoomPoster.code).imageUrl) ? 'flex' : 'none' }}
+                  >
+                    <ImageOff className="h-12 w-12 text-white/50 stroke-[1.5]" />
+                    <span className="text-xs font-black uppercase tracking-wider text-white/90">
+                      Imagem indisponível
+                    </span>
+                    <span className="text-[10px] font-mono text-white/60">{zoomPoster.code}</span>
+                  </div>
                 </div>
 
                 <div className="space-y-2 text-left px-2">

@@ -34,6 +34,7 @@ export interface ResolvedPublication {
   name: string;
   publicationReference?: string;
   imageUrl: string;
+  publicationCoverUrl?: string;
   foundInDatabase: boolean;
   formatInfo?: PosterFormatInfo;
   languageInfo?: PosterLanguageInfo;
@@ -265,71 +266,18 @@ export function cleanPosterCode(rawCode: string): string {
  * folhetos e convites disponíveis no my.jw.org (Equipamento de Testemunho Público).
  */
 export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
-  // Folhetos Oficiais jw.org (códigos t-* e mnemônicos do WOL / jw.org / docs.jw.org)
-  't-ftr': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
-  'ftr': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
-  'hpt-ftr': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
-  'vpt-ftr': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
-  't-31': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
-  't31': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
-  '7131': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
-
-  't-sfr': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
-  'sfr': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
-  'sff': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
-  'hpt-sfr': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
-  'vpt-sfr': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
-  't-34': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
-  't34': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
-  '7134': 'https://cms-imgp.jw-cdn.org/img/p/t-sfr/T/pt/t-sfr_T_lg.jpg',
-
-  't-fam': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
-  'fam': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
-  'hpt-fam': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
-  'vpt-fam': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
-  't-32': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
-  't32': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
-  '7132': 'https://cms-imgp.jw-cdn.org/img/p/t-fam/T/pt/t-fam_T_lg.jpg',
-
-  't-kng': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
-  'kng': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
-  'hpt-kng': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
-  'vpt-kng': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
-  't-36': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
-  't36': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
-  '7136': 'https://cms-imgp.jw-cdn.org/img/p/t-kng/T/pt/t-kng_T_lg.jpg',
-
-  't-bbl': 'https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg',
-  'bbl': 'https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg',
-  't-30': 'https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg',
-  't30': 'https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg',
-  '7130': 'https://cms-imgp.jw-cdn.org/img/p/t-bbl/T/pt/t-bbl_T_lg.jpg',
-
-  't-wld': 'https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg',
-  'wld': 'https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg',
-  't-33': 'https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg',
-  't33': 'https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg',
-  '7133': 'https://cms-imgp.jw-cdn.org/img/p/t-wld/T/pt/t-wld_T_lg.jpg',
-
-  't-ded': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
-  'ded': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
-  't-dth': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
-  'dth': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
-  't-35': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
-  't35': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
-  '7135': 'https://cms-imgp.jw-cdn.org/img/p/t-ded/T/pt/t-ded_T_lg.jpg',
-
-  't-ans': 'https://cms-imgp.jw-cdn.org/img/p/t-37/T/pt/t-37_T_lg.jpg',
-  'ans': 'https://cms-imgp.jw-cdn.org/img/p/t-37/T/pt/t-37_T_lg.jpg',
-  't-37': 'https://cms-imgp.jw-cdn.org/img/p/t-37/T/pt/t-37_T_lg.jpg',
-  't37': 'https://cms-imgp.jw-cdn.org/img/p/t-37/T/pt/t-37_T_lg.jpg',
-  '7137': 'https://cms-imgp.jw-cdn.org/img/p/t-37/T/pt/t-37_T_lg.jpg',
-
-  't-jw': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
-  'jw': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
-  't-38': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
-  't38': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
-  '7138': 'https://cms-imgp.jw-cdn.org/img/p/t-jw/T/pt/t-jw_T_lg.jpg',
+  // Folhetos Oficiais jw.org com imagem de cartaz no Cloudinary
+  't-ftr': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789170831/mvpT-ftr-T.jpg',
+  't-ftr-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789170831/mvpT-ftr-T.jpg',
+  'ftr': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789170831/mvpT-ftr-T.jpg',
+  'ftr-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789170831/mvpT-ftr-T.jpg',
+  'hpt-ftr': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789170831/mvpT-ftr-T.jpg',
+  'hpt-ftr-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789170831/mvpT-ftr-T.jpg',
+  'vpt-ftr': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789170831/mvpT-ftr-T.jpg',
+  'vpt-ftr-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789170831/mvpT-ftr-T.jpg',
+  'mvpt-ftr': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789170831/mvpT-ftr-T.jpg',
+  'mvpt-ftr-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789170831/mvpT-ftr-T.jpg',
+  'mvpt-ftr-t.jpg': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789170831/mvpT-ftr-T.jpg',
 
   // Imagens do Cloudinary ju0kcp8a (Poster Display - hp* e Poster Magnético - mvp*)
   'hpwp21.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpwp21.3-T.jpg',
@@ -347,7 +295,6 @@ export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
   'hppbs3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hppbs3-T.jpg',
   'hpt-sfr-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpT-sfr-T.jpg',
   'hpt-kng-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpT-kng-T.jpg',
-  'hpt-ftr-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpT-ftr-T.jpg',
   'hpg23.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg23.1-T.jpg',
   'hpg24.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg24.1-T.jpg',
   'hpg25.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg25.1-T.jpg',
@@ -392,7 +339,6 @@ export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
   'mvpg19.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg19.3-T.jpg',
   'mvpg22.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg22.1-T.jpg',
   'mvpg24.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg24.1-T.jpg',
-  'mvpt-ftr-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpT-ftr-T.jpg',
   'mvpg21.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg21.2-T.jpg',
   'mvpwp18.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp18.3-T.jpg',
   'mvppbs2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvppbs2-T.jpg',
@@ -418,7 +364,7 @@ export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
   'mvpwp19.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp19.3-T.jpg',
   'mvpfbc1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpfbc1-T.jpg',
 
-  // Cartazes de Testemunho Público / Curso Bíblico / docs.jw.org
+  // Cartazes de Testemunho Público / Curso Bíblico
   'hpfbc1': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpfbc1-T.jpg',
   'hpfbc2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpfbc2-T.jpg',
   'vpfbc1': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpfbc1-T.jpg',
@@ -427,20 +373,6 @@ export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
   'hppbs3': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hppbs3-T.jpg',
   'vppbs2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvppbs2-T.jpg',
   'vppbs3': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvppbs3-T.jpg',
-  'yt26': 'https://cms-imgp.jw-cdn.org/img/p/nwt/T/pt/nwt_T_lg.jpg',
-
-  // Outros cartazes especiais
-  'wlc': 'https://cms-imgp.jw-cdn.org/img/p/lf/T/pt/lf_T_lg.jpg',
-  'ffy': 'https://cms-imgp.jw-cdn.org/img/p/hf/T/pt/hf_T_lg.jpg',
-  'fbc1': 'https://cms-imgp.jw-cdn.org/img/p/lff/T/pt/lff_T_lg.jpg',
-  'fbc2': 'https://cms-imgp.jw-cdn.org/img/p/lff/T/pt/lff_T_lg.jpg',
-  'fbc1-af': 'https://cms-imgp.jw-cdn.org/img/p/lff/T/pt/lff_T_lg.jpg',
-  'fbc2-af': 'https://cms-imgp.jw-cdn.org/img/p/lff/T/pt/lff_T_lg.jpg',
-  'trs': 'https://cms-imgp.jw-cdn.org/img/p/lff/T/pt/lff_T_lg.jpg',
-  'pce': 'https://cms-imgp.jw-cdn.org/img/p/t-ftr/T/pt/t-ftr_T_lg.jpg',
-  'nvt': 'https://cms-imgp.jw-cdn.org/img/p/inv/T/pt/inv_T_lg.jpg',
-  'inv': 'https://cms-imgp.jw-cdn.org/img/p/inv/T/pt/inv_T_lg.jpg',
-  '7305': 'https://cms-imgp.jw-cdn.org/img/p/inv/T/pt/inv_T_lg.jpg',
 };
 
 /**
@@ -449,23 +381,49 @@ export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
  */
 export const KNOWN_POSTER_TITLES: Record<string, string> = {
   // Folhetos Oficiais (jw.org / my.jw.org)
-  't-ftr': 'Como você imagina o futuro?',
-  'ftr': 'Como você imagina o futuro?',
+  't-dth': 'Será Que as Pessoas Que Amamos Voltarão a Viver?',
+  'dth': 'Será Que as Pessoas Que Amamos Voltarão a Viver?',
+  't-dth-af': 'Será Que as Pessoas Que Amamos Voltarão a Viver? (Africana - gravuras)',
+  'dth-af': 'Será Que as Pessoas Que Amamos Voltarão a Viver? (Africana - gravuras)',
+
+  't-fam': 'Como Ter uma Família Feliz?',
+  'fam': 'Como Ter uma Família Feliz?',
+
+  't-ftr': 'É Possível Viver Feliz para Sempre?',
+  'ftr': 'Como você vê o futuro?',
+  'ftr-t': 'Como você vê o futuro?',
+
+  't-god': 'Quem É o Verdadeiro Deus?',
+  'god': 'Quem É o Verdadeiro Deus?',
+
+  't-jss': 'Os Conselhos de Jesus Funcionam Hoje?',
+  'jss': 'Os Conselhos de Jesus Funcionam Hoje?',
+
+  't-kng': 'Como o Reino de Deus Vai Resolver Nossos Problemas?',
+  'kng': 'Como o Reino de Deus Vai Resolver Nossos Problemas?',
+  't-kng-af': 'Como o Reino de Deus Vai Resolver Nossos Problemas? (Africana - gravuras)',
+  'kng-af': 'Como o Reino de Deus Vai Resolver Nossos Problemas? (Africana - gravuras)',
+
+  't-pry': 'Alguém Ouve Nossas Orações?',
+  'pry': 'Alguém Ouve Nossas Orações?',
+  't-pry-af': 'Alguém Ouve Nossas Orações? (Africana - gravuras)',
+  'pry-af': 'Alguém Ouve Nossas Orações? (Africana - gravuras)',
+
+  't-rlg': 'Deus Aprova Todas as Religiões?',
+  'rlg': 'Deus Aprova Todas as Religiões?',
+
   't-sfr': 'A Dor e a Tristeza Vão Acabar Algum Dia?',
   'sfr': 'A Dor e a Tristeza Vão Acabar Algum Dia?',
   'sff': 'A Dor e a Tristeza Vão Acabar Algum Dia?',
-  't-fam': 'Como Ter uma Família Feliz?',
-  'fam': 'Como Ter uma Família Feliz?',
-  't-kng': 'Como o Reino de Deus Vai Resolver Nossos Problemas?',
-  'kng': 'Como o Reino de Deus Vai Resolver Nossos Problemas?',
+  't-sfr-af': 'A Dor e a Tristeza Vão Acabar Algum Dia? (Africana - gravuras)',
+  'sfr-af': 'A Dor e a Tristeza Vão Acabar Algum Dia? (Africana - gravuras)',
+
   't-bbl': 'Como você vê a Bíblia?',
   'bbl': 'Como você vê a Bíblia?',
   't-wld': 'Quem realmente governa o mundo?',
   'wld': 'Quem realmente governa o mundo?',
   't-ded': 'Será que os mortos podem voltar a viver?',
   'ded': 'Será que os mortos podem voltar a viver?',
-  't-dth': 'Será que os mortos podem voltar a viver?',
-  'dth': 'Será que os mortos podem voltar a viver?',
   't-ans': 'Onde encontrar respostas para as grandes perguntas da vida?',
   'ans': 'Onde encontrar respostas para as grandes perguntas da vida?',
   't-jw': 'Onde encontrar respostas para perguntas importantes da vida?',
@@ -473,7 +431,7 @@ export const KNOWN_POSTER_TITLES: Record<string, string> = {
 
   // Folhetos com códigos numéricos T-30 até T-38
   't-30': 'Como você vê a Bíblia?',
-  't-31': 'Como você imagina o futuro?',
+  't-31': 'Como você vê o futuro?',
   't-32': 'Como Ter uma Família Feliz?',
   't-33': 'Quem realmente governa o mundo?',
   't-34': 'A Dor e a Tristeza Vão Acabar Algum Dia?',
@@ -723,8 +681,8 @@ export const CLOUDINARY_ASSETS_MAP: Record<string, string> = {
   'mvpg19.2-t': 'mvpg19.2-T',
   'mvpg20.1': 'mvpg20.1-T',
   'mvpg20.1-t': 'mvpg20.1-T',
-  'hpg20.2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
-  'hpg20.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
+  'hpg20.2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177191/hpg20.2-T.jpg',
+  'hpg20.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177191/hpg20.2-T.jpg',
   'mvpg20.2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
   'mvpg20.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
   'vpg20.2': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1789177239/vpg20.2-T.jpg',
@@ -808,43 +766,111 @@ export function formatCloudinaryUrl(assetOrUrl: string): string {
  * Retorna a URL direta do Cloudinary para o código do cartaz.
  * Se o código for de outro idioma (ex: -E, -S, -F), utiliza automaticamente a imagem em Português (-T).
  */
-export function getCloudinaryPosterUrl(codeOrCleanCode: string): string {
+export function getCloudinaryPosterUrl(codeOrCleanCode: string, allowDynamicFallback = false): string {
   if (!codeOrCleanCode) return '';
   const raw = codeOrCleanCode.trim();
   const rawLower = raw.toLowerCase();
   const clean = cleanPosterCode(codeOrCleanCode);
-  
-  // 1. Procura em POSTER_SPECIAL_IMAGES
-  const specialUrl = POSTER_SPECIAL_IMAGES[rawLower] || 
-                     POSTER_SPECIAL_IMAGES[raw] || 
-                     POSTER_SPECIAL_IMAGES[clean] || 
-                     POSTER_SPECIAL_IMAGES[`${clean}-t`] ||
-                     POSTER_SPECIAL_IMAGES[`mvp${clean}-t`] ||
-                     POSTER_SPECIAL_IMAGES[`v${clean}-t`];
-  if (specialUrl) return formatCloudinaryUrl(specialUrl);
 
-  // 2. Procura em CLOUDINARY_ASSETS_MAP
-  const mapValue = CLOUDINARY_ASSETS_MAP[rawLower] ||
-                   CLOUDINARY_ASSETS_MAP[raw] ||
-                   CLOUDINARY_ASSETS_MAP[clean] ||
-                   CLOUDINARY_ASSETS_MAP[`${clean}-t`] ||
-                   CLOUDINARY_ASSETS_MAP[`mvp${clean}-t`] ||
-                   CLOUDINARY_ASSETS_MAP[`v${clean}-t`] ||
-                   CLOUDINARY_ASSETS_MAP[`hp${clean}-t`];
-  if (mapValue) return formatCloudinaryUrl(mapValue);
+  const isHp = rawLower.startsWith('hp') || rawLower.startsWith('dsp') || rawLower.startsWith('disp') || rawLower.includes('-hp') || clean.startsWith('hp');
+  const isMvp = rawLower.startsWith('mvp') || clean.startsWith('mvp');
+  const isVp = rawLower.startsWith('vp') || clean.startsWith('vp');
+
+  // Definimos a ordem de busca com base no tipo solicitado
+  let searchKeys: string[] = [];
+
+  if (isHp) {
+    // Se o usuário pediu DISPLAY (HP), prioridade máxima para chaves HP
+    searchKeys = [
+      rawLower,
+      `${rawLower}-t`,
+      `hp${clean}`,
+      `hp${clean}-t`,
+      `hpg${clean}`,
+      `hpg${clean}-t`,
+      `hpwp${clean}`,
+      `hpwp${clean}-t`,
+    ];
+  } else if (isMvp) {
+    // Se pediu MAGNÉTICO (MVP)
+    searchKeys = [
+      rawLower,
+      `${rawLower}-t`,
+      `mvp${clean}`,
+      `mvp${clean}-t`,
+    ];
+  } else if (isVp) {
+    // Se pediu VERTICAL (VP)
+    searchKeys = [
+      rawLower,
+      `${rawLower}-t`,
+      `vp${clean}`,
+      `vp${clean}-t`,
+      `v${clean}`,
+      `v${clean}-t`,
+    ];
+  } else {
+    // Genérico
+    searchKeys = [
+      rawLower,
+      `${rawLower}-t`,
+      clean,
+      `${clean}-t`,
+    ];
+  }
+
+  // Chaves secundárias de fallback se não achar nada do tipo específico
+  const fallbackKeys = [
+    clean,
+    `${clean}-t`,
+    `mvp${clean}-t`,
+    `mvp${clean}`,
+    `v${clean}-t`,
+    `v${clean}`,
+    `hp${clean}-t`,
+    `hp${clean}`,
+  ];
+
+  // 1. Procura nas chaves específicas do formato solicitado em POSTER_SPECIAL_IMAGES
+  for (const key of searchKeys) {
+    const val = POSTER_SPECIAL_IMAGES[key];
+    if (val) return formatCloudinaryUrl(val);
+  }
+
+  // 2. Procura nas chaves específicas em CLOUDINARY_ASSETS_MAP
+  for (const key of searchKeys) {
+    const val = CLOUDINARY_ASSETS_MAP[key];
+    if (val) return formatCloudinaryUrl(val);
+  }
+
+  // 3. Se não achou nas específicas, tenta no fallback em POSTER_SPECIAL_IMAGES
+  for (const key of fallbackKeys) {
+    const val = POSTER_SPECIAL_IMAGES[key];
+    if (val) return formatCloudinaryUrl(val);
+  }
+
+  // 4. Se não achou no fallback, tenta no fallback em CLOUDINARY_ASSETS_MAP
+  for (const key of fallbackKeys) {
+    const val = CLOUDINARY_ASSETS_MAP[key];
+    if (val) return formatCloudinaryUrl(val);
+  }
+
+  // 5. Fallback dinâmico (construção direta se começar com os prefixos e for permitido)
+  if (allowDynamicFallback && (isHp || isMvp || isVp)) {
+    let filename = raw;
+    if (!filename.toLowerCase().endsWith('-t')) {
+      filename = `${filename}-T`;
+    } else {
+      filename = filename.replace(/[-_]t$/i, '-T');
+    }
+    return formatCloudinaryUrl(filename);
+  }
 
   if (raw.startsWith('http://') || raw.startsWith('https://')) {
     return raw;
   }
 
-  // 3. Fallback dinâmico com ID público da Cloudinary (ex: mvpg26.1-T ou hpg26.1-T)
-  if (raw.includes('-') || raw.includes('_')) {
-    return formatCloudinaryUrl(raw);
-  }
-
-  const prefix = rawLower.startsWith('hp') ? 'hp' : 'mvp';
-  const cleanNum = clean.replace(/^(hp|mvp)/i, '');
-  return formatCloudinaryUrl(`${prefix}${cleanNum}-T`);
+  return '';
 }
 
 /**
@@ -887,29 +913,11 @@ function resolvePosterPublicationRaw(rawCode: string, customUrl?: string): Resol
     };
   }
 
-  // 1. Verifica se o código possui imagem direta nas listas especiais ou no mapa do Cloudinary
+  // 1. Verifica se o código possui imagem direta nas listas especiais ou no mapa do Cloudinary com prioridades de formato
   const lowerCode = code.toLowerCase();
   const codeWithT = lowerCode.replace(/[-_\s]+[a-z]{1,4}$/i, '-t');
-  
-  const specialImage = POSTER_SPECIAL_IMAGES[lowerCode] || 
-                       POSTER_SPECIAL_IMAGES[codeWithT] || 
-                       POSTER_SPECIAL_IMAGES[cleanCode] ||
-                       POSTER_SPECIAL_IMAGES[`v${cleanCode}-t`] ||
-                       POSTER_SPECIAL_IMAGES[`v${cleanCode}`] ||
-                       POSTER_SPECIAL_IMAGES[`mvp${cleanCode}-t`];
-
-  const directCloudinaryFilename = CLOUDINARY_ASSETS_MAP[lowerCode] || 
-                                   CLOUDINARY_ASSETS_MAP[codeWithT] || 
-                                   CLOUDINARY_ASSETS_MAP[cleanCode] || 
-                                   CLOUDINARY_ASSETS_MAP[`${cleanCode}-t`] ||
-                                   CLOUDINARY_ASSETS_MAP[`mvp${cleanCode}-t`] ||
-                                   CLOUDINARY_ASSETS_MAP[`v${cleanCode}-t`] ||
-                                   CLOUDINARY_ASSETS_MAP[`mvp${cleanCode}`] ||
-                                   CLOUDINARY_ASSETS_MAP[`hp${cleanCode}-t`] ||
-                                   CLOUDINARY_ASSETS_MAP[`hp${cleanCode}`];
-
-  const rawImageUrl = specialImage || directCloudinaryFilename;
-  const cloudinaryDirectUrl = rawImageUrl ? formatCloudinaryUrl(rawImageUrl) : null;
+  const cloudinaryDirectUrl = getCloudinaryPosterUrl(code) || null;
+  const specialImage = cloudinaryDirectUrl;
 
   // 2. Catálogo oficial dos cartazes do my.jw.org (busca pelo código original ex: mvpg18.2, com -T ou código limpo)
   const officialMyJwMatch = OFFICIAL_MY_JW_POSTERS.find((p) => {
@@ -1073,15 +1081,30 @@ export function detectPosterPublicationReference(rawCode: string): string | unde
   }
 
   // 4. Folhetos por mnemônico
-  if (clean === 't-fam' || raw.includes('t-fam')) return 'Folheto Família Feliz (T-32)';
-  if (clean === 't-ftr' || raw.includes('t-ftr')) return 'Folheto Futuro (T-31)';
-  if (clean === 't-kng' || raw.includes('t-kng')) return 'Folheto Reino de Deus (T-36)';
-  if (clean === 't-sfr' || raw.includes('t-sfr')) return 'Folheto Sofrimento (T-34)';
-  if (clean === 't-bbl' || raw.includes('t-bbl')) return 'Folheto A Bíblia (T-30)';
-  if (clean === 't-wld' || raw.includes('t-wld')) return 'Folheto Quem Governa o Mundo (T-33)';
-  if (clean === 't-ded' || raw.includes('t-ded')) return 'Folheto Os Mortos Podem Viver (T-35)';
-  if (clean === 't-ans' || raw.includes('t-ans')) return 'Folheto Respostas da Vida (T-37)';
-  if (clean === 't-jw' || raw.includes('t-jw')) return 'Folheto Onde Encontrar Respostas (jw.org)';
+  const isAf = clean.includes('-af') || raw.includes(' af');
+  if (clean === 't-dth' || raw.includes('t-dth') || clean === 'dth') {
+    return isAf ? 'Folheto — Será Que as Pessoas Que Amamos Voltarão a Viver? (T-dth-T Af)' : 'Folheto — Será Que as Pessoas Que Amamos Voltarão a Viver? (T-dth-T)';
+  }
+  if (clean === 't-fam' || raw.includes('t-fam') || clean === 'fam') return 'Folheto — Como Ter uma Família Feliz? (T-fam-T)';
+  if (clean === 't-ftr' || raw.includes('t-ftr')) return 'Folheto — É Possível Viver Feliz para Sempre? (T-ftr-T)';
+  if (clean === 'ftr' || raw.includes('ftr')) return 'Folheto — Como Você Vê o Futuro? (ftr-T)';
+  if (clean === 't-god' || raw.includes('t-god') || clean === 'god') return 'Folheto — Quem É o Verdadeiro Deus? (T-god-T)';
+  if (clean === 't-jss' || raw.includes('t-jss') || clean === 'jss') return 'Folheto — Os Conselhos de Jesus Funcionam Hoje? (T-jss-T)';
+  if (clean === 't-kng' || raw.includes('t-kng') || clean === 'kng') {
+    return isAf ? 'Folheto — Como o Reino de Deus Vai Resolver Nossos Problemas? (T-kng-T Af)' : 'Folheto — Como o Reino de Deus Vai Resolver Nossos Problemas? (T-kng-T)';
+  }
+  if (clean === 't-pry' || raw.includes('t-pry') || clean === 'pry') {
+    return isAf ? 'Folheto — Alguém Ouve Nossas Orações? (T-pry-T Af)' : 'Folheto — Alguém Ouve Nossas Orações? (T-pry-T)';
+  }
+  if (clean === 't-rlg' || raw.includes('t-rlg') || clean === 'rlg') return 'Folheto — Deus Aprova Todas as Religiões? (T-rlg-T)';
+  if (clean === 't-sfr' || raw.includes('t-sfr') || clean === 'sfr' || clean === 'sff') {
+    return isAf ? 'Folheto — A Dor e a Tristeza Vão Acabar Algum Dia? (T-sfr-T Af)' : 'Folheto — A Dor e a Tristeza Vão Acabar Algum Dia? (T-sfr-T)';
+  }
+  if (clean === 't-bbl' || raw.includes('t-bbl') || clean === 'bbl') return 'Folheto — Como você vê a Bíblia? (T-bbl-T)';
+  if (clean === 't-wld' || raw.includes('t-wld') || clean === 'wld') return 'Folheto — Quem realmente governa o mundo? (T-wld-T)';
+  if (clean === 't-ded' || raw.includes('t-ded') || clean === 'ded') return 'Folheto — Será que os mortos podem voltar a viver? (T-ded-T)';
+  if (clean === 't-ans' || raw.includes('t-ans') || clean === 'ans') return 'Folheto — Onde encontrar respostas para as grandes perguntas da vida? (T-ans-T)';
+  if (clean === 't-jw' || raw.includes('t-jw') || clean === 'jw') return 'Folheto — jw.org (T-jw-T)';
 
   // 5. Brochuras e Livros
   if (clean.startsWith('fbc1') || raw.includes('fbc1')) return 'Brochura Boas Notícias de Deus!';
@@ -1092,11 +1115,119 @@ export function detectPosterPublicationReference(rawCode: string): string | unde
   if (clean.startsWith('hf') || raw.includes('hf')) return 'Brochura Sua Família Pode Ser Feliz';
   if (clean.startsWith('yp1') || clean.startsWith('yp2') || raw.includes('yp')) return 'Livro Os Jovens Perguntam';
   if (clean.startsWith('ijwyp') || raw.includes('ijwyp')) return 'Artigo para Jovens (JW.ORG)';
+  if (clean.includes('wlc') || raw.includes('wlc')) return 'Brochura A Origem da Vida';
+  if (clean.includes('trs') || raw.includes('trs')) return 'Brochura O Que É Ser Feliz de Verdade?';
+  if (clean.includes('pce') || raw.includes('pce')) return 'Folheto — Vamos ter paz um dia? (T-ftr-T)';
 
   // 6. Procura no catálogo oficial
   const official = OFFICIAL_MY_JW_POSTERS.find(p => cleanPosterCode(p.code) === clean);
   if (official?.publicationReference) {
     return official.publicationReference;
+  }
+
+  return undefined;
+}
+
+// Mapeamento de nomes de publicações para códigos oficiais do JW
+const NAME_TO_CODE_MAP: Record<string, string> = {
+  'sua familia pode ser feliz': 'ffy',
+  'sua família pode ser feliz': 'ffy',
+  'familia feliz': 'fy',
+  'família feliz': 'fy',
+  'familia': 'hf',
+  'família': 'hf',
+  'seja feliz para sempre': 'lff',
+  'boas noticias': 'fg',
+  'boas notícias': 'fg',
+  'jesus o caminho': 'jy',
+  'jesus — o caminho': 'jy',
+  'entenda a biblia': 'bhs',
+  'entenda a bíblia': 'bhs',
+  'o que a biblia nos ensina': 'bhs',
+  'o que a bíblia nos ensina': 'bhs',
+  'o que a biblia ensina': 'bh',
+  'o que a bíblia ensina': 'bh',
+  'biblia ensina': 'bh',
+  'bíblia ensina': 'bh',
+  'imite a sua fe': 'ia',
+  'imite a sua fé': 'ia',
+  'traducao do novo mundo': 'nwt',
+  'tradução do novo mundo': 'nwt',
+  'novo mundo': 'nwt',
+  'quem esta fazendo a vontade': 'jl',
+  'quem está fazendo a vontade': 'jl',
+  'vontade de jeova': 'jl',
+  'vontade de jeová': 'jl',
+  'examine as escrituras': 'es',
+  'vida feliz': 'hl',
+  'caminho para a paz': 'ph',
+  'caminho para vida': 'lf',
+  'caminho para a vida': 'lf',
+  'origem da vida': 'lf',
+  'teve um criador': 'lc',
+  'verdadeira fe': 'we',
+  'verdadeira fé': 'we',
+  'testemunho cabal': 'bt',
+  'espiritos dos mortos': 'sp',
+  'espíritos dos mortos': 'sp',
+  'satisfeita com a vida': 'la',
+  'paz e seguranca': 'tp',
+  'paz e segurança': 'tp',
+  'governo que estabelecera': 'gg',
+  'governo que estabelecerá': 'gg',
+  'ouvir a deus': 'ld',
+};
+
+/**
+ * Obtém a imagem da capa da publicação base buscando pelo nome dela
+ */
+export function getBasePublicationCoverByName(name: string): string | undefined {
+  if (!name) return undefined;
+  
+  // Se contiver um padrão do tipo T-30, T-31, T-32, etc., tenta encontrar pelo ID do folheto
+  const tractMatch = name.match(/T-(\d{2})/i);
+  if (tractMatch) {
+    const tractCode = `t-${tractMatch[1]}`;
+    const match = PlaceHolderImages.find(img => img.id.toLowerCase() === tractCode);
+    if (match) return match.imageUrl;
+  }
+
+  // Se contiver um código entre parênteses, ex: "(ffy-T)", "(ffy)" ou "(lff)", tenta extrair
+  const codeInParen = name.match(/\(([a-z0-9-]+)\)/i);
+  if (codeInParen) {
+    let extractedCode = codeInParen[1].toLowerCase();
+    // Limpa o código extraído (remove -t, etc.)
+    extractedCode = extractedCode.replace(/[-_][a-z0-9]{1,4}$/i, '');
+    const codeMatch = PlaceHolderImages.find(img => img.id.toLowerCase() === extractedCode);
+    if (codeMatch) return codeMatch.imageUrl;
+    
+    // Fallback dinâmico para o código extraído
+    if (extractedCode && extractedCode.length >= 2 && extractedCode.length <= 10 && !extractedCode.includes('.') && !extractedCode.includes('/')) {
+      return `https://cms-imgp.jw-cdn.org/img/p/${extractedCode}/T/pt/${extractedCode}_T_lg.jpg`;
+    }
+  }
+
+  // Limpeza padrão do termo de busca
+  const cleanName = name.toLowerCase().trim();
+  const normalizedQuery = cleanName
+    .replace(/^(brochura|livro|revista|folheto|tratado)\s+/i, '')
+    .trim();
+
+  // 1. Verifica no mapa estático de nomes comuns
+  for (const [key, code] of Object.entries(NAME_TO_CODE_MAP)) {
+    if (normalizedQuery.includes(key) || key.includes(normalizedQuery)) {
+      return `https://cms-imgp.jw-cdn.org/img/p/${code}/T/pt/${code}_T_lg.jpg`;
+    }
+  }
+
+  // 2. Procura em PlaceHolderImages por correspondência no campo description
+  const match = PlaceHolderImages.find(img => {
+    const descLower = img.description.toLowerCase();
+    return descLower.includes(normalizedQuery) || normalizedQuery.includes(descLower);
+  });
+
+  if (match) {
+    return match.imageUrl;
   }
 
   return undefined;
@@ -1108,12 +1239,144 @@ export function detectPosterPublicationReference(rawCode: string): string | unde
 export function resolvePosterPublication(rawCode: string, customUrl?: string): ResolvedPublication {
   const result = resolvePosterPublicationRaw(rawCode, customUrl);
   const detectedRef = detectPosterPublicationReference(rawCode);
+  
+  // A imagem principal do cartaz (imageUrl) representa apenas o layout do cartaz (do Cloudinary ou Custom)!
+  // Ela NÃO recebe a capa da publicação como fallback, para que o carrinho exiba "Imagem indisponível" se não tiver layout.
+  let resolvedImg = result.imageUrl;
+  if (!resolvedImg) {
+    resolvedImg = getCloudinaryPosterUrl(rawCode, false) || '';
+  }
+
+  // Resolvemos a capa da publicação separadamente no campo publicationCoverUrl
+  let resolvedCover = '';
+  
+  // 1. Tenta obter a capa de publicação estática associada ao código (sem o fallback dinâmico de URL fictícia)
+  resolvedCover = getBasePublicationCoverUrl(rawCode, true) || '';
+  
+  // 2. Se não houver, tenta obter pelo nome/referência de publicação
+  if (!resolvedCover) {
+    resolvedCover = (result.publicationReference ? getBasePublicationCoverByName(result.publicationReference) : '') ||
+                    (result.name ? getBasePublicationCoverByName(result.name) : '') ||
+                    (detectedRef ? getBasePublicationCoverByName(detectedRef) : '') ||
+                    '';
+  }
+  
+  // 3. Se ainda assim não encontrar nada, como último recurso, constrói o link dinâmico a partir do código na JW.org
+  if (!resolvedCover) {
+    resolvedCover = getBasePublicationCoverUrl(rawCode, false) || '';
+  }
+
   return {
     ...result,
+    imageUrl: resolvedImg,
+    publicationCoverUrl: resolvedCover,
     publicationReference: result.publicationReference || detectedRef,
     formatInfo: detectPosterFormat(rawCode),
     languageInfo: detectPosterLanguage(rawCode),
   };
+}
+
+/**
+ * Obtém a imagem da capa da publicação base a partir do código do cartaz
+ */
+export function getBasePublicationCoverUrl(rawCode: string, staticOnly = false): string | undefined {
+  if (!rawCode) return undefined;
+  
+  // Limpa o código para obter o ID da publicação base
+  let code = rawCode.trim().toLowerCase();
+  
+  // Remove prefixos como "mvp", "hp", "vp", "v" (se for seguido de um prefixo conhecido como wp, g, t, etc.)
+  let clean = code;
+  if (clean.startsWith('mvp')) {
+    clean = clean.substring(3);
+  } else if (clean.startsWith('hp')) {
+    clean = clean.substring(2);
+  } else if (clean.startsWith('vp')) {
+    clean = clean.substring(2);
+  } else if (clean.startsWith('v') && !clean.startsWith('vol') && !clean.startsWith('vj')) {
+    clean = clean.substring(1);
+  }
+  
+  // Remove sufixos de idioma como -t, -e, -s, -af, etc.
+  clean = clean.replace(/[-_][a-z0-9]{1,4}$/i, '');
+  clean = clean.trim();
+  
+  const cleanLower = clean.toLowerCase();
+  
+  // Procura por correspondência direta no PlaceHolderImages
+  const directMatch = PlaceHolderImages.find(img => {
+    const idLower = img.id.toLowerCase();
+    return idLower === cleanLower ||
+           idLower === cleanLower.replace('-', '') ||
+           cleanLower === idLower.replace('-', '');
+  });
+  
+  if (directMatch) {
+    return directMatch.imageUrl;
+  }
+  
+  // Mapeamentos específicos para folhetos por mnemônico
+  if (cleanLower.includes('dth')) {
+    return 'https://cms-imgp.jw-cdn.org/img/p/T-35/T/pt/T-35_T_lg.jpg';
+  }
+  if (cleanLower.includes('fam') || cleanLower === 't-fam') {
+    const famMatch = PlaceHolderImages.find(img => img.id.toLowerCase() === 't-32' || img.id.toLowerCase() === 't-fam');
+    if (famMatch) return famMatch.imageUrl;
+  }
+  if (cleanLower.includes('ftr') || cleanLower === 't-ftr') {
+    const ftrMatch = PlaceHolderImages.find(img => img.id.toLowerCase() === 't-31' || img.id.toLowerCase() === 't-ftr');
+    if (ftrMatch) return ftrMatch.imageUrl;
+  }
+  if (cleanLower.includes('god') || cleanLower === 't-god') {
+    const godMatch = PlaceHolderImages.find(img => img.id.toLowerCase() === 't-god');
+    if (godMatch) return godMatch.imageUrl;
+  }
+  if (cleanLower.includes('jss') || cleanLower === 't-jss') {
+    const jssMatch = PlaceHolderImages.find(img => img.id.toLowerCase() === 't-jss');
+    if (jssMatch) return jssMatch.imageUrl;
+  }
+  if (cleanLower.includes('kng') || cleanLower === 't-kng') {
+    const kngMatch = PlaceHolderImages.find(img => img.id.toLowerCase() === 't-36' || img.id.toLowerCase() === 't-kng');
+    if (kngMatch) return kngMatch.imageUrl;
+  }
+  if (cleanLower.includes('pry') || cleanLower === 't-pry') {
+    const pryMatch = PlaceHolderImages.find(img => img.id.toLowerCase() === 't-pry');
+    if (pryMatch) return pryMatch.imageUrl;
+  }
+  if (cleanLower.includes('rlg') || cleanLower === 't-rlg') {
+    const rlgMatch = PlaceHolderImages.find(img => img.id.toLowerCase() === 't-rlg');
+    if (rlgMatch) return rlgMatch.imageUrl;
+  }
+  if (cleanLower.includes('sfr') || cleanLower === 't-sfr') {
+    const sfrMatch = PlaceHolderImages.find(img => img.id.toLowerCase() === 't-34' || img.id.toLowerCase() === 't-sfr');
+    if (sfrMatch) return sfrMatch.imageUrl;
+  }
+  if (cleanLower.includes('bbl') || cleanLower === 't-bbl') {
+    const bblMatch = PlaceHolderImages.find(img => img.id.toLowerCase() === 't-30' || img.id.toLowerCase() === 't-bbl');
+    if (bblMatch) return bblMatch.imageUrl;
+  }
+  if (cleanLower.includes('wld') || cleanLower === 't-wld') {
+    const wldMatch = PlaceHolderImages.find(img => img.id.toLowerCase() === 't-33' || img.id.toLowerCase() === 't-wld');
+    if (wldMatch) return wldMatch.imageUrl;
+  }
+  
+  // Fallback específico para ffy (Sua Família Pode Ser Feliz)
+  if (cleanLower === 'ffy') {
+    return 'https://cms-imgp.jw-cdn.org/img/p/ffy/T/pt/ffy_T_lg.jpg';
+  }
+
+  // Se staticOnly for true, para por aqui e não constrói URL dinâmica
+  if (staticOnly) {
+    return undefined;
+  }
+
+  // Se não encontrou de forma estática, tenta construir o link padrão do CMS da JW
+  // Ex: https://cms-imgp.jw-cdn.org/img/p/ffy/T/pt/ffy_T_lg.jpg
+  if (cleanLower && cleanLower.length >= 2 && cleanLower.length <= 10 && !cleanLower.includes('.') && !cleanLower.includes('/')) {
+    return `https://cms-imgp.jw-cdn.org/img/p/${cleanLower}/T/pt/${cleanLower}_T_lg.jpg`;
+  }
+  
+  return undefined;
 }
 
 /**
@@ -1137,25 +1400,32 @@ export const COMMON_POSTER_PRESETS: { code: string; name: string; type: 'carrinh
   { code: 'mvpyp2', name: 'Os Jovens Perguntam — Respostas Práticas (Vol. 2)', type: 'carrinho' },
 
   // Folhetos Oficiais do jw.org
-  { code: 'mvpT-ftr', name: 'Como você imagina o futuro?', type: 'carrinho' },
-  { code: 'mvpT-sfr', name: 'A Dor e a Tristeza Vão Acabar Algum Dia?', type: 'carrinho' },
+  { code: 'mvpT-dth', name: 'Será Que as Pessoas Que Amamos Voltarão a Viver?', type: 'carrinho' },
   { code: 'mvpT-fam', name: 'Como Ter uma Família Feliz?', type: 'carrinho' },
+  { code: 'mvpT-ftr', name: 'É Possível Viver Feliz para Sempre?', type: 'carrinho' },
+  { code: 'mvpftr', name: 'Como você vê o futuro?', type: 'carrinho' },
+  { code: 'mvpT-god', name: 'Quem É o Verdadeiro Deus?', type: 'carrinho' },
+  { code: 'mvpT-jss', name: 'Os Conselhos de Jesus Funcionam Hoje?', type: 'carrinho' },
   { code: 'mvpT-kng', name: 'Como o Reino de Deus Vai Resolver Nossos Problemas?', type: 'carrinho' },
+  { code: 'mvpT-pry', name: 'Alguém Ouve Nossas Orações?', type: 'carrinho' },
+  { code: 'mvpT-rlg', name: 'Deus Aprova Todas as Religiões?', type: 'carrinho' },
+  { code: 'mvpT-sfr', name: 'A Dor e a Tristeza Vão Acabar Algum Dia?', type: 'carrinho' },
   { code: 'mvpT-bbl', name: 'Como você vê a Bíblia?', type: 'carrinho' },
   { code: 'mvpT-wld', name: 'Quem realmente governa o mundo?', type: 'carrinho' },
   { code: 'mvpT-ded', name: 'Será que os mortos podem voltar a viver?', type: 'carrinho' },
   { code: 'mvpT-ans', name: 'Onde encontrar respostas para as grandes perguntas da vida?', type: 'carrinho' },
   { code: 'mvpT-jw', name: 'Onde encontrar respostas para perguntas importantes da vida? (jw.org)', type: 'carrinho' },
 
-  // Numeração T-30 a T-37
+  // Numeração T-30 a T-38
   { code: 'mvpT-30', name: 'Como você vê a Bíblia?', type: 'carrinho' },
-  { code: 'mvpT-31', name: 'Como você imagina o futuro?', type: 'carrinho' },
+  { code: 'mvpT-31', name: 'Como você vê o futuro?', type: 'carrinho' },
   { code: 'mvpT-32', name: 'Como Ter uma Família Feliz?', type: 'carrinho' },
   { code: 'mvpT-33', name: 'Quem realmente governa o mundo?', type: 'carrinho' },
   { code: 'mvpT-34', name: 'A Dor e a Tristeza Vão Acabar Algum Dia?', type: 'carrinho' },
   { code: 'mvpT-35', name: 'Será que os mortos podem voltar a viver?', type: 'carrinho' },
   { code: 'mvpT-36', name: 'Como o Reino de Deus Vai Resolver Nossos Problemas?', type: 'carrinho' },
   { code: 'mvpT-37', name: 'Onde encontrar respostas para as grandes perguntas da vida?', type: 'carrinho' },
+  { code: 'mvpT-38', name: 'Onde encontrar respostas para perguntas importantes da vida? (jw.org)', type: 'carrinho' },
 
   { code: 'mvpinv', name: 'Você está convidado', type: 'ambos' },
   { code: 'mvpjwcd1', name: 'A Bíblia no Seu Dia a Dia', type: 'display' },
@@ -1188,14 +1458,26 @@ export const OFFICIAL_MY_JW_POSTERS: OfficialMyJwPoster[] = [
   { code: 'yt26', name: 'Texto do ano para 2026', publicationReference: 'Letreiro Anual 2026', category: 'Letreiros', type: 'display' },
 
   // Folhetos / Temáticos
-  { code: 'hpT-fam', name: 'Como ter uma família feliz? [horizontal]', publicationReference: 'Folheto — Família (T-32)', category: 'Família', type: 'carrinho' },
-  { code: 'vpT-fam', name: 'Como ter uma família feliz? [vertical]', publicationReference: 'Folheto — Família (T-32)', category: 'Família', type: 'carrinho' },
-  { code: 'hpT-ftr', name: 'É possível viver feliz para sempre? [horizontal]', publicationReference: 'Folheto — Futuro (T-31)', category: 'Esperança', type: 'carrinho' },
-  { code: 'vpT-ftr', name: 'É possível viver feliz para sempre? [vertical]', publicationReference: 'Folheto — Futuro (T-31)', category: 'Esperança', type: 'carrinho' },
-  { code: 'hpT-kng', name: 'Como o Reino de Deus vai resolver nossos problemas? [horizontal]', publicationReference: 'Folheto — Reino (T-36)', category: 'Reino de Deus', type: 'carrinho' },
-  { code: 'vpT-kng', name: 'Como o Reino de Deus vai resolver nossos problemas? [vertical]', publicationReference: 'Folheto — Reino (T-36)', category: 'Reino de Deus', type: 'carrinho' },
-  { code: 'hpT-sfr', name: 'A dor e a tristeza vão acabar algum dia? [horizontal]', publicationReference: 'Folheto — Sofrimento (T-34)', category: 'Esperança', type: 'carrinho' },
-  { code: 'vpT-sfr', name: 'A dor e a tristeza vão acabar algum dia? [vertical]', publicationReference: 'Folheto — Sofrimento (T-34)', category: 'Esperança', type: 'carrinho' },
+  { code: 'hpT-dth', name: 'Será Que as Pessoas Que Amamos Voltarão a Viver? [horizontal]', publicationReference: 'Folheto — Será Que as Pessoas Que Amamos Voltarão a Viver? (T-dth-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'vpT-dth', name: 'Será Que as Pessoas Que Amamos Voltarão a Viver? [vertical]', publicationReference: 'Folheto — Será Que as Pessoas Que Amamos Voltarão a Viver? (T-dth-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'hpT-fam', name: 'Como ter uma família feliz? [horizontal]', publicationReference: 'Folheto — Como Ter uma Família Feliz? (T-fam-T)', category: 'Família', type: 'carrinho' },
+  { code: 'vpT-fam', name: 'Como ter uma família feliz? [vertical]', publicationReference: 'Folheto — Como Ter uma Família Feliz? (T-fam-T)', category: 'Família', type: 'carrinho' },
+  { code: 'hpT-ftr', name: 'É Possível Viver Feliz para Sempre? [horizontal]', publicationReference: 'Folheto — É Possível Viver Feliz para Sempre? (T-ftr-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'vpT-ftr', name: 'É Possível Viver Feliz para Sempre? [vertical]', publicationReference: 'Folheto — É Possível Viver Feliz para Sempre? (T-ftr-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'hpftr', name: 'Como você vê o futuro? [horizontal]', publicationReference: 'Folheto — Como Você Vê o Futuro? (ftr-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'vpftr', name: 'Como você vê o futuro? [vertical]', publicationReference: 'Folheto — Como Você Vê o Futuro? (ftr-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'hpT-god', name: 'Quem É o Verdadeiro Deus? [horizontal]', publicationReference: 'Folheto — Quem É o Verdadeiro Deus? (T-god-T)', category: 'Deus', type: 'carrinho' },
+  { code: 'vpT-god', name: 'Quem É o Verdadeiro Deus? [vertical]', publicationReference: 'Folheto — Quem É o Verdadeiro Deus? (T-god-T)', category: 'Deus', type: 'carrinho' },
+  { code: 'hpT-jss', name: 'Os Conselhos de Jesus Funcionam Hoje? [horizontal]', publicationReference: 'Folheto — Os Conselhos de Jesus Funcionam Hoje? (T-jss-T)', category: 'Jesus', type: 'carrinho' },
+  { code: 'vpT-jss', name: 'Os Conselhos de Jesus Funcionam Hoje? [vertical]', publicationReference: 'Folheto — Os Conselhos de Jesus Funcionam Hoje? (T-jss-T)', category: 'Jesus', type: 'carrinho' },
+  { code: 'hpT-kng', name: 'Como o Reino de Deus vai resolver nossos problemas? [horizontal]', publicationReference: 'Folheto — Como o Reino de Deus Vai Resolver Nossos Problemas? (T-kng-T)', category: 'Reino de Deus', type: 'carrinho' },
+  { code: 'vpT-kng', name: 'Como o Reino de Deus vai resolver nossos problemas? [vertical]', publicationReference: 'Folheto — Como o Reino de Deus Vai Resolver Nossos Problemas? (T-kng-T)', category: 'Reino de Deus', type: 'carrinho' },
+  { code: 'hpT-pry', name: 'Alguém Ouve Nossas Orações? [horizontal]', publicationReference: 'Folheto — Alguém Ouve Nossas Orações? (T-pry-T)', category: 'Oração', type: 'carrinho' },
+  { code: 'vpT-pry', name: 'Alguém Ouve Nossas Orações? [vertical]', publicationReference: 'Folheto — Alguém Ouve Nossas Orações? (T-pry-T)', category: 'Oração', type: 'carrinho' },
+  { code: 'hpT-rlg', name: 'Deus Aprova Todas as Religiões? [horizontal]', publicationReference: 'Folheto — Deus Aprova Todas as Religiões? (T-rlg-T)', category: 'Religião', type: 'carrinho' },
+  { code: 'vpT-rlg', name: 'Deus Aprova Todas as Religiões? [vertical]', publicationReference: 'Folheto — Deus Aprova Todas as Religiões? (T-rlg-T)', category: 'Religião', type: 'carrinho' },
+  { code: 'hpT-sfr', name: 'A dor e a tristeza vão acabar algum dia? [horizontal]', publicationReference: 'Folheto — A Dor e a Tristeza Vão Acabar Algum Dia? (T-sfr-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'vpT-sfr', name: 'A dor e a tristeza vão acabar algum dia? [vertical]', publicationReference: 'Folheto — A Dor e a Tristeza Vão Acabar Algum Dia? (T-sfr-T)', category: 'Esperança', type: 'carrinho' },
 
   // Despertai! (Horizontais e Verticais docs.jw.org)
   { code: 'iss-hpg-202511', name: 'Despertai!, N.º 1 2025 [horizontal]', publicationReference: 'Despertai! N.º 1 2025', category: 'Despertai!', type: 'carrinho' },
@@ -1268,15 +1550,24 @@ export const OFFICIAL_MY_JW_POSTERS: OfficialMyJwPoster[] = [
   { code: 'iss-vpwp-201801', name: 'A Sentinela, N.º 1 2018 [vertical]', publicationReference: 'A Sentinela N.º 1 2018', category: 'A Sentinela', type: 'carrinho' },
 
   // Mapeamentos com prefixo mvp e sufixo -T (my.jw.org)
-  { code: 'mvpT-ftr-T', name: 'Como você imagina o futuro?', publicationReference: 'Folheto — Futuro (T-31)', category: 'Esperança', type: 'carrinho' },
-  { code: 'mvpT-sfr-T', name: 'A Dor e a Tristeza Vão Acabar Algum Dia?', publicationReference: 'Folheto — Sofrimento (T-34)', category: 'Esperança', type: 'carrinho' },
-  { code: 'mvpT-fam-T', name: 'Como Ter uma Família Feliz?', publicationReference: 'Folheto — Família (T-32)', category: 'Família', type: 'carrinho' },
-  { code: 'mvpT-kng-T', name: 'Como o Reino de Deus Vai Resolver Nossos Problemas?', publicationReference: 'Folheto — Reino (T-36)', category: 'Reino de Deus', type: 'carrinho' },
-  { code: 'mvpT-bbl-T', name: 'Como você vê a Bíblia?', publicationReference: 'Folheto — Bíblia (T-30)', category: 'Bíblia', type: 'carrinho' },
-  { code: 'mvpT-wld-T', name: 'Quem realmente governa o mundo?', publicationReference: 'Folheto — Mundo (T-33)', category: 'Mundo', type: 'carrinho' },
-  { code: 'mvpT-ded-T', name: 'Será que os mortos podem voltar a viver?', publicationReference: 'Folheto — Mortos (T-35)', category: 'Esperança', type: 'carrinho' },
-  { code: 'mvpT-ans-T', name: 'Onde encontrar respostas para as grandes perguntas da vida?', publicationReference: 'Folheto — Respostas (T-37)', category: 'Bíblia', type: 'carrinho' },
-  { code: 'mvpT-jw-T', name: 'Onde encontrar respostas para perguntas importantes da vida?', publicationReference: 'Folheto — jw.org (T-38)', category: 'Bíblia', type: 'carrinho' },
+  { code: 'mvpT-dth-T', name: 'Será Que as Pessoas Que Amamos Voltarão a Viver?', publicationReference: 'Folheto — Será Que as Pessoas Que Amamos Voltarão a Viver? (T-dth-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'mvpT-dth-T Af', name: 'Será Que as Pessoas Que Amamos Voltarão a Viver? (Africana)', publicationReference: 'Folheto — Será Que as Pessoas Que Amamos Voltarão a Viver? (T-dth-T Af)', category: 'Esperança', type: 'carrinho' },
+  { code: 'mvpT-fam-T', name: 'Como Ter uma Família Feliz?', publicationReference: 'Folheto — Como Ter uma Família Feliz? (T-fam-T)', category: 'Família', type: 'carrinho' },
+  { code: 'mvpT-ftr-T', name: 'É Possível Viver Feliz para Sempre?', publicationReference: 'Folheto — É Possível Viver Feliz para Sempre? (T-ftr-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'mvpT-god-T', name: 'Quem É o Verdadeiro Deus?', publicationReference: 'Folheto — Quem É o Verdadeiro Deus? (T-god-T)', category: 'Deus', type: 'carrinho' },
+  { code: 'mvpT-jss-T', name: 'Os Conselhos de Jesus Funcionam Hoje?', publicationReference: 'Folheto — Os Conselhos de Jesus Funcionam Hoje? (T-jss-T)', category: 'Jesus', type: 'carrinho' },
+  { code: 'mvpT-kng-T', name: 'Como o Reino de Deus Vai Resolver Nossos Problemas?', publicationReference: 'Folheto — Como o Reino de Deus Vai Resolver Nossos Problemas? (T-kng-T)', category: 'Reino de Deus', type: 'carrinho' },
+  { code: 'mvpT-kng-T Af', name: 'Como o Reino de Deus Vai Resolver Nossos Problemas? (Africana)', publicationReference: 'Folheto — Como o Reino de Deus Vai Resolver Nossos Problemas? (T-kng-T Af)', category: 'Reino de Deus', type: 'carrinho' },
+  { code: 'mvpT-pry-T', name: 'Alguém Ouve Nossas Orações?', publicationReference: 'Folheto — Alguém Ouve Nossas Orações? (T-pry-T)', category: 'Oração', type: 'carrinho' },
+  { code: 'mvpT-pry-T Af', name: 'Alguém Ouve Nossas Orações? (Africana)', publicationReference: 'Folheto — Alguém Ouve Nossas Orações? (T-pry-T Af)', category: 'Oração', type: 'carrinho' },
+  { code: 'mvpT-rlg-T', name: 'Deus Aprova Todas as Religiões?', publicationReference: 'Folheto — Deus Aprova Todas as Religiões? (T-rlg-T)', category: 'Religião', type: 'carrinho' },
+  { code: 'mvpT-sfr-T', name: 'A Dor e a Tristeza Vão Acabar Algum Dia?', publicationReference: 'Folheto — A Dor e a Tristeza Vão Acabar Algum Dia? (T-sfr-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'mvpT-sfr-T Af', name: 'A Dor e a Tristeza Vão Acabar Algum Dia? (Africana)', publicationReference: 'Folheto — A Dor e a Tristeza Vão Acabar Algum Dia? (T-sfr-T Af)', category: 'Esperança', type: 'carrinho' },
+  { code: 'mvpT-bbl-T', name: 'Como você vê a Bíblia?', publicationReference: 'Folheto — Como Você Vê a Bíblia? (T-bbl-T)', category: 'Bíblia', type: 'carrinho' },
+  { code: 'mvpT-wld-T', name: 'Quem realmente governa o mundo?', publicationReference: 'Folheto — Quem Realmente Governa o Mundo? (T-wld-T)', category: 'Mundo', type: 'carrinho' },
+  { code: 'mvpT-ded-T', name: 'Será que os mortos podem voltar a viver?', publicationReference: 'Folheto — Será Que os Mortos Podem Voltar a Viver? (T-ded-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'mvpT-ans-T', name: 'Onde encontrar respostas para as grandes perguntas da vida?', publicationReference: 'Folheto — Onde Encontrar Respostas para as Grandes Perguntas da Vida? (T-ans-T)', category: 'Bíblia', type: 'carrinho' },
+  { code: 'mvpT-jw-T', name: 'Onde encontrar respostas para perguntas importantes da vida?', publicationReference: 'Folheto — jw.org (T-jw-T)', category: 'Bíblia', type: 'carrinho' },
   { code: 'mvpwp19.2-T', name: 'Você perdeu a alegria de viver?', publicationReference: 'A Sentinela N.º 2 2019', category: 'A Sentinela', type: 'carrinho' },
   { code: 'mvpwp20.2-T', name: 'O que é o Reino de Deus?', publicationReference: 'A Sentinela N.º 2 2020', category: 'A Sentinela', type: 'carrinho' },
   { code: 'mvpwp20.1-T', name: 'Em busca da verdade', publicationReference: 'A Sentinela N.º 1 2020', category: 'A Sentinela', type: 'carrinho' },

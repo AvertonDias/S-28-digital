@@ -10,6 +10,7 @@ import {
   POSTER_DISPLAY_SUGGESTIONS,
   sortPosters,
   resolvePosterPublication,
+  getBasePublicationCoverUrl,
   detectPosterLanguage,
   cleanPosterCode,
   getCloudinaryPosterUrl
@@ -23,6 +24,7 @@ import {
   ZoomIn, 
   Printer, 
   Image as ImageIcon,
+  ImageOff,
   ExternalLink,
   Info,
   LayoutGrid,
@@ -57,6 +59,42 @@ interface PublicPostersPageProps {
   params?: Promise<{ userId: string }> | { userId: string };
   userId?: string;
 }
+
+const getConditionBadge = (condition?: 'novo' | 'bom' | 'desgastado' | 'substituir') => {
+  const cond = condition || 'bom';
+  switch (cond) {
+    case 'novo':
+      return (
+        <span className="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md font-bold flex items-center gap-1 shrink-0">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          ✨ Novo
+        </span>
+      );
+    case 'bom':
+      return (
+        <span className="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-md font-bold flex items-center gap-1 shrink-0">
+          <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+          👍 Bom
+        </span>
+      );
+    case 'desgastado':
+      return (
+        <span className="text-[10px] bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-md font-bold flex items-center gap-1 shrink-0">
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+          😐 Desgastado
+        </span>
+      );
+    case 'substituir':
+      return (
+        <span className="text-[10px] bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-md font-bold flex items-center gap-1 shrink-0 animate-pulse">
+          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+          ⚠️ Substituir
+        </span>
+      );
+    default:
+      return null;
+  }
+};
 
 export default function PublicPostersPage(props: PublicPostersPageProps) {
   // Obter userId de forma síncrona segura no cliente sem causar erro de async Client Component
@@ -101,6 +139,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTypeFilter, setSelectedTypeFilter] = useState<'todos' | 'carrinho' | 'display'>('todos');
   const [selectedLanguageFilter, setSelectedLanguageFilter] = useState<'todos' | 'pt' | 'outros'>('todos');
+  const [selectedConditionFilter, setSelectedConditionFilter] = useState<'todos' | 'novo' | 'bom' | 'desgastado' | 'substituir'>('todos');
   const [sortBy, setSortBy] = useState<PosterSortOption>('alpha-asc');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [zoomPoster, setZoomPoster] = useState<PosterItem | null>(null);
@@ -155,11 +194,15 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
         selectedLanguageFilter === 'pt' ? langInfo.isPortuguese :
         !langInfo.isPortuguese;
 
-      return matchesSearch && matchesType && matchesLanguage;
+      const matchesCondition = 
+        selectedConditionFilter === 'todos' ? true :
+        (poster.condition || 'bom') === selectedConditionFilter;
+
+      return matchesSearch && matchesType && matchesLanguage && matchesCondition;
     });
 
     return sortPosters(filtered, sortBy);
-  }, [posters, searchTerm, selectedTypeFilter, selectedLanguageFilter, sortBy]);
+  }, [posters, searchTerm, selectedTypeFilter, selectedLanguageFilter, selectedConditionFilter, sortBy]);
 
   // Estatísticas
   const stats = useMemo(() => {
@@ -429,6 +472,25 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                 )}
               </button>
             </div>
+
+            {/* Filtro por Estado de Conservação */}
+            <div className="w-40 shrink-0">
+              <Select value={selectedConditionFilter} onValueChange={(val: any) => setSelectedConditionFilter(val)}>
+                <SelectTrigger className="h-9 text-[11px] font-black uppercase tracking-wider rounded-xl bg-neutral-100 border-neutral-200">
+                  <div className="flex items-center gap-1.5 truncate">
+                    <ShieldCheck className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
+                    <SelectValue placeholder="Estado" />
+                  </div>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos" className="text-xs font-bold uppercase">Todos Estados</SelectItem>
+                  <SelectItem value="novo" className="text-xs font-bold uppercase">✨ Novo</SelectItem>
+                  <SelectItem value="bom" className="text-xs font-bold uppercase">👍 Bom Estado</SelectItem>
+                  <SelectItem value="desgastado" className="text-xs font-bold uppercase">😐 Desgastado</SelectItem>
+                  <SelectItem value="substituir" className="text-xs font-bold uppercase">⚠️ Substituir</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {/* Campo de Busca, Seletor de Ordenação e Alternância de Modo de Visualização */}
@@ -572,12 +634,12 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
 
                       {/* Fallback */}
                       <div 
-                        className="fallback-container hidden flex-col items-center justify-center p-3 sm:p-6 text-center text-neutral-400 gap-1.5 sm:gap-2"
+                        className="fallback-container flex-col items-center justify-center p-3 sm:p-6 text-center text-neutral-400 gap-1.5 sm:gap-2"
                         style={{ display: !imgUrl ? 'flex' : 'none' }}
                       >
-                        <ImageIcon className="h-8 w-8 sm:h-12 sm:w-12 stroke-[1.5]" />
+                        <ImageOff className="h-8 w-8 sm:h-10 sm:w-10 stroke-[1.5]" />
                         <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-widest text-neutral-500 line-clamp-1">
-                          Sem Imagem
+                          Imagem indisponível
                         </span>
                         <span className="text-[8px] sm:text-[9px] font-mono text-neutral-400 truncate max-w-[80px]">{poster.code}</span>
                       </div>
@@ -653,7 +715,18 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
 
                       {/* Linha 2: Publicação em que se baseia o cartaz */}
                       {resolved.publicationReference ? (
-                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-black text-amber-950 bg-amber-50 border border-amber-200/90 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md max-w-full truncate">
+                        <div 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setZoomPoster({
+                              ...poster,
+                              name: `Capa: ${resolved.publicationReference}`,
+                              imageUrl: resolved.publicationCoverUrl || getBasePublicationCoverUrl(poster.code) || resolved.imageUrl || undefined
+                            });
+                          }}
+                          className="flex items-center gap-1 text-[9px] sm:text-[10px] font-black text-amber-950 bg-amber-50 border border-amber-200/90 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md max-w-full cursor-pointer hover:bg-amber-100/90 hover:border-amber-300 transition-all active:scale-98"
+                          title="Clique para ver a capa oficial da publicação"
+                        >
                           <BookOpen className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-700 shrink-0" />
                           <span className="truncate">Publicação: <strong>{resolved.publicationReference}</strong></span>
                         </div>
@@ -957,9 +1030,9 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                           />
                         ) : (
                           <div className="flex flex-col items-center justify-center p-6 text-center text-neutral-400 gap-2">
-                            <ImageIcon className="h-12 w-12 stroke-[1.5]" />
+                            <ImageOff className="h-10 w-10 stroke-[1.5]" />
                             <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500">
-                              Imagem não disponível
+                              Imagem indisponível
                             </span>
                             <span className="text-[9px] font-mono text-neutral-400">{sug.code}</span>
                           </div>
@@ -1005,7 +1078,22 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                         </div>
 
                         {resolved.publicationReference && (
-                          <div className="flex items-center gap-1.5 text-[11px] font-black text-amber-950 bg-amber-50/90 border border-amber-200 px-2.5 py-1 rounded-lg w-full">
+                          <div 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setZoomPoster({
+                                id: sug.id,
+                                code: sug.code,
+                                name: `Capa: ${resolved.publicationReference}`,
+                                type: (resolved.formatInfo?.suggestedType === 'display' ? 'display' : 'carrinho') as 'carrinho' | 'display' | 'ambos',
+                                quantity: sug.quantity || 1,
+                                imageUrl: resolved.publicationCoverUrl || getBasePublicationCoverUrl(sug.code) || resolved.imageUrl || undefined,
+                                createdAt: sug.insertedAt || new Date().toISOString()
+                              });
+                            }}
+                            className="flex items-center gap-1.5 text-[11px] font-black text-amber-950 bg-amber-50/90 border border-amber-200 px-2.5 py-1 rounded-lg w-full cursor-pointer hover:bg-amber-100 hover:border-amber-300 transition-all active:scale-98"
+                            title="Clique para ver a capa oficial da publicação"
+                          >
                             <BookOpen className="h-3.5 w-3.5 text-amber-700 shrink-0" />
                             <span className="truncate">Publicação: <strong className="text-amber-900">{resolved.publicationReference}</strong></span>
                           </div>
@@ -1099,8 +1187,8 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                   />
                 ) : (
                   <div className="text-center text-neutral-400 p-6 sm:p-8">
-                    <ImageIcon className="h-12 w-12 sm:h-16 sm:w-16 mx-auto mb-2 opacity-50" />
-                    <p className="text-xs font-black uppercase">Imagem não disponível</p>
+                    <ImageOff className="h-12 w-12 sm:h-14 sm:w-14 mx-auto mb-2 opacity-50 stroke-[1.5]" />
+                    <p className="text-xs font-black uppercase">Imagem indisponível</p>
                   </div>
                 );
               })()}
