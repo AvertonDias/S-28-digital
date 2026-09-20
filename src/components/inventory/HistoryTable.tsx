@@ -39,7 +39,9 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
   const allPotentialMonths = useMemo(() => {
     const months = [];
     const baseDate = startOfMonth(new Date()); 
-    for (let i = 6; i >= 0; i--) {
+    // Carregamos 13 meses no histórico para garantir que sempre tenhamos os dados do mês anterior 
+    // carregados para calcular as saídas do primeiro mês exibido na tabela.
+    for (let i = 12; i >= 0; i--) {
       const date = subMonths(baseDate, i);
       months.push({
         key: format(date, 'yyyy-MM'),
@@ -50,7 +52,10 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
   }, []);
 
   const displayedMonths = useMemo(() => {
-    const currentMonth = allPotentialMonths[6]; 
+    if (allPotentialMonths.length === 0) return [];
+    
+    // O mês atual (mais recente) é o último elemento do array
+    const currentMonth = allPotentialMonths[allPotentialMonths.length - 1]; 
     const currentMonthData = historyData[currentMonth.key];
     
     const hasData = currentMonthData && Object.keys(currentMonthData).some(id => {
@@ -58,7 +63,11 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
       return (Number(d.received) || 0) > 0 || (Number(d.current) || 0) > 0;
     });
     
-    return hasData ? allPotentialMonths.slice(1) : allPotentialMonths.slice(0, 6);
+    // Se o mês atual tiver dados, exibe os últimos 6 meses (ex: do índice 7 ao 12)
+    // Se não tiver dados, exibe os 6 meses anteriores (ex: do índice 6 ao 11)
+    return hasData 
+      ? allPotentialMonths.slice(allPotentialMonths.length - 6) 
+      : allPotentialMonths.slice(allPotentialMonths.length - 7, allPotentialMonths.length - 1);
   }, [allPotentialMonths, historyData]);
 
   const customItemsQuery = useMemoFirebase(() => {
@@ -190,18 +199,31 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
           backgroundColor: '#ffffff' 
         }}
       >
+        <colgroup>
+          <col style={{ width: '36px' }} />
+          <col style={{ width: '202px' }} />
+          <col style={{ width: '44px' }} />
+          {displayedMonths.map((m) => (
+            <React.Fragment key={m.key}>
+              <col style={{ width: '26px' }} />
+              <col style={{ width: '26px' }} />
+              <col style={{ width: '26px' }} />
+            </React.Fragment>
+          ))}
+        </colgroup>
         <thead>
           <tr style={{ height: '22px', backgroundColor: '#ffffff' }}>
             <th 
               colSpan={3} 
               style={{ 
+                width: '282px',
                 border: '1px solid #000000', 
                 fontWeight: 'bold', 
                 fontSize: '8px', 
                 textTransform: 'uppercase', 
                 textAlign: 'center', 
                 backgroundColor: '#f3f4f6', 
-                whiteSpace: 'nowrap',
+                whiteSpace: 'nowrap', 
                 padding: 0
               }}
             >
@@ -219,7 +241,7 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
                   textTransform: 'uppercase', 
                   textAlign: 'center', 
                   backgroundColor: '#f9fafb', 
-                  whiteSpace: 'nowrap',
+                  whiteSpace: 'nowrap', 
                   padding: 0
                 }}
               >
@@ -229,14 +251,14 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
           </tr>
           <tr style={{ height: '20px', backgroundColor: '#ffffff' }}>
             <th style={{ width: '36px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '7.5px', textAlign: 'center', whiteSpace: 'nowrap', padding: 0 }}>N.º</th>
-            <th style={{ width: '210px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '8px', textAlign: 'left', paddingLeft: '6px', whiteSpace: 'nowrap' }}>Publicações</th>
-            <th style={{ width: '36px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '7.5px', textAlign: 'center', whiteSpace: 'nowrap', padding: 0 }}>Sigla</th>
+            <th style={{ width: '202px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '8px', textAlign: 'left', paddingLeft: '6px', whiteSpace: 'nowrap' }}>Publicações</th>
+            <th style={{ width: '44px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '7.5px', textAlign: 'center', whiteSpace: 'nowrap', padding: 0 }}>Sigla</th>
             
             {displayedMonths.map((m) => (
               <React.Fragment key={m.key}>
                 <th style={{ width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', whiteSpace: 'nowrap', padding: 0 }}>Rec.</th>
                 <th style={{ width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', whiteSpace: 'nowrap', padding: 0 }}>Est.</th>
-                <th style={{ width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', backgroundColor: '#e5e7eb', whiteSpace: 'nowrap', padding: 0 }}>Saída</th>
+                <th style={{ width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', backgroundColor: '#bcc1c7', whiteSpace: 'nowrap', padding: 0 }}>Saída</th>
               </React.Fragment>
             ))}
           </tr>
@@ -282,10 +304,10 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
                 <td style={{ width: '36px', border: '1px solid #000000', textAlign: 'center', fontSize: '7.5px', fontWeight: 'bold', color: '#1f2937', whiteSpace: 'nowrap', padding: 0, verticalAlign: 'middle' }}>
                   {item.code || ''}
                 </td>
-                <td style={{ width: '210px', border: '1px solid #000000', textAlign: 'left', paddingLeft: '6px', paddingRight: '2px', fontSize: '8px', color: '#000000', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'middle' }} title={itemName}>
+                <td style={{ width: '202px', border: '1px solid #000000', textAlign: 'left', paddingLeft: '6px', paddingRight: '2px', fontSize: '8px', color: '#000000', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'middle' }} title={itemName}>
                   {itemName}
                 </td>
-                <td style={{ width: '36px', border: '1px solid #000000', textAlign: 'center', fontSize: '7.5px', fontWeight: 'bold', color: '#374151', whiteSpace: 'nowrap', padding: 0, verticalAlign: 'middle' }}>
+                <td style={{ width: '44px', border: '1px solid #000000', textAlign: 'center', fontSize: '7.5px', fontWeight: 'bold', color: '#374151', whiteSpace: 'nowrap', padding: 0, verticalAlign: 'middle' }}>
                   {item.abbr || ''}
                 </td>
                 
@@ -302,7 +324,7 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
                       <td style={{ width: '26px', border: '1px solid #000000', textAlign: 'center', fontSize: '8px', color: '#000000', whiteSpace: 'nowrap', padding: 0, verticalAlign: 'middle' }}>
                         {formatNumber(currVal)}
                       </td>
-                      <td style={{ width: '26px', border: '1px solid #000000', textAlign: 'center', fontSize: '8px', fontWeight: 'bold', backgroundColor: '#f3f4f6', color: '#000000', whiteSpace: 'nowrap', padding: 0, verticalAlign: 'middle' }}>
+                      <td style={{ width: '26px', border: '1px solid #000000', textAlign: 'center', fontSize: '8px', fontWeight: 'bold', backgroundColor: '#d4d8dc', color: '#000000', whiteSpace: 'nowrap', padding: 0, verticalAlign: 'middle' }}>
                         {formatNumber(outVal)}
                       </td>
                     </React.Fragment>
