@@ -201,8 +201,8 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
       >
         <colgroup>
           <col style={{ width: '36px' }} />
-          <col style={{ width: '202px' }} />
-          <col style={{ width: '44px' }} />
+          <col style={{ width: '214px' }} />
+          <col style={{ width: '32px' }} />
           {displayedMonths.map((m) => (
             <React.Fragment key={m.key}>
               <col style={{ width: '26px' }} />
@@ -251,14 +251,14 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
           </tr>
           <tr style={{ height: '20px', backgroundColor: '#ffffff' }}>
             <th style={{ width: '36px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '7.5px', textAlign: 'center', whiteSpace: 'nowrap', padding: 0 }}>N.º</th>
-            <th style={{ width: '202px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '8px', textAlign: 'left', paddingLeft: '6px', whiteSpace: 'nowrap' }}>Publicações</th>
-            <th style={{ width: '44px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '7.5px', textAlign: 'center', whiteSpace: 'nowrap', padding: 0 }}>Sigla</th>
+            <th style={{ width: '214px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '8px', textAlign: 'left', paddingLeft: '6px', whiteSpace: 'nowrap' }}>Publicações</th>
+            <th style={{ width: '32px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '7.5px', textAlign: 'center', whiteSpace: 'nowrap', padding: 0 }}>Sigla</th>
             
             {displayedMonths.map((m) => (
               <React.Fragment key={m.key}>
                 <th style={{ width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', whiteSpace: 'nowrap', padding: 0 }}>Rec.</th>
                 <th style={{ width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', whiteSpace: 'nowrap', padding: 0 }}>Est.</th>
-                <th style={{ width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', backgroundColor: '#bcc1c7', whiteSpace: 'nowrap', padding: 0 }}>Saída</th>
+                <th style={{ width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', backgroundColor: '#9ca3af', whiteSpace: 'nowrap', padding: 0 }}>Saída</th>
               </React.Fragment>
             ))}
           </tr>
@@ -304,10 +304,10 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
                 <td style={{ width: '36px', border: '1px solid #000000', textAlign: 'center', fontSize: '7.5px', fontWeight: 'bold', color: '#1f2937', whiteSpace: 'nowrap', padding: 0, verticalAlign: 'middle' }}>
                   {item.code || ''}
                 </td>
-                <td style={{ width: '202px', border: '1px solid #000000', textAlign: 'left', paddingLeft: '6px', paddingRight: '2px', fontSize: '8px', color: '#000000', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'middle' }} title={itemName}>
+                <td style={{ width: '214px', border: '1px solid #000000', textAlign: 'left', paddingLeft: '6px', paddingRight: '2px', fontSize: '8px', color: '#000000', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'middle' }} title={itemName}>
                   {itemName}
                 </td>
-                <td style={{ width: '44px', border: '1px solid #000000', textAlign: 'center', fontSize: '7.5px', fontWeight: 'bold', color: '#374151', whiteSpace: 'nowrap', padding: 0, verticalAlign: 'middle' }}>
+                <td style={{ width: '32px', border: '1px solid #000000', textAlign: 'center', fontSize: '7.5px', fontWeight: 'bold', color: '#374151', whiteSpace: 'nowrap', padding: 0, verticalAlign: 'middle' }}>
                   {item.abbr || ''}
                 </td>
                 
@@ -324,7 +324,7 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
                       <td style={{ width: '26px', border: '1px solid #000000', textAlign: 'center', fontSize: '8px', color: '#000000', whiteSpace: 'nowrap', padding: 0, verticalAlign: 'middle' }}>
                         {formatNumber(currVal)}
                       </td>
-                      <td style={{ width: '26px', border: '1px solid #000000', textAlign: 'center', fontSize: '8px', fontWeight: 'bold', backgroundColor: '#d4d8dc', color: '#000000', whiteSpace: 'nowrap', padding: 0, verticalAlign: 'middle' }}>
+                      <td style={{ width: '26px', border: '1px solid #000000', textAlign: 'center', fontSize: '8px', fontWeight: 'bold', backgroundColor: '#cbd5e1', color: '#000000', whiteSpace: 'nowrap', padding: 0, verticalAlign: 'middle' }}>
                         {formatNumber(outVal)}
                       </td>
                     </React.Fragment>

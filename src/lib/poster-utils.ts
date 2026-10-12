@@ -302,6 +302,9 @@ export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
   'hpg26.1': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1791811525/hpg_T_202611.jpg',
   'iss-hpg-202611': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1791811525/hpg_T_202611.jpg',
   'hpg_t_202611': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1791811525/hpg_T_202611.jpg',
+  'hpg26.1-t.pdf': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1791811525/hpg_T_202611.pdf',
+  'hpg26.1.pdf': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1791811525/hpg_T_202611.pdf',
+  'https://res.cloudinary.com/ju0kcp8a/image/upload/v1791811525/hpg_T_202611.pdf': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1791811525/hpg_T_202611.pdf',
   'hpg22.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg22.1-T.jpg',
   'hpg21.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg21.2-T.jpg',
   'hpg18.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg18.3-T.jpg',
@@ -1718,6 +1721,12 @@ export const POSTER_DISPLAY_SUGGESTIONS: PosterDisplaySuggestion[] = [
   {
     id: 'sug-mvpg26.1-t',
     code: 'mvpg26.1-T',
+    displayPeriod: 'Novembro de 2026 – dezembro de 2026',
+    quantity: 1,
+  },
+  {
+    id: 'sug-hpg26.1-t',
+    code: 'hpg26.1-T',
     displayPeriod: 'Novembro de 2026 – dezembro de 2026',
     quantity: 1,
   },
