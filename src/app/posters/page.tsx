@@ -85,6 +85,8 @@ import {
   detectPosterLanguage,
   getCloudinaryPosterUrl,
   cleanPosterCode,
+  getPosterSuggestionStatus,
+  parseSuggestionPeriod,
   OFFICIAL_MY_JW_POSTERS 
 } from '@/lib/poster-utils';
 import { PosterShareModal } from '@/components/posters/PosterShareModal';
@@ -309,16 +311,17 @@ export default function PostersPage() {
     setIsAddModalOpen(true);
   };
 
-  // Sugestões filtradas e estatísticas
+  // Sugestões filtradas e estatísticas (dinâmico com base na data atual)
   const filteredSuggestions = useMemo(() => {
     return POSTER_DISPLAY_SUGGESTIONS.filter((sug) => {
+      const status = getPosterSuggestionStatus(sug);
       const resolved = resolvePosterPublication(sug.code);
       const isPresentInInventory = posters.some(
         (p) => cleanPosterCode(p.code) === cleanPosterCode(sug.code)
       );
 
-      if (suggestionFilter === 'futuras' && !sug.isFuture) return false;
-      if (suggestionFilter === 'passadas' && !sug.isPastDeadline) return false;
+      if (suggestionFilter === 'futuras' && !status.isFuture) return false;
+      if (suggestionFilter === 'passadas' && !status.isPastDeadline) return false;
       if (suggestionFilter === 'no-acervo' && !isPresentInInventory) return false;
       if (suggestionFilter === 'falta-acervo' && isPresentInInventory) return false;
 
@@ -326,10 +329,10 @@ export default function PostersPage() {
         const query = suggestionSearch.toLowerCase();
         const codeMatches = sug.code.toLowerCase().includes(query);
         const periodMatches = sug.displayPeriod.toLowerCase().includes(query);
-        const deadlineMatches = sug.deadlineDate.toLowerCase().includes(query);
-        const nameMatches = resolved.name?.toLowerCase().includes(query);
-        const refMatches = resolved.publicationReference?.toLowerCase().includes(query);
-        const insertedMatches = sug.insertedBy?.toLowerCase().includes(query);
+        const deadlineMatches = sug.deadlineDate?.toLowerCase().includes(query) ?? false;
+        const nameMatches = resolved.name?.toLowerCase().includes(query) ?? false;
+        const refMatches = resolved.publicationReference?.toLowerCase().includes(query) ?? false;
+        const insertedMatches = sug.insertedBy?.toLowerCase().includes(query) ?? false;
 
         return codeMatches || periodMatches || deadlineMatches || nameMatches || refMatches || insertedMatches;
       }
@@ -340,10 +343,11 @@ export default function PostersPage() {
 
   const suggestionStats = useMemo(() => {
     const total = POSTER_DISPLAY_SUGGESTIONS.length;
-    const futuras = POSTER_DISPLAY_SUGGESTIONS.filter(s => s.isFuture).length;
-    const passadas = POSTER_DISPLAY_SUGGESTIONS.filter(s => s.isPastDeadline).length;
-    const noAcervo = POSTER_DISPLAY_SUGGESTIONS.filter(s => 
-      posters.some(p => cleanPosterCode(p.code) === cleanPosterCode(s.code))
+    const statusList = POSTER_DISPLAY_SUGGESTIONS.map((s) => getPosterSuggestionStatus(s));
+    const futuras = statusList.filter((s) => s.isFuture).length;
+    const passadas = statusList.filter((s) => s.isPastDeadline).length;
+    const noAcervo = POSTER_DISPLAY_SUGGESTIONS.filter((s) => 
+      posters.some((p) => cleanPosterCode(p.code) === cleanPosterCode(s.code))
     ).length;
     const faltam = total - noAcervo;
 
@@ -1247,7 +1251,13 @@ export default function PostersPage() {
 
             {/* Cards Estatísticos da Sugestão */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
-              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+              <div 
+                onClick={() => setSuggestionFilter('todas')}
+                className={cn(
+                  "bg-white p-3.5 sm:p-4 rounded-xl border shadow-xs flex items-center gap-3 cursor-pointer transition-all hover:border-blue-300",
+                  suggestionFilter === 'todas' ? "border-blue-500 ring-2 ring-blue-500/20 bg-blue-50/20" : "border-neutral-200/80"
+                )}
+              >
                 <div className="bg-blue-50 text-blue-600 p-2 sm:p-2.5 rounded-lg border border-blue-100 shrink-0">
                   <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
@@ -1257,17 +1267,29 @@ export default function PostersPage() {
                 </div>
               </div>
 
-              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+              <div 
+                onClick={() => setSuggestionFilter(suggestionFilter === 'futuras' ? 'todas' : 'futuras')}
+                className={cn(
+                  "bg-white p-3.5 sm:p-4 rounded-xl border shadow-xs flex items-center gap-3 cursor-pointer transition-all hover:border-purple-300",
+                  suggestionFilter === 'futuras' ? "border-purple-500 ring-2 ring-purple-500/20 bg-purple-50/20" : "border-neutral-200/80"
+                )}
+              >
                 <div className="bg-purple-50 text-purple-600 p-2 sm:p-2.5 rounded-lg border border-purple-100 shrink-0">
                   <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="text-left min-w-0">
-                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-purple-700 truncate">Próximas (2027)</p>
+                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-purple-700 truncate">Próximas</p>
                   <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.futuras}</p>
                 </div>
               </div>
 
-              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+              <div 
+                onClick={() => setSuggestionFilter(suggestionFilter === 'no-acervo' ? 'todas' : 'no-acervo')}
+                className={cn(
+                  "bg-white p-3.5 sm:p-4 rounded-xl border shadow-xs flex items-center gap-3 cursor-pointer transition-all hover:border-emerald-300",
+                  suggestionFilter === 'no-acervo' ? "border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/20" : "border-neutral-200/80"
+                )}
+              >
                 <div className="bg-emerald-50 text-emerald-600 p-2 sm:p-2.5 rounded-lg border border-emerald-100 shrink-0">
                   <Check className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
@@ -1277,7 +1299,13 @@ export default function PostersPage() {
                 </div>
               </div>
 
-              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+              <div 
+                onClick={() => setSuggestionFilter(suggestionFilter === 'falta-acervo' ? 'todas' : 'falta-acervo')}
+                className={cn(
+                  "bg-white p-3.5 sm:p-4 rounded-xl border shadow-xs flex items-center gap-3 cursor-pointer transition-all hover:border-amber-300",
+                  suggestionFilter === 'falta-acervo' ? "border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/20" : "border-neutral-200/80"
+                )}
+              >
                 <div className="bg-amber-50 text-amber-600 p-2 sm:p-2.5 rounded-lg border border-amber-100 shrink-0">
                   <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
@@ -1296,8 +1324,8 @@ export default function PostersPage() {
                 {(
                   [
                     { id: 'todas', label: 'Todas as Sugestões', count: suggestionStats.total },
-                    { id: 'futuras', label: 'Futuras (2027)', count: suggestionStats.futuras },
-                    { id: 'passadas', label: 'Anteriores (2026)', count: suggestionStats.passadas },
+                    { id: 'futuras', label: 'Próximas', count: suggestionStats.futuras },
+                    { id: 'passadas', label: 'Anteriores', count: suggestionStats.passadas },
                     { id: 'no-acervo', label: 'Já no Acervo', count: suggestionStats.noAcervo },
                     { id: 'falta-acervo', label: 'Falta no Acervo', count: suggestionStats.faltam },
                   ] as const
@@ -1371,6 +1399,7 @@ export default function PostersPage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {filteredSuggestions.map((sug) => {
+                  const status = getPosterSuggestionStatus(sug);
                   const resolved = resolvePosterPublication(sug.code);
                   const imgUrl = resolved.imageUrl || getCloudinaryPosterUrl(sug.code);
                   
@@ -1389,9 +1418,11 @@ export default function PostersPage() {
                         {/* Topo do Card: Período de Exibição em Destaque */}
                         <div className={cn(
                           "p-3.5 border-b flex items-center justify-between gap-2",
-                          sug.isFuture 
-                            ? "bg-gradient-to-r from-purple-500/15 to-indigo-500/10 border-purple-200 text-purple-950" 
-                            : "bg-gradient-to-r from-amber-500/15 to-orange-500/10 border-amber-200 text-amber-950"
+                          status.isCurrent
+                            ? "bg-gradient-to-r from-emerald-500/15 to-teal-500/10 border-emerald-200 text-emerald-950"
+                            : status.isStrictlyFuture
+                              ? "bg-gradient-to-r from-purple-500/15 to-indigo-500/10 border-purple-200 text-purple-950"
+                              : "bg-gradient-to-r from-neutral-500/10 to-stone-500/10 border-neutral-200 text-neutral-800"
                         )}>
                           <div className="flex items-center gap-2 text-left min-w-0">
                             <Calendar className="h-4 w-4 shrink-0 text-primary" />
@@ -1406,25 +1437,29 @@ export default function PostersPage() {
                           </div>
 
                           {/* Tag de Status / Ano */}
-                          {(() => {
-                            const matchYear = sug.displayPeriod.match(/\b(20\d{2})\b/)?.[1];
-                            const yearTag = matchYear || (sug.isFuture ? '2027' : '2026');
-                            if (sug.categoryTag) {
-                              return (
-                                <Badge className="bg-purple-600 hover:bg-purple-700 text-white font-black text-[9px] uppercase tracking-wider border-purple-700 shrink-0">
-                                  {sug.categoryTag}
-                                </Badge>
-                              );
-                            }
-                            return (
-                              <Badge className={cn(
-                                "text-white font-black text-[9px] uppercase tracking-wider shrink-0",
-                                yearTag === '2027' ? "bg-amber-600 hover:bg-amber-700 border-amber-700" : "bg-amber-600 hover:bg-amber-700 border-amber-700"
-                              )}>
-                                {yearTag}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {status.isCurrent && (
+                              <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[9px] uppercase tracking-wider border-emerald-700">
+                                Em Exibição
                               </Badge>
-                            );
-                          })()}
+                            )}
+                            {status.isStrictlyFuture && (
+                              <Badge className="bg-purple-600 hover:bg-purple-700 text-white font-black text-[9px] uppercase tracking-wider border-purple-700">
+                                Próxima
+                              </Badge>
+                            )}
+                            {status.isPastDeadline && (
+                              <Badge className="bg-neutral-500 hover:bg-neutral-600 text-white font-black text-[9px] uppercase tracking-wider border-neutral-600">
+                                Anterior
+                              </Badge>
+                            )}
+                            <Badge className={cn(
+                              "text-white font-black text-[9px] uppercase tracking-wider shrink-0",
+                              status.period.startYear >= 2027 ? "bg-purple-700 border-purple-800" : "bg-neutral-700 border-neutral-800"
+                            )}>
+                              {status.period.startYear}
+                            </Badge>
+                          </div>
                         </div>
 
                         {/* Imagem do Cartaz */}

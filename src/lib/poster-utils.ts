@@ -298,6 +298,10 @@ export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
   'hpg23.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg23.1-T.jpg',
   'hpg24.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg24.1-T.jpg',
   'hpg25.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg25.1-T.jpg',
+  'hpg26.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1791811525/hpg_T_202611.jpg',
+  'hpg26.1': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1791811525/hpg_T_202611.jpg',
+  'iss-hpg-202611': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1791811525/hpg_T_202611.jpg',
+  'hpg_t_202611': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1791811525/hpg_T_202611.jpg',
   'hpg22.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg22.1-T.jpg',
   'hpg21.2-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg21.2-T.jpg',
   'hpg18.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/hpg18.3-T.jpg',
@@ -347,6 +351,8 @@ export const POSTER_SPECIAL_IMAGES: Record<string, string> = {
   'mvpwp25.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp25.1-T.jpg',
   'mvpt-kng-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpT-kng-T.jpg',
   'mvpg25.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg25.1-T.jpg',
+  'mvpg26.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg26.1-T.jpg',
+  'mvpg26.1': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpg26.1-T.jpg',
   'mvpwp18.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp18.1-T.jpg',
   'mvpwp20.3-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpwp20.3-T.jpg',
   'mvpt-sfr-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/mvpT-sfr-T.jpg',
@@ -617,6 +623,9 @@ export const CLOUDINARY_ASSETS_MAP: Record<string, string> = {
   'hpg24.1-t': 'hpg24.1-T',
   'hpg25.1': 'hpg25.1-T',
   'hpg25.1-t': 'hpg25.1-T',
+  'hpg26.1': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1791811525/hpg_T_202611.jpg',
+  'hpg26.1-t': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1791811525/hpg_T_202611.jpg',
+  'iss-hpg-202611': 'https://res.cloudinary.com/ju0kcp8a/image/upload/v1791811525/hpg_T_202611.jpg',
   'hpg22.1': 'hpg22.1-T',
   'hpg22.1-t': 'hpg22.1-T',
   'hpg21.2': 'hpg21.2-T',
@@ -711,6 +720,8 @@ export const CLOUDINARY_ASSETS_MAP: Record<string, string> = {
   'mvpt-kng-t': 'mvpT-kng-T',
   'mvpg25.1': 'mvpg25.1-T',
   'mvpg25.1-t': 'mvpg25.1-T',
+  'mvpg26.1': 'mvpg26.1-T',
+  'mvpg26.1-t': 'mvpg26.1-T',
   'mvpwp18.1': 'mvpwp18.1-T',
   'mvpwp18.1-t': 'mvpwp18.1-T',
   'mvpwp20.3': 'mvpwp20.3-T',
@@ -1392,6 +1403,8 @@ export const COMMON_POSTER_PRESETS: { code: string; name: string; type: 'carrinh
   { code: 'mvpg20.1', name: 'Como aliviar o estresse', type: 'carrinho' },
   { code: 'mvpg20.2', name: 'Sofrimento — 5 coisas que você precisa saber', type: 'carrinho' },
   { code: 'mvpg22.1', name: 'Um mundo em crise — O que você pode fazer?', type: 'carrinho' },
+  { code: 'mvpg26.1', name: 'O que fazer se me sinto sozinho?', type: 'carrinho' },
+  { code: 'hpg26.1', name: 'O que fazer se me sinto sozinho? [horizontal]', type: 'display' },
   { code: 'mvplff', name: 'Seja Feliz para Sempre! — Um Curso da Bíblia para Você', type: 'carrinho' },
   { code: 'mvpbhs', name: 'O Que a Bíblia Pode Nos Ensinar?', type: 'carrinho' },
   { code: 'mvpth', name: 'Melhore Sua Leitura e Seu Ensino', type: 'display' },
@@ -1480,6 +1493,8 @@ export const OFFICIAL_MY_JW_POSTERS: OfficialMyJwPoster[] = [
   { code: 'vpT-sfr', name: 'A dor e a tristeza vão acabar algum dia? [vertical]', publicationReference: 'Folheto — A Dor e a Tristeza Vão Acabar Algum Dia? (T-sfr-T)', category: 'Esperança', type: 'carrinho' },
 
   // Despertai! (Horizontais e Verticais docs.jw.org)
+  { code: 'iss-hpg-202611', name: 'Despertai!, N.º 1 2026 [horizontal]', publicationReference: 'Despertai! N.º 1 2026', category: 'Despertai!', type: 'carrinho' },
+  { code: 'iss-vpg-202611', name: 'Despertai!, N.º 1 2026 [vertical]', publicationReference: 'Despertai! N.º 1 2026', category: 'Despertai!', type: 'carrinho' },
   { code: 'iss-hpg-202511', name: 'Despertai!, N.º 1 2025 [horizontal]', publicationReference: 'Despertai! N.º 1 2025', category: 'Despertai!', type: 'carrinho' },
   { code: 'iss-vpg-202511', name: 'Despertai!, N.º 1 2025 [vertical]', publicationReference: 'Despertai! N.º 1 2025', category: 'Despertai!', type: 'carrinho' },
   { code: 'iss-hpg-202411', name: 'Despertai!, N.º 1 2024 [horizontal]', publicationReference: 'Despertai! N.º 1 2024', category: 'Despertai!', type: 'carrinho' },
@@ -1597,6 +1612,8 @@ export const OFFICIAL_MY_JW_POSTERS: OfficialMyJwPoster[] = [
   { code: 'mvpg21.2-T', name: 'Tecnologia: Quem manda em quem?', publicationReference: 'Despertai! N.º 2 2021', category: 'Despertai!', type: 'carrinho' },
   { code: 'mvpg24.1-T', name: 'O que aconteceu com o respeito?', publicationReference: 'Despertai! N.º 1 2024', category: 'Despertai!', type: 'carrinho' },
   { code: 'mvpg25.1-T', name: '5 dicas para lidar com a alta nos preços', publicationReference: 'Despertai! N.º 1 2025', category: 'Despertai!', type: 'carrinho' },
+  { code: 'mvpg26.1-T', name: 'O que fazer se me sinto sozinho?', publicationReference: 'Despertai! N.º 1 2026', category: 'Despertai!', type: 'carrinho' },
+  { code: 'hpg26.1-T', name: 'O que fazer se me sinto sozinho? [horizontal]', publicationReference: 'Despertai! N.º 1 2026', category: 'Despertai!', type: 'display' },
   { code: 'mvpg18.2-T', name: '12 segredos para uma família ser feliz', publicationReference: 'Despertai! N.º 2 2018', category: 'Despertai!', type: 'carrinho' },
   { code: 'mvptrs-T', name: 'O que é ser feliz de verdade?', publicationReference: 'Cartaz Magnético', category: 'Felicidade', type: 'carrinho' },
   { code: 'mvpsff-T', name: 'O sofrimento vai ter fim?', publicationReference: 'Folheto — Sofrimento (T-34)', category: 'Esperança', type: 'carrinho' },
@@ -1736,4 +1753,85 @@ export const POSTER_DISPLAY_SUGGESTIONS: PosterDisplaySuggestion[] = [
     quantity: 1,
   },
 ];
+
+const MONTH_INDEX_MAP: Record<string, number> = {
+  janeiro: 0,
+  fevereiro: 1,
+  março: 2,
+  marco: 2,
+  abril: 3,
+  maio: 4,
+  junho: 5,
+  julho: 6,
+  agosto: 7,
+  setembro: 8,
+  outubro: 9,
+  novembro: 10,
+  dezembro: 11,
+};
+
+/**
+ * Analisa o período textual de uma sugestão (ex: "Novembro de 2026 – dezembro de 2026")
+ * e determina se está à frente da data atual (futura/próxima), em exibição (atual) ou concluída (passada).
+ */
+export function parseSuggestionPeriod(displayPeriod: string, refDate: Date = new Date()) {
+  const normalized = (displayPeriod || '').toLowerCase();
+  
+  const monthRegex = /(janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)/gi;
+  const yearRegex = /\b(20\d{2})\b/g;
+
+  const monthMatches: string[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = monthRegex.exec(normalized)) !== null) {
+    monthMatches.push(m[1].toLowerCase());
+  }
+
+  const yearMatches: number[] = [];
+  let y: RegExpExecArray | null;
+  while ((y = yearRegex.exec(normalized)) !== null) {
+    yearMatches.push(parseInt(y[1], 10));
+  }
+
+  const currentYear = refDate.getFullYear();
+  const startYear = yearMatches[0] || currentYear;
+  const endYear = yearMatches[1] || yearMatches[0] || currentYear;
+
+  const startMonthIdx = monthMatches[0] !== undefined ? MONTH_INDEX_MAP[monthMatches[0]] ?? 0 : 0;
+  const endMonthIdx = monthMatches[1] !== undefined ? MONTH_INDEX_MAP[monthMatches[1]] ?? startMonthIdx : startMonthIdx;
+
+  const startDate = new Date(startYear, startMonthIdx, 1, 0, 0, 0, 0);
+  const endDate = new Date(endYear, endMonthIdx + 1, 0, 23, 59, 59, 999);
+
+  const startOfToday = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate(), 0, 0, 0, 0);
+  const endOfToday = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate(), 23, 59, 59, 999);
+
+  const isPast = endDate.getTime() < startOfToday.getTime();
+  const isStrictlyFuture = startDate.getTime() > endOfToday.getTime();
+  const isCurrent = !isPast && !isStrictlyFuture;
+  // Períodos com datas à frente da data atual (inclui o período atual em andamento e todos os períodos futuros)
+  const isFuture = endDate.getTime() >= startOfToday.getTime();
+
+  return {
+    startDate,
+    endDate,
+    isFuture,
+    isStrictlyFuture,
+    isCurrent,
+    isPast,
+    startYear,
+    endYear,
+  };
+}
+
+export function getPosterSuggestionStatus(sug: PosterDisplaySuggestion, refDate: Date = new Date()) {
+  const period = parseSuggestionPeriod(sug.displayPeriod, refDate);
+  return {
+    ...sug,
+    isFuture: period.isFuture,
+    isPastDeadline: period.isPast,
+    isCurrent: period.isCurrent,
+    isStrictlyFuture: period.isStrictlyFuture,
+    period,
+  };
+}
 
