@@ -218,7 +218,7 @@ export default function PostersPage() {
     return resolvePosterPublication(formData.code, formData.customImageUrl);
   }, [formData.code, formData.customImageUrl]);
 
-  // Verificação de cartaz duplicado (discriminando rigorosamente por código E idioma)
+  // Verificação de cartaz duplicado (discriminando rigorosamente por código, idioma E tipo de destino: Carrinho vs Display)
   const existingDuplicate = useMemo(() => {
     const rawCode = formData.code.trim().toLowerCase();
     const rawName = formData.name.trim().toLowerCase();
@@ -226,9 +226,16 @@ export default function PostersPage() {
 
     const inputLang = detectPosterLanguage(formData.code);
     const cleanInputCode = cleanPosterCode(rawCode);
+    const targetType = formData.type || 'carrinho';
 
     return posters.find(p => {
       if (editingPoster && p.id === editingPoster.id) return false;
+      const pType = p.type || 'carrinho';
+
+      // Separação entre Carrinho e Display: se os destinos forem diferentes, NÃO é duplicado!
+      const isSameType = (targetType === pType) || (pType === 'ambos');
+      if (!isSameType) return false;
+
       const pRawCode = p.code.trim().toLowerCase();
       const pCleanCode = cleanPosterCode(p.code);
       const pName = p.name.trim().toLowerCase();
@@ -236,19 +243,17 @@ export default function PostersPage() {
 
       // Cartazes em idiomas diferentes (ex: Mvpg19.3-T vs Mvpg19.3-X) NUNCA são considerados duplicados!
       const sameLanguage = inputLang.code.toLowerCase() === pLang.code.toLowerCase();
+      if (!sameLanguage) return false;
 
-      // Só é duplicado se tiver o EXATO mesmo código completo
+      // Só é duplicado se tiver o EXATO mesmo código completo para o mesmo tipo de destino
       const matchesExactCode = Boolean(rawCode && pRawCode === rawCode);
 
-      // OU se tiver o mesmo código base E o mesmo idioma
-      const matchesBaseCodeAndLang = Boolean(cleanInputCode && pCleanCode === cleanInputCode && sameLanguage);
+      // OU se tiver o mesmo código base E o mesmo nome cadastrado para o mesmo tipo de destino
+      const matchesBaseAndName = Boolean(cleanInputCode && pCleanCode === cleanInputCode && rawName && pName === rawName);
 
-      // OU se tiver o mesmo nome cadastrado com o mesmo idioma
-      const matchesNameAndLang = Boolean(rawName && pName === rawName && sameLanguage);
-
-      return matchesExactCode || matchesBaseCodeAndLang || matchesNameAndLang;
+      return matchesExactCode || matchesBaseAndName;
     });
-  }, [formData.code, formData.name, posters, editingPoster]);
+  }, [formData.code, formData.name, formData.type, posters, editingPoster]);
 
   // Preenchimento automático do nome, formato e destino ao digitar o código (ex: mvpg19.3-t, mvpg19.3-x, hpwp21.3, etc.)
   const handleCodeChange = (newCode: string) => {
@@ -311,14 +316,18 @@ export default function PostersPage() {
     setIsAddModalOpen(true);
   };
 
-  // Sugestões filtradas e estatísticas (dinâmico com base na data atual)
+  // Sugestões filtradas e estatísticas (dinâmico com base na data atual e separado por Carrinho vs Display)
   const filteredSuggestions = useMemo(() => {
     return POSTER_DISPLAY_SUGGESTIONS.filter((sug) => {
       const status = getPosterSuggestionStatus(sug);
       const resolved = resolvePosterPublication(sug.code);
-      const isPresentInInventory = posters.some(
-        (p) => cleanPosterCode(p.code) === cleanPosterCode(sug.code)
-      );
+      const sugType = resolved.formatInfo?.suggestedType || (sug.code.toLowerCase().startsWith('hp') ? 'display' : 'carrinho');
+      const isPresentInInventory = posters.some((p) => {
+        const pType = p.type || 'carrinho';
+        const typeMatches = pType === sugType || pType === 'ambos';
+        const codeMatches = p.code.toLowerCase() === sug.code.toLowerCase() || cleanPosterCode(p.code) === cleanPosterCode(sug.code);
+        return typeMatches && codeMatches;
+      });
 
       if (suggestionFilter === 'futuras' && !status.isFuture) return false;
       if (suggestionFilter === 'passadas' && !status.isPastDeadline) return false;
@@ -346,9 +355,16 @@ export default function PostersPage() {
     const statusList = POSTER_DISPLAY_SUGGESTIONS.map((s) => getPosterSuggestionStatus(s));
     const futuras = statusList.filter((s) => s.isFuture).length;
     const passadas = statusList.filter((s) => s.isPastDeadline).length;
-    const noAcervo = POSTER_DISPLAY_SUGGESTIONS.filter((s) => 
-      posters.some((p) => cleanPosterCode(p.code) === cleanPosterCode(s.code))
-    ).length;
+    const noAcervo = POSTER_DISPLAY_SUGGESTIONS.filter((s) => {
+      const resolved = resolvePosterPublication(s.code);
+      const sugType = resolved.formatInfo?.suggestedType || (s.code.toLowerCase().startsWith('hp') ? 'display' : 'carrinho');
+      return posters.some((p) => {
+        const pType = p.type || 'carrinho';
+        const typeMatches = pType === sugType || pType === 'ambos';
+        const codeMatches = p.code.toLowerCase() === s.code.toLowerCase() || cleanPosterCode(p.code) === cleanPosterCode(s.code);
+        return typeMatches && codeMatches;
+      });
+    }).length;
     const faltam = total - noAcervo;
 
     return { total, futuras, passadas, noAcervo, faltam };
@@ -397,26 +413,40 @@ export default function PostersPage() {
       return;
     }
 
-    // Validação estrita: não permitir cartaz repetido (por código ou nome)
+    // Validação estrita: não permitir cartaz repetido do MESMO TIPO/DESTINO (carrinho ou display)
+    // Permite que a congregação tenha registros separados para Carrinho e para Display
     const cleanNewCode = cleanPosterCode(trimmedCode);
+    const targetType = formData.type || 'carrinho';
+    const inputLang = detectPosterLanguage(trimmedCode);
+
     const duplicate = posters.find(p => {
       if (editingPoster && p.id === editingPoster.id) return false;
+      const pType = p.type || 'carrinho';
+
+      // Separação entre Carrinho e Display: se os destinos forem diferentes, NÃO é duplicado!
+      const isSameType = (targetType === pType) || (pType === 'ambos');
+      if (!isSameType) return false;
+
       const pRawCode = p.code.trim().toLowerCase();
       const pCleanCode = cleanPosterCode(p.code);
       const pName = p.name.trim().toLowerCase();
+      const pLang = detectPosterLanguage(p.code);
 
-      const matchesCode = (trimmedCode && pRawCode === trimmedCode.toLowerCase()) || 
-                          (cleanNewCode && pCleanCode === cleanNewCode);
-      const matchesName = (trimmedName && pName === trimmedName.toLowerCase());
+      const sameLanguage = inputLang.code.toLowerCase() === pLang.code.toLowerCase();
+      if (!sameLanguage) return false;
 
-      return matchesCode || matchesName;
+      const matchesExactCode = Boolean(trimmedCode && pRawCode === trimmedCode.toLowerCase());
+      const matchesBaseAndName = Boolean(cleanNewCode && pCleanCode === cleanNewCode && trimmedName && pName === trimmedName.toLowerCase());
+
+      return matchesExactCode || matchesBaseAndName;
     });
 
     if (duplicate) {
+      const typeLabel = duplicate.type === 'display' ? 'Display' : duplicate.type === 'carrinho' ? 'Carrinho' : 'Carrinho e Display';
       toast({
         variant: "destructive",
-        title: "Cartaz já cadastrado!",
-        description: `Este cartaz já existe no acervo: "${duplicate.name}" (código ${duplicate.code}). Para registrar mais unidades, edite o cartaz existente e aumente a quantidade.`,
+        title: `Cartaz já cadastrado para ${typeLabel}!`,
+        description: `Este cartaz já existe no acervo para ${typeLabel}: "${duplicate.name}" (código ${duplicate.code}). Para registrar mais unidades de ${typeLabel}, edite o cartaz existente e aumente a quantidade.`,
       });
       return;
     }
@@ -1403,10 +1433,15 @@ export default function PostersPage() {
                   const resolved = resolvePosterPublication(sug.code);
                   const imgUrl = resolved.imageUrl || getCloudinaryPosterUrl(sug.code);
                   
-                  // Verifica se a congregação já possui esse cartaz no acervo
-                  const inventoryItem = posters.find(
-                    (p) => cleanPosterCode(p.code) === cleanPosterCode(sug.code)
-                  );
+                  const sugType = resolved.formatInfo?.suggestedType || (sug.code.toLowerCase().startsWith('hp') ? 'display' : 'carrinho');
+                  
+                  // Verifica se a congregação já possui esse cartaz no acervo PARA ESTE TIPO ESPECÍFICO (carrinho ou display)
+                  const inventoryItem = posters.find((p) => {
+                    const pType = p.type || 'carrinho';
+                    const typeMatches = pType === sugType || pType === 'ambos';
+                    const codeMatches = p.code.toLowerCase() === sug.code.toLowerCase() || cleanPosterCode(p.code) === cleanPosterCode(sug.code);
+                    return typeMatches && codeMatches;
+                  });
                   const isPresent = Boolean(inventoryItem);
 
                   return (
@@ -1533,10 +1568,15 @@ export default function PostersPage() {
                             </span>
 
                             <Badge 
-                              className="bg-amber-500 hover:bg-amber-600 text-white font-black uppercase text-[9px] tracking-wider px-2 py-0.5 rounded-md border-amber-600 shadow-none flex items-center gap-1"
+                              className={cn(
+                                "text-white font-black uppercase text-[9px] tracking-wider px-2 py-0.5 rounded-md shadow-none flex items-center gap-1",
+                                sugType === 'display' 
+                                  ? "bg-purple-600 hover:bg-purple-700 border-purple-700" 
+                                  : "bg-amber-500 hover:bg-amber-600 border-amber-600"
+                              )}
                             >
-                              <ShoppingBag className="h-2.5 w-2.5" />
-                              <span>{resolved.formatInfo?.shortLabel || 'Carrinho'}</span>
+                              {sugType === 'display' ? <Tv className="h-2.5 w-2.5" /> : <ShoppingBag className="h-2.5 w-2.5" />}
+                              <span>{resolved.formatInfo?.shortLabel || (sugType === 'display' ? 'Display' : 'Carrinho')}</span>
                             </Badge>
 
                             {resolved.languageInfo && (
@@ -1714,9 +1754,10 @@ export default function PostersPage() {
                       .map((item) => {
                         const isAlreadyAdded = posters.some(p => 
                           (editingPoster && p.id === editingPoster.id ? false : (
-                            p.code.toLowerCase() === item.code.toLowerCase() ||
-                            cleanPosterCode(p.code) === cleanPosterCode(item.code) ||
-                            p.name.toLowerCase() === item.name.toLowerCase()
+                            (p.type === item.type || p.type === 'ambos') && (
+                              p.code.toLowerCase() === item.code.toLowerCase() ||
+                              (cleanPosterCode(p.code) === cleanPosterCode(item.code) && p.name.toLowerCase() === item.name.toLowerCase())
+                            )
                           ))
                         );
 
@@ -2018,10 +2059,10 @@ export default function PostersPage() {
               <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-50 text-amber-900 text-left space-y-2 animate-in fade-in duration-200 shadow-xs">
                 <div className="flex items-center gap-2 text-amber-800 font-black text-xs uppercase tracking-wider">
                   <AlertCircle className="h-4 w-4 text-amber-600 shrink-0" />
-                  <span>Cartaz já existente no acervo</span>
+                  <span>Cartaz já cadastrado para {existingDuplicate.type === 'display' ? 'Display' : 'Carrinho'}</span>
                 </div>
                 <p className="text-[11px] font-bold text-amber-900/90 leading-relaxed uppercase">
-                  O cartaz <strong className="text-amber-950 font-black">"{existingDuplicate.name}"</strong> (código <code className="font-mono bg-amber-100 px-1 py-0.5 rounded">{existingDuplicate.code}</code>) já está cadastrado com {existingDuplicate.quantity} exemplar(es).
+                  O cartaz <strong className="text-amber-950 font-black">"{existingDuplicate.name}"</strong> (código <code className="font-mono bg-amber-100 px-1 py-0.5 rounded">{existingDuplicate.code}</code>) já está cadastrado como <strong className="text-amber-950 font-black">{existingDuplicate.type === 'display' ? 'Display' : 'Carrinho'}</strong> com {existingDuplicate.quantity} exemplar(es).
                 </p>
                 <div className="pt-0.5 flex items-center gap-2">
                   <Button

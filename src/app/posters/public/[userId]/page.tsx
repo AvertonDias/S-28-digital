@@ -220,14 +220,18 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
     ? `Congregação ${userProfile.congregation}` 
     : 'Testemunho Público';
 
-  // Sugestões filtradas e estatísticas para a aba pública de sugestões (dinâmico com base na data atual)
+  // Sugestões filtradas e estatísticas para a aba pública de sugestões (dinâmico com base na data atual e por destino)
   const filteredSuggestions = useMemo(() => {
     return POSTER_DISPLAY_SUGGESTIONS.filter((sug) => {
       const status = getPosterSuggestionStatus(sug);
       const resolved = resolvePosterPublication(sug.code);
-      const isPresentInInventory = posters.some(
-        (p) => cleanPosterCode(p.code) === cleanPosterCode(sug.code)
-      );
+      const sugType = resolved.formatInfo?.suggestedType || (sug.code.toLowerCase().startsWith('hp') ? 'display' : 'carrinho');
+      const isPresentInInventory = posters.some((p) => {
+        const pType = p.type || 'carrinho';
+        const typeMatches = pType === sugType || pType === 'ambos';
+        const codeMatches = p.code.toLowerCase() === sug.code.toLowerCase() || cleanPosterCode(p.code) === cleanPosterCode(sug.code);
+        return typeMatches && codeMatches;
+      });
 
       if (suggestionFilter === 'futuras' && !status.isFuture) return false;
       if (suggestionFilter === 'passadas' && !status.isPastDeadline) return false;
@@ -255,9 +259,16 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
     const statusList = POSTER_DISPLAY_SUGGESTIONS.map((s) => getPosterSuggestionStatus(s));
     const futuras = statusList.filter((s) => s.isFuture).length;
     const passadas = statusList.filter((s) => s.isPastDeadline).length;
-    const noAcervo = POSTER_DISPLAY_SUGGESTIONS.filter((s) => 
-      posters.some((p) => cleanPosterCode(p.code) === cleanPosterCode(s.code))
-    ).length;
+    const noAcervo = POSTER_DISPLAY_SUGGESTIONS.filter((s) => {
+      const resolved = resolvePosterPublication(s.code);
+      const sugType = resolved.formatInfo?.suggestedType || (s.code.toLowerCase().startsWith('hp') ? 'display' : 'carrinho');
+      return posters.some((p) => {
+        const pType = p.type || 'carrinho';
+        const typeMatches = pType === sugType || pType === 'ambos';
+        const codeMatches = p.code.toLowerCase() === s.code.toLowerCase() || cleanPosterCode(p.code) === cleanPosterCode(s.code);
+        return typeMatches && codeMatches;
+      });
+    }).length;
     const faltam = total - noAcervo;
 
     return { total, futuras, passadas, noAcervo, faltam };
@@ -999,9 +1010,14 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                 const resolved = resolvePosterPublication(sug.code);
                 const imgUrl = resolved.imageUrl || getCloudinaryPosterUrl(sug.code);
                 
-                const inventoryItem = posters.find(
-                  (p) => cleanPosterCode(p.code) === cleanPosterCode(sug.code)
-                );
+                const sugType = resolved.formatInfo?.suggestedType || (sug.code.toLowerCase().startsWith('hp') ? 'display' : 'carrinho');
+                
+                const inventoryItem = posters.find((p) => {
+                  const pType = p.type || 'carrinho';
+                  const typeMatches = pType === sugType || pType === 'ambos';
+                  const codeMatches = p.code.toLowerCase() === sug.code.toLowerCase() || cleanPosterCode(p.code) === cleanPosterCode(sug.code);
+                  return typeMatches && codeMatches;
+                });
                 const isPresent = Boolean(inventoryItem);
 
                 return (
@@ -1102,8 +1118,16 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                             {sug.code}
                           </span>
 
-                          <Badge className="bg-amber-500 text-white font-black uppercase text-[9px] tracking-wider px-2 py-0.5 rounded-md border-amber-600 shadow-none">
-                            {resolved.formatInfo?.shortLabel || 'Carrinho'}
+                          <Badge 
+                            className={cn(
+                              "text-white font-black uppercase text-[9px] tracking-wider px-2 py-0.5 rounded-md shadow-none flex items-center gap-1",
+                              sugType === 'display' 
+                                ? "bg-purple-600 border-purple-700" 
+                                : "bg-amber-500 border-amber-600"
+                            )}
+                          >
+                            {sugType === 'display' ? <Tv className="h-2.5 w-2.5" /> : <ShoppingBag className="h-2.5 w-2.5" />}
+                            <span>{resolved.formatInfo?.shortLabel || (sugType === 'display' ? 'Display' : 'Carrinho')}</span>
                           </Badge>
 
                           {resolved.languageInfo && (
