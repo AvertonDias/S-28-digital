@@ -17,7 +17,7 @@ export interface PosterItem {
 export interface PosterFormatInfo {
   format: 'mvp' | 'vp' | 'hp' | 'outro';
   label: 'Cartaz magnético vertical' | 'Cartaz vertical' | 'Cartaz para display' | 'Cartaz';
-  shortLabel: 'Magnético Vertical' | 'Vertical' | 'Display' | 'Padrão';
+  shortLabel: 'Carrinho' | 'Magnético Vertical' | 'Vertical' | 'Display' | 'Padrão';
   suggestedType: 'carrinho' | 'display';
   description: string;
 }
@@ -118,14 +118,14 @@ export function detectPosterFormat(rawCode: string): PosterFormatInfo {
 
   const clean = rawCode.trim().toLowerCase().replace(/^(pub|iss)-/i, '');
 
-  // 1. mvp* -> Cartaz magnético vertical (para carrinho)
+  // 1. mvp* -> Cartaz vertical (para carrinho)
   if (clean.startsWith('mvp') || clean.includes('-mvp')) {
     return {
       format: 'mvp',
-      label: 'Cartaz magnético vertical',
-      shortLabel: 'Magnético Vertical',
+      label: 'Cartaz vertical',
+      shortLabel: 'Carrinho',
       suggestedType: 'carrinho',
-      description: 'Cartaz magnético vertical para carrinho'
+      description: 'Cartaz vertical para carrinho'
     };
   }
 
@@ -134,7 +134,7 @@ export function detectPosterFormat(rawCode: string): PosterFormatInfo {
     return {
       format: 'vp',
       label: 'Cartaz vertical',
-      shortLabel: 'Vertical',
+      shortLabel: 'Carrinho',
       suggestedType: 'carrinho',
       description: 'Cartaz vertical para carrinho'
     };
@@ -888,8 +888,61 @@ export function getCloudinaryPosterUrl(codeOrCleanCode: string, allowDynamicFall
 }
 
 /**
+ * Retorna exclusivamente a imagem do cartaz vertical (mvp* ou vp*) correspondente ao código.
+ * Se o código for de display (hp*), busca a arte do cartaz magnético vertical (mvp*)
+ * para garantir exibição sempre na vertical com máxima resolução e enquadramento ideal.
+ */
+export function getVerticalPosterUrl(codeOrCleanCode: string): string {
+  if (!codeOrCleanCode) return '';
+  const raw = codeOrCleanCode.trim();
+  const rawLower = raw.toLowerCase();
+  const clean = cleanPosterCode(codeOrCleanCode);
+
+  // 1. Chaves verticais prioritárias
+  const verticalKeys = [
+    `mvp${clean}-t`,
+    `mvp${clean}`,
+    `vp${clean}-t`,
+    `vp${clean}`,
+    `v${clean}-t`,
+    `v${clean}`,
+  ];
+
+  for (const key of verticalKeys) {
+    if (POSTER_SPECIAL_IMAGES[key]) return formatCloudinaryUrl(POSTER_SPECIAL_IMAGES[key]);
+    if (CLOUDINARY_ASSETS_MAP[key]) return formatCloudinaryUrl(CLOUDINARY_ASSETS_MAP[key]);
+  }
+
+  // 2. Chave direta caso já seja mvp* ou vp*
+  if (POSTER_SPECIAL_IMAGES[rawLower]) return formatCloudinaryUrl(POSTER_SPECIAL_IMAGES[rawLower]);
+  if (CLOUDINARY_ASSETS_MAP[rawLower]) return formatCloudinaryUrl(CLOUDINARY_ASSETS_MAP[rawLower]);
+
+  return getCloudinaryPosterUrl(codeOrCleanCode);
+}
+
+/**
+ * Retorna a URL da imagem ideal para o cartaz com base no tipo:
+ * - Quando Display (type === 'display' ou código começa com hp): usa a imagem para display.
+ * - Quando Carrinho (type === 'carrinho' ou código começa com mvp/vp): usa a imagem vertical para carrinho.
+ */
+export function getPosterImageUrl(codeOrCleanCode: string, type?: 'carrinho' | 'display' | 'ambos', customUrl?: string): string {
+  if (customUrl && customUrl.startsWith('http')) return customUrl;
+  if (!codeOrCleanCode) return '';
+
+  const rawLower = codeOrCleanCode.trim().toLowerCase();
+  const clean = cleanPosterCode(codeOrCleanCode);
+  const isDisplay = type === 'display' || rawLower.startsWith('hp') || clean.startsWith('hp') || rawLower.startsWith('dsp');
+
+  if (isDisplay) {
+    return getCloudinaryPosterUrl(codeOrCleanCode);
+  }
+
+  return getVerticalPosterUrl(codeOrCleanCode) || getCloudinaryPosterUrl(codeOrCleanCode);
+}
+
+/**
  * Resolve a publicação e a URL da imagem correspondente ao código do cartaz.
- * Prioriza as imagens enviadas para o Cloudinary ju0kcp8a.
+ * Prioriza as imagens verticais de alta resolução do Cloudinary ju0kcp8a.
  */
 function resolvePosterPublicationRaw(rawCode: string, customUrl?: string): ResolvedPublication {
   const code = (rawCode || '').trim();
@@ -927,10 +980,11 @@ function resolvePosterPublicationRaw(rawCode: string, customUrl?: string): Resol
     };
   }
 
-  // 1. Verifica se o código possui imagem direta nas listas especiais ou no mapa do Cloudinary com prioridades de formato
+  // 1. Busca prioritariamente a arte do cartaz vertical
   const lowerCode = code.toLowerCase();
   const codeWithT = lowerCode.replace(/[-_\s]+[a-z]{1,4}$/i, '-t');
-  const cloudinaryDirectUrl = getCloudinaryPosterUrl(code) || null;
+  const verticalUrl = getVerticalPosterUrl(code);
+  const cloudinaryDirectUrl = verticalUrl || getCloudinaryPosterUrl(code) || null;
   const specialImage = cloudinaryDirectUrl;
 
   // 2. Catálogo oficial dos cartazes do my.jw.org (busca pelo código original ex: mvpg18.2, com -T ou código limpo)
@@ -1407,7 +1461,7 @@ export const COMMON_POSTER_PRESETS: { code: string; name: string; type: 'carrinh
   { code: 'mvpg20.2', name: 'Sofrimento — 5 coisas que você precisa saber', type: 'carrinho' },
   { code: 'mvpg22.1', name: 'Um mundo em crise — O que você pode fazer?', type: 'carrinho' },
   { code: 'mvpg26.1', name: 'O que fazer se me sinto sozinho?', type: 'carrinho' },
-  { code: 'hpg26.1', name: 'O que fazer se me sinto sozinho? [horizontal]', type: 'display' },
+  { code: 'hpg26.1', name: 'O que fazer se me sinto sozinho?', type: 'display' },
   { code: 'mvplff', name: 'Seja Feliz para Sempre! — Um Curso da Bíblia para Você', type: 'carrinho' },
   { code: 'mvpbhs', name: 'O Que a Bíblia Pode Nos Ensinar?', type: 'carrinho' },
   { code: 'mvpth', name: 'Melhore Sua Leitura e Seu Ensino', type: 'display' },
@@ -1474,25 +1528,25 @@ export const OFFICIAL_MY_JW_POSTERS: OfficialMyJwPoster[] = [
   { code: 'yt26', name: 'Texto do ano para 2026', publicationReference: 'Letreiro Anual 2026', category: 'Letreiros', type: 'display' },
 
   // Folhetos / Temáticos
-  { code: 'hpT-dth', name: 'Será Que as Pessoas Que Amamos Voltarão a Viver? [horizontal]', publicationReference: 'Folheto — Será Que as Pessoas Que Amamos Voltarão a Viver? (T-dth-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'hpT-dth', name: 'Será Que as Pessoas Que Amamos Voltarão a Viver? [horizontal]', publicationReference: 'Folheto — Será Que as Pessoas Que Amamos Voltarão a Viver? (T-dth-T)', category: 'Esperança', type: 'display' },
   { code: 'vpT-dth', name: 'Será Que as Pessoas Que Amamos Voltarão a Viver? [vertical]', publicationReference: 'Folheto — Será Que as Pessoas Que Amamos Voltarão a Viver? (T-dth-T)', category: 'Esperança', type: 'carrinho' },
-  { code: 'hpT-fam', name: 'Como ter uma família feliz? [horizontal]', publicationReference: 'Folheto — Como Ter uma Família Feliz? (T-fam-T)', category: 'Família', type: 'carrinho' },
+  { code: 'hpT-fam', name: 'Como ter uma família feliz? [horizontal]', publicationReference: 'Folheto — Como Ter uma Família Feliz? (T-fam-T)', category: 'Família', type: 'display' },
   { code: 'vpT-fam', name: 'Como ter uma família feliz? [vertical]', publicationReference: 'Folheto — Como Ter uma Família Feliz? (T-fam-T)', category: 'Família', type: 'carrinho' },
-  { code: 'hpT-ftr', name: 'É Possível Viver Feliz para Sempre? [horizontal]', publicationReference: 'Folheto — É Possível Viver Feliz para Sempre? (T-ftr-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'hpT-ftr', name: 'É Possível Viver Feliz para Sempre? [horizontal]', publicationReference: 'Folheto — É Possível Viver Feliz para Sempre? (T-ftr-T)', category: 'Esperança', type: 'display' },
   { code: 'vpT-ftr', name: 'É Possível Viver Feliz para Sempre? [vertical]', publicationReference: 'Folheto — É Possível Viver Feliz para Sempre? (T-ftr-T)', category: 'Esperança', type: 'carrinho' },
-  { code: 'hpftr', name: 'Como você vê o futuro? [horizontal]', publicationReference: 'Folheto — Como Você Vê o Futuro? (ftr-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'hpftr', name: 'Como você vê o futuro? [horizontal]', publicationReference: 'Folheto — Como Você Vê o Futuro? (ftr-T)', category: 'Esperança', type: 'display' },
   { code: 'vpftr', name: 'Como você vê o futuro? [vertical]', publicationReference: 'Folheto — Como Você Vê o Futuro? (ftr-T)', category: 'Esperança', type: 'carrinho' },
-  { code: 'hpT-god', name: 'Quem É o Verdadeiro Deus? [horizontal]', publicationReference: 'Folheto — Quem É o Verdadeiro Deus? (T-god-T)', category: 'Deus', type: 'carrinho' },
+  { code: 'hpT-god', name: 'Quem É o Verdadeiro Deus? [horizontal]', publicationReference: 'Folheto — Quem É o Verdadeiro Deus? (T-god-T)', category: 'Deus', type: 'display' },
   { code: 'vpT-god', name: 'Quem É o Verdadeiro Deus? [vertical]', publicationReference: 'Folheto — Quem É o Verdadeiro Deus? (T-god-T)', category: 'Deus', type: 'carrinho' },
-  { code: 'hpT-jss', name: 'Os Conselhos de Jesus Funcionam Hoje? [horizontal]', publicationReference: 'Folheto — Os Conselhos de Jesus Funcionam Hoje? (T-jss-T)', category: 'Jesus', type: 'carrinho' },
+  { code: 'hpT-jss', name: 'Os Conselhos de Jesus Funcionam Hoje? [horizontal]', publicationReference: 'Folheto — Os Conselhos de Jesus Funcionam Hoje? (T-jss-T)', category: 'Jesus', type: 'display' },
   { code: 'vpT-jss', name: 'Os Conselhos de Jesus Funcionam Hoje? [vertical]', publicationReference: 'Folheto — Os Conselhos de Jesus Funcionam Hoje? (T-jss-T)', category: 'Jesus', type: 'carrinho' },
-  { code: 'hpT-kng', name: 'Como o Reino de Deus vai resolver nossos problemas? [horizontal]', publicationReference: 'Folheto — Como o Reino de Deus Vai Resolver Nossos Problemas? (T-kng-T)', category: 'Reino de Deus', type: 'carrinho' },
+  { code: 'hpT-kng', name: 'Como o Reino de Deus vai resolver nossos problemas? [horizontal]', publicationReference: 'Folheto — Como o Reino de Deus Vai Resolver Nossos Problemas? (T-kng-T)', category: 'Reino de Deus', type: 'display' },
   { code: 'vpT-kng', name: 'Como o Reino de Deus vai resolver nossos problemas? [vertical]', publicationReference: 'Folheto — Como o Reino de Deus Vai Resolver Nossos Problemas? (T-kng-T)', category: 'Reino de Deus', type: 'carrinho' },
-  { code: 'hpT-pry', name: 'Alguém Ouve Nossas Orações? [horizontal]', publicationReference: 'Folheto — Alguém Ouve Nossas Orações? (T-pry-T)', category: 'Oração', type: 'carrinho' },
+  { code: 'hpT-pry', name: 'Alguém Ouve Nossas Orações? [horizontal]', publicationReference: 'Folheto — Alguém Ouve Nossas Orações? (T-pry-T)', category: 'Oração', type: 'display' },
   { code: 'vpT-pry', name: 'Alguém Ouve Nossas Orações? [vertical]', publicationReference: 'Folheto — Alguém Ouve Nossas Orações? (T-pry-T)', category: 'Oração', type: 'carrinho' },
-  { code: 'hpT-rlg', name: 'Deus Aprova Todas as Religiões? [horizontal]', publicationReference: 'Folheto — Deus Aprova Todas as Religiões? (T-rlg-T)', category: 'Religião', type: 'carrinho' },
+  { code: 'hpT-rlg', name: 'Deus Aprova Todas as Religiões? [horizontal]', publicationReference: 'Folheto — Deus Aprova Todas as Religiões? (T-rlg-T)', category: 'Religião', type: 'display' },
   { code: 'vpT-rlg', name: 'Deus Aprova Todas as Religiões? [vertical]', publicationReference: 'Folheto — Deus Aprova Todas as Religiões? (T-rlg-T)', category: 'Religião', type: 'carrinho' },
-  { code: 'hpT-sfr', name: 'A dor e a tristeza vão acabar algum dia? [horizontal]', publicationReference: 'Folheto — A Dor e a Tristeza Vão Acabar Algum Dia? (T-sfr-T)', category: 'Esperança', type: 'carrinho' },
+  { code: 'hpT-sfr', name: 'A dor e a tristeza vão acabar algum dia? [horizontal]', publicationReference: 'Folheto — A Dor e a Tristeza Vão Acabar Algum Dia? (T-sfr-T)', category: 'Esperança', type: 'display' },
   { code: 'vpT-sfr', name: 'A dor e a tristeza vão acabar algum dia? [vertical]', publicationReference: 'Folheto — A Dor e a Tristeza Vão Acabar Algum Dia? (T-sfr-T)', category: 'Esperança', type: 'carrinho' },
 
   // Despertai! (Horizontais e Verticais docs.jw.org)
@@ -1616,7 +1670,7 @@ export const OFFICIAL_MY_JW_POSTERS: OfficialMyJwPoster[] = [
   { code: 'mvpg24.1-T', name: 'O que aconteceu com o respeito?', publicationReference: 'Despertai! N.º 1 2024', category: 'Despertai!', type: 'carrinho' },
   { code: 'mvpg25.1-T', name: '5 dicas para lidar com a alta nos preços', publicationReference: 'Despertai! N.º 1 2025', category: 'Despertai!', type: 'carrinho' },
   { code: 'mvpg26.1-T', name: 'O que fazer se me sinto sozinho?', publicationReference: 'Despertai! N.º 1 2026', category: 'Despertai!', type: 'carrinho' },
-  { code: 'hpg26.1-T', name: 'O que fazer se me sinto sozinho? [horizontal]', publicationReference: 'Despertai! N.º 1 2026', category: 'Despertai!', type: 'display' },
+  { code: 'hpg26.1-T', name: 'O que fazer se me sinto sozinho?', publicationReference: 'Despertai! N.º 1 2026', category: 'Despertai!', type: 'display' },
   { code: 'mvpg18.2-T', name: '12 segredos para uma família ser feliz', publicationReference: 'Despertai! N.º 2 2018', category: 'Despertai!', type: 'carrinho' },
   { code: 'mvptrs-T', name: 'O que é ser feliz de verdade?', publicationReference: 'Cartaz Magnético', category: 'Felicidade', type: 'carrinho' },
   { code: 'mvpsff-T', name: 'O sofrimento vai ter fim?', publicationReference: 'Folheto — Sofrimento (T-34)', category: 'Esperança', type: 'carrinho' },
@@ -1724,12 +1778,6 @@ export const POSTER_DISPLAY_SUGGESTIONS: PosterDisplaySuggestion[] = [
     displayPeriod: 'Novembro de 2026 – dezembro de 2026',
     quantity: 1,
   },
-  {
-    id: 'sug-hpg26.1-t',
-    code: 'hpg26.1-T',
-    displayPeriod: 'Novembro de 2026 – dezembro de 2026',
-    quantity: 1,
-  },
   // 2027
   {
     id: 'sug-mvpwp23.1-t',
@@ -1754,6 +1802,12 @@ export const POSTER_DISPLAY_SUGGESTIONS: PosterDisplaySuggestion[] = [
     code: 'mvpg22.1-T',
     displayPeriod: 'Julho de 2027 – agosto de 2027',
     quantity: 0,
+  },
+  {
+    id: 'sug-mvpwp21.3-t',
+    code: 'mvpwp21.3-T',
+    displayPeriod: 'Setembro de 2027 – outubro de 2027',
+    quantity: 1,
   },
   {
     id: 'sug-mvpg27.1-t',

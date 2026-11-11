@@ -14,7 +14,9 @@ import {
   detectPosterLanguage,
   cleanPosterCode,
   getPosterSuggestionStatus,
-  getCloudinaryPosterUrl
+  getCloudinaryPosterUrl,
+  getVerticalPosterUrl,
+  getPosterImageUrl
 } from '@/lib/poster-utils';
 import { 
   Search, 
@@ -220,17 +222,26 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
     ? `Congregação ${userProfile.congregation}` 
     : 'Testemunho Público';
 
-  // Sugestões filtradas e estatísticas para a aba pública de sugestões (dinâmico com base na data atual e por destino)
+  // Sugestões filtradas e estatísticas para a aba pública de sugestões (agrupadas sem duplicar imagem)
   const filteredSuggestions = useMemo(() => {
-    return POSTER_DISPLAY_SUGGESTIONS.filter((sug) => {
+    const seen = new Set<string>();
+    const uniqueList: PosterDisplaySuggestion[] = [];
+
+    for (const sug of POSTER_DISPLAY_SUGGESTIONS) {
+      const clean = cleanPosterCode(sug.code);
+      const key = `${clean}_${sug.displayPeriod}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        uniqueList.push(sug);
+      }
+    }
+
+    return uniqueList.filter((sug) => {
       const status = getPosterSuggestionStatus(sug);
       const resolved = resolvePosterPublication(sug.code);
-      const sugType = resolved.formatInfo?.suggestedType || (sug.code.toLowerCase().startsWith('hp') ? 'display' : 'carrinho');
       const isPresentInInventory = posters.some((p) => {
-        const pType = p.type || 'carrinho';
-        const typeMatches = pType === sugType || pType === 'ambos';
-        const codeMatches = p.code.toLowerCase() === sug.code.toLowerCase() || cleanPosterCode(p.code) === cleanPosterCode(sug.code);
-        return typeMatches && codeMatches;
+        return p.code.toLowerCase() === sug.code.toLowerCase() || 
+               cleanPosterCode(p.code) === cleanPosterCode(sug.code);
       });
 
       if (suggestionFilter === 'futuras' && !status.isFuture) return false;
@@ -255,18 +266,25 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
   }, [posters, suggestionFilter, suggestionSearch]);
 
   const suggestionStats = useMemo(() => {
-    const total = POSTER_DISPLAY_SUGGESTIONS.length;
-    const statusList = POSTER_DISPLAY_SUGGESTIONS.map((s) => getPosterSuggestionStatus(s));
+    const seen = new Set<string>();
+    const uniqueList: PosterDisplaySuggestion[] = [];
+
+    for (const s of POSTER_DISPLAY_SUGGESTIONS) {
+      const clean = cleanPosterCode(s.code);
+      const key = `${clean}_${s.displayPeriod}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        uniqueList.push(s);
+      }
+    }
+
+    const total = uniqueList.length;
+    const statusList = uniqueList.map((s) => getPosterSuggestionStatus(s));
     const futuras = statusList.filter((s) => s.isFuture).length;
     const passadas = statusList.filter((s) => s.isPastDeadline).length;
-    const noAcervo = POSTER_DISPLAY_SUGGESTIONS.filter((s) => {
-      const resolved = resolvePosterPublication(s.code);
-      const sugType = resolved.formatInfo?.suggestedType || (s.code.toLowerCase().startsWith('hp') ? 'display' : 'carrinho');
+    const noAcervo = uniqueList.filter((s) => {
       return posters.some((p) => {
-        const pType = p.type || 'carrinho';
-        const typeMatches = pType === sugType || pType === 'ambos';
-        const codeMatches = p.code.toLowerCase() === s.code.toLowerCase() || cleanPosterCode(p.code) === cleanPosterCode(s.code);
-        return typeMatches && codeMatches;
+        return p.code.toLowerCase() === s.code.toLowerCase() || cleanPosterCode(p.code) === cleanPosterCode(s.code);
       });
     }).length;
     const faltam = total - noAcervo;
@@ -618,7 +636,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
             {filteredPosters.map((poster) => {
               const resolved = resolvePosterPublication(poster.code, poster.imageUrl);
-              const imgUrl = poster.imageUrl || resolved.imageUrl;
+              const imgUrl = getPosterImageUrl(poster.code, poster.type, poster.imageUrl);
 
               return (
                 <Card 
@@ -956,7 +974,8 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                     { id: 'todas', label: 'Todas as Sugestões', count: suggestionStats.total },
                     { id: 'futuras', label: 'Próximas', count: suggestionStats.futuras },
                     { id: 'passadas', label: 'Anteriores', count: suggestionStats.passadas },
-                    { id: 'no-acervo', label: 'Disponíveis no Acervo', count: suggestionStats.noAcervo },
+                    { id: 'no-acervo', label: 'Já no Acervo', count: suggestionStats.noAcervo },
+                    { id: 'falta-acervo', label: 'Falta no Acervo', count: suggestionStats.faltam },
                   ] as const
                 ).map((f) => {
                   const isActive = suggestionFilter === f.id;
@@ -1008,17 +1027,37 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
               {filteredSuggestions.map((sug) => {
                 const status = getPosterSuggestionStatus(sug);
                 const resolved = resolvePosterPublication(sug.code);
-                const imgUrl = resolved.imageUrl || getCloudinaryPosterUrl(sug.code);
-                
                 const sugType = resolved.formatInfo?.suggestedType || (sug.code.toLowerCase().startsWith('hp') ? 'display' : 'carrinho');
+                const imgUrl = getPosterImageUrl(sug.code, sugType);
                 
-                const inventoryItem = posters.find((p) => {
-                  const pType = p.type || 'carrinho';
-                  const typeMatches = pType === sugType || pType === 'ambos';
-                  const codeMatches = p.code.toLowerCase() === sug.code.toLowerCase() || cleanPosterCode(p.code) === cleanPosterCode(sug.code);
-                  return typeMatches && codeMatches;
+                const matchingInInventory = posters.filter((p) => {
+                  const cleanP = cleanPosterCode(p.code);
+                  const cleanSug = cleanPosterCode(sug.code);
+                  return (
+                    p.code.toLowerCase() === sug.code.toLowerCase() ||
+                    (Boolean(cleanP) && Boolean(cleanSug) && cleanP === cleanSug)
+                  );
                 });
-                const isPresent = Boolean(inventoryItem);
+
+                let carrinhoQty = 0;
+                let displayQty = 0;
+
+                matchingInInventory.forEach((p) => {
+                  const pType = p.type || 'carrinho';
+                  const qty = Number(p.quantity) || 1;
+                  if (pType === 'carrinho') {
+                    carrinhoQty += qty;
+                  } else if (pType === 'display') {
+                    displayQty += qty;
+                  } else if (pType === 'ambos') {
+                    carrinhoQty += qty;
+                    displayQty += qty;
+                  }
+                });
+
+                const hasCarrinho = carrinhoQty > 0;
+                const hasDisplay = displayQty > 0;
+                const isAnyInInventory = hasCarrinho || hasDisplay;
 
                 return (
                   <Card 
@@ -1118,19 +1157,9 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                             {sug.code}
                           </span>
 
-                          <Badge 
-                            className={cn(
-                              "text-white font-black uppercase text-[9px] tracking-wider px-2 py-0.5 rounded-md shadow-none flex items-center gap-1",
-                              sugType === 'display' 
-                                ? "bg-purple-600 border-purple-700" 
-                                : "bg-amber-500 border-amber-600"
-                            )}
-                          >
-                            {sugType === 'display' ? <Tv className="h-2.5 w-2.5" /> : <ShoppingBag className="h-2.5 w-2.5" />}
-                            <span>{resolved.formatInfo?.shortLabel || (sugType === 'display' ? 'Display' : 'Carrinho')}</span>
-                          </Badge>
 
-                          {resolved.languageInfo && (
+
+                          {resolved.languageInfo && !resolved.languageInfo.isPortuguese && (
                             <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md flex items-center gap-1 border bg-sky-50 text-sky-800 border-sky-200">
                               <Globe className="h-2.5 w-2.5 shrink-0" />
                               <span>{resolved.languageInfo.name}</span>
@@ -1166,12 +1195,28 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                       </div>
                     </div>
 
-                    {/* Rodapé: Situação no Acervo */}
-                    <div className="p-3 bg-neutral-50 border-t border-neutral-100 flex items-center justify-between gap-2">
-                      {isPresent ? (
-                        <div className="flex items-center gap-1.5 text-emerald-700 font-black text-xs">
-                          <Check className="h-4 w-4 text-emerald-600 shrink-0" />
-                          <span>Disponível no Acervo ({inventoryItem?.quantity || 1} un)</span>
+                    {/* Rodapé: Situação no Acervo com Discriminação de Tipo */}
+                    <div className="p-3 bg-neutral-50 border-t border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      {isAnyInInventory ? (
+                        <div className="space-y-1 text-left min-w-0">
+                          <div className="flex items-center gap-1.5 text-emerald-800 font-black text-xs">
+                            <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                            <span>Disponível no Acervo:</span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 pl-5.5">
+                            {hasCarrinho && (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs">
+                                <ShoppingBag className="h-2.5 w-2.5 text-amber-700" />
+                                Carrinho ({carrinhoQty} un)
+                              </span>
+                            )}
+                            {hasDisplay && (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-purple-100 text-purple-900 border border-purple-300 shadow-2xs">
+                                <Tv className="h-2.5 w-2.5 text-purple-700" />
+                                Display ({displayQty} un)
+                              </span>
+                            )}
+                          </div>
                         </div>
                       ) : (
                         <div className="flex items-center gap-1 text-amber-700 font-black text-xs">
@@ -1180,7 +1225,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                         </div>
                       )}
 
-                      {isPresent && (
+                      {isAnyInInventory && (
                         <Button
                           variant="outline"
                           size="sm"
@@ -1188,7 +1233,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                             setActiveMainTab('acervo');
                             setSearchTerm(sug.code);
                           }}
-                          className="text-[11px] font-black uppercase h-8 px-3 rounded-lg border-neutral-300 hover:bg-neutral-100 text-neutral-700"
+                          className="text-[11px] font-black uppercase h-8 px-3 rounded-lg border-neutral-300 hover:bg-neutral-100 text-neutral-700 self-end sm:self-center shrink-0 cursor-pointer"
                         >
                           Ver no Acervo
                         </Button>
@@ -1238,7 +1283,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
             <div className="p-4 sm:p-6 bg-neutral-900 flex items-center justify-center min-h-[260px] max-h-[50vh] sm:min-h-[340px] sm:max-h-[500px]">
               {(() => {
                 const resolved = resolvePosterPublication(zoomPoster.code, zoomPoster.imageUrl);
-                const img = zoomPoster.imageUrl || resolved.imageUrl;
+                const img = getPosterImageUrl(zoomPoster.code, zoomPoster.type, zoomPoster.imageUrl);
                 return img ? (
                   <img
                     src={img}
