@@ -1,6 +1,6 @@
-const CACHE_NAME = 's28-digital-v6';
-const STATIC_CACHE_NAME = 's28-static-v6';
-const IMAGE_CACHE_NAME = 's28-images-v6';
+const CACHE_NAME = 's28-digital-v7';
+const STATIC_CACHE_NAME = 's28-static-v7';
+const IMAGE_CACHE_NAME = 's28-images-v7';
 
 const ASSETS_TO_CACHE = [
   '/',
@@ -44,6 +44,12 @@ self.addEventListener('fetch', (event) => {
     request.method !== 'GET' || 
     url.pathname === '/manifest.json' ||
     url.pathname.endsWith('manifest.json') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.endsWith('.tsx') ||
+    url.pathname.endsWith('.ts') ||
+    url.pathname.endsWith('.jsx') ||
+    url.searchParams.has('v') ||
+    url.searchParams.has('t') ||
     url.pathname.includes('/@vite') ||
     url.pathname.includes('/@id') ||
     url.pathname.includes('/@fs') ||

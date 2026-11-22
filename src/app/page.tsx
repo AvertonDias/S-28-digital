@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense, useMemo } from 'react';
+import React, { useEffect, Suspense, useMemo } from 'react';
 import { InventoryTable } from "@/components/inventory/InventoryTable";
 import { Smartphone, Loader2, ShieldCheck } from "lucide-react";
 import { useUser, useFirestore, useMemoFirebase, useDoc, setDocumentNonBlocking } from "@/firebase";
@@ -51,11 +51,6 @@ function HomeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isMobile = useIsMobile();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const helperInviteRef = useMemoFirebase(() => {
     if (!db || !user || user.isAnonymous) return null;
@@ -102,15 +97,15 @@ function HomeContent() {
   }, [helperInvite, user, db]);
 
   useEffect(() => {
-    if (mounted && !isUserLoading && !user) {
+    if (!isUserLoading && !user) {
       const urlToken = searchParams.get('token');
       const localToken = typeof window !== 'undefined' ? localStorage.getItem('pending_invite_token') : null;
       const token = urlToken || localToken;
       router.replace(token ? `/register?token=${token}` : '/login');
     }
-  }, [user, isUserLoading, router, mounted, searchParams]);
+  }, [user, isUserLoading, router, searchParams]);
 
-  if (!mounted || isUserLoading) {
+  if (isUserLoading) {
     return <HomeLoading />;
   }
 

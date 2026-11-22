@@ -1231,7 +1231,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                           size="sm"
                           onClick={() => {
                             setActiveMainTab('acervo');
-                            setSearchTerm(sug.code);
+                            setSearchTerm(cleanPosterCode(sug.code) || sug.code);
                           }}
                           className="text-[11px] font-black uppercase h-8 px-3 rounded-lg border-neutral-300 hover:bg-neutral-100 text-neutral-700 self-end sm:self-center shrink-0 cursor-pointer"
                         >

@@ -17,7 +17,6 @@ import { ptBR } from 'date-fns/locale';
 import { OFFICIAL_PUBLICATIONS } from "@/app/lib/publications";
 import { InventoryItem } from "@/app/types/inventory";
 import { cn, formatNumber } from "@/lib/utils";
-import { Loader2 } from "lucide-react";
 
 interface HistoryTableProps {
   targetUserId?: string;
@@ -28,11 +27,6 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
   const db = useFirestore();
   const [historyData, setHistoryData] = useState<Record<string, Record<string, any>>>({});
   const [loading, setLoading] = useState(true);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const activeUserId = targetUserId || currentUser?.uid;
 
@@ -98,7 +92,7 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
 
   useEffect(() => {
     async function loadHistory() {
-      if (!activeUserId || !db || !mounted) return;
+      if (!activeUserId || !db) return;
       setLoading(true);
       
       try {
@@ -112,7 +106,7 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
       }
     }
     loadHistory();
-  }, [activeUserId, db, allPotentialMonths, mounted]);
+  }, [activeUserId, db, allPotentialMonths]);
 
   const getValue = (monthKey: string, itemId: string, field: string) => {
     const itemData = historyData[monthKey]?.[itemId];
@@ -149,12 +143,6 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
   };
 
   const tableWidth = 282 + (displayedMonths.length * 78);
-
-  if (!mounted) {
-    return <div className="min-h-[400px] flex items-center justify-center bg-white">
-      <Loader2 className="h-8 w-8 animate-spin text-primary/20" />
-    </div>;
-  }
 
   return (
     <div className="relative mx-auto bg-white text-black font-sans select-none" style={{ width: `${tableWidth}px` }}>

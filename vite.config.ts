@@ -7,6 +7,7 @@ export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
     resolve: {
+      dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
       alias: {
         '@': path.resolve(__dirname, 'src'),
         'next$': path.resolve(__dirname, 'src/shims/next.ts'),
@@ -15,6 +16,17 @@ export default defineConfig(() => {
         'next/image': path.resolve(__dirname, 'src/shims/next-image.tsx'),
         'next/font/google': path.resolve(__dirname, 'src/shims/next-font-google.ts'),
       },
+    },
+    optimizeDeps: {
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'motion/react',
+        'lucide-react',
+      ],
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

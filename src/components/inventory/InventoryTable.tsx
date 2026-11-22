@@ -88,8 +88,9 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
   const { toast } = useToast();
   const isMobile = useIsMobile();
   
-  const [selectedMonth, setSelectedMonth] = useState<Date | null>(null);
-  const [isMounted, setIsMounted] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState<Date>(() =>
+    startOfMonth(subMonths(new Date(), 1))
+  );
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'low-stock' | 'pending' | 'received'>('all');
   const [localData, setLocalData] = useState<Record<string, Partial<InventoryItem>>>({});
@@ -106,13 +107,8 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
   const [focusedField, setFocusedField] = useState<{id: string, col: string} | null>(null);
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const [itemsToConfirmZero, setItemsToConfirmZero] = useState<InventoryItem[] | null>(null);
-  
-  useEffect(() => {
-    setIsMounted(true);
-    setSelectedMonth(startOfMonth(subMonths(new Date(), 1)));
-  }, []);
 
-  const displayMonth = selectedMonth || new Date();
+  const displayMonth = selectedMonth;
   const monthKey = format(displayMonth, 'yyyy-MM');
   const prevMonthKey = format(subMonths(displayMonth, 1), 'yyyy-MM');
   const monthName = format(displayMonth, 'MMMM yyyy', { locale: ptBR });
@@ -144,24 +140,28 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
   };
 
   useEffect(() => {
+    let cancelled = false;
     async function loadHeavyData() {
-      if (!db || !activeUid || !isMounted || !selectedMonth) return;
+      if (!db || !activeUid) return;
       
       try {
-        // Carrega dados do mês anterior com cache
-        const prevData = await fetchMonthItemsCached(db, activeUid, prevMonthKey);
+        const [prevData, smartResult] = await Promise.all([
+          fetchMonthItemsCached(db, activeUid, prevMonthKey),
+          calculateSmartStockCached(db, activeUid, selectedMonth, 12),
+        ]);
+        if (cancelled) return;
         setPrevMonthItems(prevData || {});
-
-        // Calcula médias e estoque inteligente com cache compartilhado
-        const { smartMins, averages } = await calculateSmartStockCached(db, activeUid, selectedMonth, 12);
-        setHistoricalMinStock(smartMins);
-        setRawAverages(averages);
+        setHistoricalMinStock(smartResult.smartMins);
+        setRawAverages(smartResult.averages);
       } catch (e) {
         console.error("Erro ao carregar dados do inventário:", e);
       }
     }
     loadHeavyData();
-  }, [db, activeUid, selectedMonth, prevMonthKey, isMounted]);
+    return () => {
+      cancelled = true;
+    };
+  }, [db, activeUid, selectedMonth, prevMonthKey]);
 
   const customItemsQuery = useMemoFirebase(() => {
     if (!db || !activeUid) return null;
@@ -171,11 +171,31 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
   const { data: customDefinitions } = useCollection(customItemsQuery);
 
   const monthItemsQuery = useMemoFirebase(() => {
-    if (!db || !activeUid || !monthKey || !isMounted) return null;
+    if (!db || !activeUid || !monthKey) return null;
     return collection(db, 'users', activeUid, 'monthly_records', monthKey, 'items');
-  }, [db, activeUid, monthKey, isMounted]);
+  }, [db, activeUid, monthKey]);
 
   const { data: remoteItems } = useCollection(monthItemsQuery);
+
+  const customDefMap = useMemo(() => {
+    const map = new Map<string, any>();
+    if (customDefinitions) {
+      for (const def of customDefinitions) {
+        map.set(def.id, def);
+      }
+    }
+    return map;
+  }, [customDefinitions]);
+
+  const remoteItemsMap = useMemo(() => {
+    const map = new Map<string, any>();
+    if (remoteItems) {
+      for (const item of remoteItems) {
+        map.set(item.id, item);
+      }
+    }
+    return map;
+  }, [remoteItems]);
 
   const items = useMemo(() => {
     const combined: InventoryItem[] = [];
@@ -183,8 +203,8 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
     
     OFFICIAL_PUBLICATIONS.forEach((pub, idx) => {
       const id = String(pub.code || pub.abbr || `item_${idx}`);
-      const customDef = customDefinitions?.find(d => d.id === id);
-      const remote = remoteItems?.find(i => i.id === id);
+      const customDef = customDefMap.get(id);
+      const remote = remoteItemsMap.get(id);
       const prevRemote = prevMonthItems[id];
       const local = localData[id] || {};
       
@@ -221,7 +241,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
           .sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0));
 
         categoryCustomItems.forEach(cd => {
-          const remoteCustom = remoteItems?.find(i => i.id === cd.id);
+          const remoteCustom = remoteItemsMap.get(cd.id);
           const prevMonthCustom = prevMonthItems[cd.id];
           const localCustom = localData[cd.id] || {};
           
@@ -254,7 +274,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
       }
     });
     return combined;
-  }, [remoteItems, prevMonthItems, localData, customDefinitions, historicalMinStock, monthKey]);
+  }, [customDefMap, remoteItemsMap, customDefinitions, prevMonthItems, localData, historicalMinStock]);
 
   const filteredItems = useMemo(() => {
     const matches = items.filter(item => !item.isCategory).filter(item => {
@@ -305,7 +325,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
 
   const handleFieldBlur = (id: string, field: string, value: number | null) => {
     setFocusedField(null);
-    if (!activeUid || !db || !isMounted) return;
+    if (!activeUid || !db) return;
 
     const itemData = items.find(i => i.id === id);
     if (!itemData) return;
@@ -379,14 +399,12 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
     }
   };
 
-  if (!isMounted || !selectedMonth) return null;
-
   return (
     <div className="space-y-6 relative max-w-full overflow-x-hidden">
       <div className="bg-white p-4 rounded-t-xl shadow-md border-x border-t border-border space-y-4 overflow-hidden max-w-full">
         <div className="flex flex-col md:flex-row gap-4 items-start justify-between overflow-hidden w-full">
           <div className="flex flex-wrap items-center gap-2 bg-neutral-100 p-1 rounded-lg border w-full md:w-fit">
-            <Button variant="ghost" size="icon" onClick={() => setSelectedMonth(prev => prev ? subMonths(prev, 1) : null)} className="h-8 w-8">
+            <Button variant="ghost" size="icon" onClick={() => setSelectedMonth(prev => subMonths(prev, 1))} className="h-8 w-8">
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <Popover open={isMonthPopoverOpen} onOpenChange={setIsMonthPopoverOpen}>
@@ -399,11 +417,11 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
               <PopoverContent className="w-64 p-3" align="start">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setSelectedMonth(prev => prev ? subYears(prev, 1) : null)}>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setSelectedMonth(prev => subYears(prev, 1))}>
                       <ChevronLeft className="h-4 w-4" />
                     </Button>
                     <span className="text-[10px] font-black uppercase tracking-widest text-foreground">{format(displayMonth, 'yyyy')}</span>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" disabled={isDateRestricted(addYears(displayMonth, 1))} onClick={() => setSelectedMonth(prev => prev ? addYears(prev, 1) : null)}>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" disabled={isDateRestricted(addYears(displayMonth, 1))} onClick={() => setSelectedMonth(prev => addYears(prev, 1))}>
                       <ChevronRight className="h-4 w-4" />
                     </Button>
                   </div>
@@ -420,7 +438,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                 </div>
               </PopoverContent>
             </Popover>
-            <Button variant="ghost" size="icon" onClick={() => setSelectedMonth(prev => prev ? addMonths(prev, 1) : null)} className="h-8 w-8" disabled={isDateRestricted(addMonths(displayMonth, 1))}><ChevronRight className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" onClick={() => setSelectedMonth(prev => addMonths(prev, 1))} className="h-8 w-8" disabled={isDateRestricted(addMonths(displayMonth, 1))}><ChevronRight className="h-4 w-4" /></Button>
             
             <div className="h-6 w-px bg-neutral-200 mx-1 hidden sm:block" />
             

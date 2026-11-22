@@ -17,67 +17,83 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      let refreshing = false;
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
 
-      // Escuta troca de controlador para recarregar com a versão nova
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!refreshing) {
-          refreshing = true;
-          window.location.reload();
-        }
-      });
-
-      const handleServiceWorker = async () => {
-        try {
-          const registration = await navigator.serviceWorker.register('/sw.js');
-
-          // Função para acionar a nova versão instalada
-          const promptNewVersion = (worker: ServiceWorker) => {
-            worker.postMessage({ type: 'SKIP_WAITING' });
-          };
-
-          // Se já houver um worker esperando, ativa-o imediatamente
-          if (registration.waiting) {
-            promptNewVersion(registration.waiting);
-          }
-
-          // Monitora quando uma nova versão for detectada
-          registration.addEventListener('updatefound', () => {
-            const newWorker = registration.installing;
-            if (newWorker) {
-              newWorker.addEventListener('statechange', () => {
-                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                  promptNewVersion(newWorker);
-                }
-              });
-            }
-          });
-
-          // Força verificação ativa no servidor a cada inicialização e foco na janela
-          registration.update().catch(() => {});
-
-          window.addEventListener('focus', () => {
-            registration.update().catch(() => {});
-          });
-
-          // Checagem periódica a cada 1 hora
-          const interval = setInterval(() => {
-            registration.update().catch(() => {});
-          }, 60 * 60 * 1000);
-
-          return () => clearInterval(interval);
-        } catch (err) {
-          console.error('Erro ao registrar Service Worker:', err);
-        }
-      };
-
-      if (document.readyState === 'complete') {
-        handleServiceWorker();
-      } else {
-        window.addEventListener('load', handleServiceWorker);
+    if ((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV) {
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        registrations.forEach((registration) => registration.unregister());
+      }).catch(() => {});
+      if ('caches' in window) {
+        caches.keys().then((keys) => {
+          keys.forEach((key) => caches.delete(key));
+        }).catch(() => {});
       }
+      return;
     }
+
+    let refreshing = false;
+    let updateInterval: ReturnType<typeof setInterval> | undefined;
+    let focusHandler: (() => void) | undefined;
+
+    const handleControllerChange = () => {
+      if (!refreshing) {
+        refreshing = true;
+        window.location.reload();
+      }
+    };
+
+    navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
+
+    const handleServiceWorker = async () => {
+      try {
+        const registration = await navigator.serviceWorker.register('/sw.js');
+
+        const promptNewVersion = (worker: ServiceWorker) => {
+          worker.postMessage({ type: 'SKIP_WAITING' });
+        };
+
+        if (registration.waiting) {
+          promptNewVersion(registration.waiting);
+        }
+
+        registration.addEventListener('updatefound', () => {
+          const newWorker = registration.installing;
+          if (newWorker) {
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                promptNewVersion(newWorker);
+              }
+            });
+          }
+        });
+
+        registration.update().catch(() => {});
+
+        focusHandler = () => {
+          registration.update().catch(() => {});
+        };
+        window.addEventListener('focus', focusHandler);
+
+        updateInterval = setInterval(() => {
+          registration.update().catch(() => {});
+        }, 60 * 60 * 1000);
+      } catch (err) {
+        console.error('Erro ao registrar Service Worker:', err);
+      }
+    };
+
+    if (document.readyState === 'complete') {
+      handleServiceWorker();
+    } else {
+      window.addEventListener('load', handleServiceWorker);
+    }
+
+    return () => {
+      window.removeEventListener('load', handleServiceWorker);
+      navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+      if (focusHandler) window.removeEventListener('focus', focusHandler);
+      if (updateInterval) clearInterval(updateInterval);
+    };
   }, []);
 
   const isPublicPage = 

@@ -26,11 +26,6 @@ export function MandatoryProfileCheck() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const userDocRef = useMemoFirebase(() => {
     if (!db || !user || user.isAnonymous) return null;
@@ -51,7 +46,7 @@ export function MandatoryProfileCheck() {
   const needsTerms = !userData || userData.termsAccepted !== true;
 
   useEffect(() => {
-    if (mounted && !isUserLoading && !isDocLoading && !isHelperLoading && user && !user.isAnonymous) {
+    if (!isUserLoading && !isDocLoading && !isHelperLoading && user && !user.isAnonymous) {
       const hasPendingToken = typeof window !== 'undefined' && !!localStorage.getItem('pending_invite_token');
 
       // Se é um ajudante com convite pendente, não bloqueia
@@ -68,7 +63,7 @@ export function MandatoryProfileCheck() {
     } else {
       setIsOpen(false);
     }
-  }, [user, isUserLoading, userData, isDocLoading, isHelperLoading, needsCongregation, needsTerms, mounted]);
+  }, [user, isUserLoading, userData, isDocLoading, isHelperLoading, needsCongregation, needsTerms]);
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,7 +127,7 @@ export function MandatoryProfileCheck() {
     }
   };
 
-  if (!mounted || !isOpen) return null;
+  if (!isOpen) return null;
 
   return (
     <>

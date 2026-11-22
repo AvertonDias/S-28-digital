@@ -26,18 +26,11 @@ export function Header() {
   const auth = useAuth();
   const { toast } = useToast();
   
-  const [mounted, setMounted] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const lastScrollY = useRef(0);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!mounted) return;
-
     const controlHeader = () => {
       const currentScrollY = window.scrollY;
       if (currentScrollY > lastScrollY.current && currentScrollY > 100) {
@@ -50,7 +43,7 @@ export function Header() {
 
     window.addEventListener('scroll', controlHeader, { passive: true });
     return () => window.removeEventListener('scroll', controlHeader);
-  }, [mounted]);
+  }, []);
 
   const handleSignOut = () => {
     initiateSignOut(auth);
@@ -96,7 +89,7 @@ export function Header() {
     }, 600);
   };
 
-  if (!mounted || isUserLoading || !user || user.isAnonymous) return null;
+  if (isUserLoading || !user || user.isAnonymous) return null;
 
   return (
     <>

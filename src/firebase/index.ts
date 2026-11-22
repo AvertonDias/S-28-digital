@@ -2,65 +2,64 @@
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getFirestore } from 'firebase/firestore';
+import { getAuth, Auth } from 'firebase/auth';
+import {
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  getFirestore,
+  Firestore,
+} from 'firebase/firestore';
 
-// Função de inicialização robusta para evitar erros de "no-options"
-export function initializeFirebase() {
-  let firebaseApp: FirebaseApp;
+let cachedSdks: { firebaseApp: FirebaseApp; auth: Auth; firestore: Firestore } | null = null;
 
-  if (getApps().length > 0) {
-    firebaseApp = getApp();
-  } else {
-    // Verifica se estamos em um ambiente que fornece configuração automática (como App Hosting)
-    // Caso contrário, usa a configuração manual fornecida no arquivo config.ts
+function resolveFirebaseConfig() {
+  const envConfig =
+    typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_FIREBASE_CONFIG
+      ? process.env.NEXT_PUBLIC_FIREBASE_CONFIG
+      : undefined;
+
+  if (envConfig) {
     try {
-      if (process.env.NEXT_PUBLIC_FIREBASE_CONFIG) {
-        firebaseApp = initializeApp(JSON.parse(process.env.NEXT_PUBLIC_FIREBASE_CONFIG));
-      } else {
-        firebaseApp = initializeApp(firebaseConfig);
-      }
-    } catch (e) {
-      // Fallback final para a configuração manual caso a tentativa automática falhe
-      firebaseApp = initializeApp(firebaseConfig);
+      return JSON.parse(envConfig);
+    } catch {
+      return firebaseConfig;
     }
   }
+  return firebaseConfig;
+}
 
-  let firestoreInstance;
-  try {
-    firestoreInstance = initializeFirestore(firebaseApp, {
-      localCache: persistentLocalCache({
-        tabManager: persistentMultipleTabManager()
-      })
-    });
-  } catch (e) {
-    firestoreInstance = getFirestore(firebaseApp);
-  }
+// Função de inicialização robusta para evitar erros de "no-options" e reinicialização
+export function initializeFirebase() {
+  if (cachedSdks) return cachedSdks;
 
-  return {
-    firebaseApp,
-    auth: getAuth(firebaseApp),
-    firestore: firestoreInstance
-  };
+  const firebaseApp = getApps().length > 0 ? getApp() : initializeApp(resolveFirebaseConfig());
+  return getSdks(firebaseApp);
 }
 
 export function getSdks(firebaseApp: FirebaseApp) {
-  let firestoreInstance;
+  if (cachedSdks && cachedSdks.firebaseApp === firebaseApp) {
+    return cachedSdks;
+  }
+
+  let firestoreInstance: Firestore;
   try {
     firestoreInstance = initializeFirestore(firebaseApp, {
       localCache: persistentLocalCache({
-        tabManager: persistentMultipleTabManager()
-      })
+        tabManager: persistentMultipleTabManager(),
+      }),
     });
-  } catch (e) {
+  } catch {
     firestoreInstance = getFirestore(firebaseApp);
   }
 
-  return {
+  cachedSdks = {
     firebaseApp,
     auth: getAuth(firebaseApp),
-    firestore: firestoreInstance
+    firestore: firestoreInstance,
   };
+
+  return cachedSdks;
 }
 
 export * from './provider';

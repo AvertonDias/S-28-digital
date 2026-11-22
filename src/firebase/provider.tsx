@@ -100,21 +100,25 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     };
   }, [auth]); 
 
-  // Heartbeat presence monitor - Reduzido para 5 minutos para economizar cota
+  // Heartbeat presence monitor - Adiado na inicialização para priorizar leitura inicial
   useEffect(() => {
     if (!userAuthState.user || userAuthState.user.isAnonymous || !firestore) return;
 
+    const uid = userAuthState.user.uid;
     const updatePresence = () => {
-      const userRef = doc(firestore, 'users', userAuthState.user!.uid);
+      const userRef = doc(firestore, 'users', uid);
       setDocumentNonBlocking(userRef, {
         lastActive: new Date().toISOString()
       }, { merge: true });
     };
 
-    updatePresence();
+    const initialTimer = setTimeout(updatePresence, 3000);
     const interval = setInterval(updatePresence, 300000); // 5 minutos
 
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
   }, [userAuthState.user, firestore]);
 
   // Memoize the context value

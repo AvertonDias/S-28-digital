@@ -11,10 +11,8 @@ export function PWAInstallPrompt() {
   const [isVisible, setIsVisible] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const { user, isUserLoading } = useUser();
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
 
     // Detect if running in standalone mode (already installed)
     const isStandalone = 
@@ -74,8 +72,7 @@ export function PWAInstallPrompt() {
     sessionStorage.setItem('pwa_prompt_dismissed', 'true');
   };
 
-  // Previne erro de hidratação: aguarda a montagem e o estado de autenticação
-  if (!mounted || !isVisible || isUserLoading || !user || user.isAnonymous) {
+  if (!isVisible || isUserLoading || !user || user.isAnonymous) {
     return null;
   }
 

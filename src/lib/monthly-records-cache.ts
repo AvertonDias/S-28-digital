@@ -8,6 +8,7 @@ interface CacheEntry {
 
 // Cache em memória durante a sessão da aplicação
 const memoryCache: Map<string, CacheEntry> = new Map();
+const inFlightRequests: Map<string, Promise<Record<string, any>>> = new Map();
 const smartStockCache: Map<string, { timestamp: number; result: { smartMins: Record<string, number>; averages: Record<string, number> } }> = new Map();
 
 // TTLs (Tempo de vida do cache)
@@ -26,7 +27,7 @@ function isClosedMonth(monthKey: string): boolean {
 
 /**
  * Recupera dados de itens de um mês com cache multinível (Memória + SessionStorage)
- * Economiza até 98% das leituras do Firestore.
+ * e deduplicação de requisições em andamento.
  */
 export async function fetchMonthItemsCached(
   db: Firestore,
@@ -62,40 +63,53 @@ export async function fetchMonthItemsCached(
         // Ignora falhas de storage silenciosamente
       }
     }
-  }
 
-  // 3. Busca no Firestore (apenas se não estiver em cache)
-  try {
-    const colRef = collection(db, 'users', userId, 'monthly_records', monthKey, 'items');
-    const snap = await getDocs(colRef);
-    const monthData: Record<string, any> = {};
-
-    snap.forEach(docSnap => {
-      monthData[docSnap.id] = docSnap.data();
-    });
-
-    const entry: CacheEntry = {
-      timestamp: now,
-      data: monthData,
-    };
-
-    // Atualiza caches
-    memoryCache.set(key, entry);
-    if (typeof window !== 'undefined') {
-      try {
-        window.sessionStorage.setItem(key, JSON.stringify(entry));
-      } catch {
-        // Ignora quota cheia
-      }
+    // 3. Reutiliza requisição já em andamento para o mesmo mês
+    const existingRequest = inFlightRequests.get(key);
+    if (existingRequest) {
+      return existingRequest;
     }
-
-    return monthData;
-  } catch (error) {
-    console.error(`[FirestoreCache] Erro ao buscar mês ${monthKey}:`, error);
-    // Em caso de erro de rede, tenta retornar dados expirados da memória
-    const fallback = memoryCache.get(key);
-    return fallback ? fallback.data : {};
   }
+
+  // 4. Busca no Firestore
+  const requestPromise = (async () => {
+    try {
+      const colRef = collection(db, 'users', userId, 'monthly_records', monthKey, 'items');
+      const snap = await getDocs(colRef);
+      const monthData: Record<string, any> = {};
+
+      snap.forEach(docSnap => {
+        monthData[docSnap.id] = docSnap.data();
+      });
+
+      const entry: CacheEntry = {
+        timestamp: Date.now(),
+        data: monthData,
+      };
+
+      // Atualiza caches
+      memoryCache.set(key, entry);
+      if (typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.setItem(key, JSON.stringify(entry));
+        } catch {
+          // Ignora quota cheia
+        }
+      }
+
+      return monthData;
+    } catch (error) {
+      console.error(`[FirestoreCache] Erro ao buscar mês ${monthKey}:`, error);
+      // Em caso de erro de rede, tenta retornar dados expirados da memória
+      const fallback = memoryCache.get(key);
+      return fallback ? fallback.data : {};
+    } finally {
+      inFlightRequests.delete(key);
+    }
+  })();
+
+  inFlightRequests.set(key, requestPromise);
+  return requestPromise;
 }
 
 /**

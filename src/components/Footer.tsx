@@ -1,19 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
 import { useUser } from "@/firebase";
 import { ExternalLink, MessageCircle } from "lucide-react";
 
 export function Footer() {
-  const { user } = useUser();
-  const [mounted, setMounted] = useState(false);
+  const { user, isUserLoading } = useUser();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Previne erro de hidratação: não renderiza nada no servidor ou no primeiro passo do cliente
-  if (!mounted || !user || user.isAnonymous) return null;
+  if (isUserLoading || !user || user.isAnonymous) return null;
 
   return (
     <footer className="w-full px-6 py-8 border-t border-border mt-auto bg-transparent print:hidden">

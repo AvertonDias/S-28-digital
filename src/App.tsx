@@ -1,47 +1,106 @@
-import React from 'react';
+import React, { Component, Suspense, lazy, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { ClientLayout } from '@/components/ClientLayout';
-import { motion, AnimatePresence } from 'motion/react';
+import { Loader2 } from 'lucide-react';
+import { normalizePathname, routeLoaders } from '@/route-loaders';
 
-import Home from '@/app/page';
-import ForgotPassword from '@/app/forgot-password/page';
-import Guest from '@/app/guest/[token]/page';
-import Helpers from '@/app/helpers/page';
-import History from '@/app/history/page';
-import InventoryReport from '@/app/inventory-report/page';
-import Login from '@/app/login/page';
-import MagazineDisplay from '@/app/magazine-display/page';
-import OrderForm from '@/app/order-form/page';
-import OrderSchedule from '@/app/order-schedule/page';
-import Posters from '@/app/posters/page';
-import PublicPostersPage from '@/app/posters/public/[userId]/page';
-import Profile from '@/app/profile/page';
-import Register from '@/app/register/page';
-import S60 from '@/app/s60/page';
-import SpecialOrders from '@/app/special-orders/page';
-import Stats from '@/app/stats/page';
-import NotFound from '@/app/not-found';
+const Home = lazy(routeLoaders.home);
+const ForgotPassword = lazy(routeLoaders.forgotPassword);
+const Guest = lazy(routeLoaders.guest);
+const Helpers = lazy(routeLoaders.helpers);
+const History = lazy(routeLoaders.history);
+const InventoryReport = lazy(routeLoaders.inventoryReport);
+const Login = lazy(routeLoaders.login);
+const MagazineDisplay = lazy(routeLoaders.magazineDisplay);
+const OrderForm = lazy(routeLoaders.orderForm);
+const OrderSchedule = lazy(routeLoaders.orderSchedule);
+const Posters = lazy(routeLoaders.posters);
+const PublicPostersPage = lazy(routeLoaders.publicPosters);
+const Profile = lazy(routeLoaders.profile);
+const Register = lazy(routeLoaders.register);
+const S60 = lazy(routeLoaders.s60);
+const SpecialOrders = lazy(routeLoaders.specialOrders);
+const Stats = lazy(routeLoaders.stats);
+const NotFound = lazy(routeLoaders.notFound);
 
-function Router() {
-  const pathname = usePathname();
+const EMPTY_PROMISE = Promise.resolve({});
 
-  // Handle dynamic guest route: /guest/[token]
-  if (pathname.startsWith('/guest/')) {
-    const token = pathname.replace('/guest/', '');
+function RouteFallback() {
+  return (
+    <div className="flex-1 flex flex-col items-center justify-center min-h-[50vh] gap-3 p-4">
+      <Loader2 className="h-7 w-7 animate-spin text-primary" />
+      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+        Carregando...
+      </p>
+    </div>
+  );
+}
+
+class RouteErrorBoundary extends Component<
+  { children: ReactNode; resetKey: string },
+  { hasError: boolean }
+> {
+  constructor(props: { children: ReactNode; resetKey: string }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps: { resetKey: string }) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error('Erro ao carregar página:', error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex-1 flex flex-col items-center justify-center min-h-[60vh] gap-4 p-6 text-center">
+          <p className="text-sm font-black uppercase tracking-wider text-foreground">
+            Não foi possível carregar esta tela
+          </p>
+          <p className="text-xs text-muted-foreground max-w-sm">
+            Verifique sua conexão ou recarregue o aplicativo para tentar novamente.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-black uppercase tracking-widest shadow-sm hover:opacity-90"
+          >
+            Recarregar
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function Router({ pathname }: { pathname: string }) {
+  const normalized = normalizePathname(pathname);
+
+  if (normalized.startsWith('/guest/')) {
+    const token = normalized.replace('/guest/', '');
     return <Guest token={token} />;
   }
 
-  // Handle dynamic public posters route: /posters/public/[userId], /cartazes/public/[userId], /public-posters/[userId]
-  if (pathname.startsWith('/posters/public/') || pathname.startsWith('/cartazes/public/')) {
-    const userId = pathname.replace(/^\/(posters|cartazes)\/public\//, '').split('?')[0];
+  if (normalized.startsWith('/posters/public/') || normalized.startsWith('/cartazes/public/')) {
+    const userId = normalized.replace(/^\/(posters|cartazes)\/public\//, '');
     return <PublicPostersPage userId={userId} />;
   }
-  if (pathname.startsWith('/public-posters/')) {
-    const userId = pathname.replace('/public-posters/', '').split('?')[0];
+  if (normalized.startsWith('/public-posters/')) {
+    const userId = normalized.replace('/public-posters/', '');
     return <PublicPostersPage userId={userId} />;
   }
 
-  switch (pathname) {
+  switch (normalized) {
     case '/':
       return <Home />;
     case '/login':
@@ -53,7 +112,7 @@ function Router() {
     case '/helpers':
       return <Helpers />;
     case '/history':
-      return <History params={Promise.resolve({})} searchParams={Promise.resolve({})} />;
+      return <History params={EMPTY_PROMISE} searchParams={EMPTY_PROMISE} />;
     case '/inventory-report':
       return <InventoryReport />;
     case '/magazine-display':
@@ -82,18 +141,13 @@ export default function App() {
   const pathname = usePathname();
   return (
     <ClientLayout>
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={pathname}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.15, ease: 'easeOut' }}
-          className="flex-1 flex flex-col"
-        >
-          <Router />
-        </motion.div>
-      </AnimatePresence>
+      <div className="flex-1 flex flex-col">
+        <RouteErrorBoundary resetKey={pathname}>
+          <Suspense fallback={<RouteFallback />}>
+            <Router pathname={pathname} />
+          </Suspense>
+        </RouteErrorBoundary>
+      </div>
     </ClientLayout>
   );
 }

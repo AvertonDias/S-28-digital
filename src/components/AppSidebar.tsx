@@ -39,22 +39,16 @@ export function AppSidebar() {
   const { user, isUserLoading } = useUser();
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const helperInviteRef = useMemoFirebase(() => {
-    if (!db || !user) return null;
+    if (!db || !user || user.isAnonymous) return null;
     return doc(db, 'invites', user.uid);
   }, [db, user]);
 
   const { data: helperInvite } = useDoc(helperInviteRef);
   const isHelper = !!helperInvite;
 
-  // Previne erro de hidratação: o estado de autenticação só é conhecido no cliente
-  if (!mounted || isUserLoading || !user || user.isAnonymous) return null;
+  if (isUserLoading || !user || user.isAnonymous) return null;
 
   const navItems = [
     { href: '/', label: 'Painel Principal', icon: LayoutGrid },

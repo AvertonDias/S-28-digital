@@ -1,13 +1,22 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 
 const NAV_EVENT = 'app-navigation-change';
 
+function getCurrentPathname() {
+  return typeof window !== 'undefined' ? window.location.pathname : '/';
+}
+
+function getCurrentSearch() {
+  return typeof window !== 'undefined' ? window.location.search : '';
+}
+
 export function usePathname() {
-  const [pathname, setPathname] = useState(window.location.pathname);
+  const [pathname, setPathname] = useState(getCurrentPathname);
 
   useEffect(() => {
     const handleNavChange = () => {
-      setPathname(window.location.pathname);
+      const next = getCurrentPathname();
+      setPathname((prev) => (prev === next ? prev : next));
     };
 
     window.addEventListener(NAV_EVENT, handleNavChange);
@@ -23,35 +32,53 @@ export function usePathname() {
 }
 
 export function useRouter() {
-  const push = (href: string) => {
+  const push = useCallback((href: string) => {
+    if (typeof window === 'undefined') return;
+    const current = window.location.pathname + window.location.search;
+    if (current === href) return;
+    const prevPath = window.location.pathname;
     window.history.pushState({}, '', href);
     window.dispatchEvent(new Event(NAV_EVENT));
-  };
+    if (prevPath !== window.location.pathname) {
+      window.scrollTo(0, 0);
+    }
+  }, []);
 
-  const replace = (href: string) => {
+  const replace = useCallback((href: string) => {
+    if (typeof window === 'undefined') return;
+    const current = window.location.pathname + window.location.search;
+    if (current === href) return;
+    const prevPath = window.location.pathname;
     window.history.replaceState({}, '', href);
     window.dispatchEvent(new Event(NAV_EVENT));
-  };
+    if (prevPath !== window.location.pathname) {
+      window.scrollTo(0, 0);
+    }
+  }, []);
 
-  const back = () => {
-    window.history.back();
-  };
+  const back = useCallback(() => {
+    if (typeof window !== 'undefined') window.history.back();
+  }, []);
 
-  const forward = () => {
-    window.history.forward();
-  };
+  const forward = useCallback(() => {
+    if (typeof window !== 'undefined') window.history.forward();
+  }, []);
 
-  const prefetch = () => {};
+  const prefetch = useCallback(() => {}, []);
 
-  return { push, replace, back, forward, prefetch };
+  return useMemo(
+    () => ({ push, replace, back, forward, prefetch }),
+    [push, replace, back, forward, prefetch]
+  );
 }
 
 export function useSearchParams() {
-  const [searchParams, setSearchParams] = useState(new URLSearchParams(window.location.search));
+  const [search, setSearch] = useState(getCurrentSearch);
 
   useEffect(() => {
     const handleNavChange = () => {
-      setSearchParams(new URLSearchParams(window.location.search));
+      const next = getCurrentSearch();
+      setSearch((prev) => (prev === next ? prev : next));
     };
 
     window.addEventListener(NAV_EVENT, handleNavChange);
@@ -63,5 +90,6 @@ export function useSearchParams() {
     };
   }, []);
 
-  return searchParams;
+  return useMemo(() => new URLSearchParams(search), [search]);
 }
+

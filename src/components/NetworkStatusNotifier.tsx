@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useToast } from '@/hooks/use-toast';
-import { Wifi, WifiOff } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
+import { WifiOff } from 'lucide-react';
 
 export function NetworkStatusNotifier() {
-  const { toast } = useToast();
-  const [isOnline, setIsOnline] = useState<boolean>(true);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -38,7 +39,7 @@ export function NetworkStatusNotifier() {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [toast]);
+  }, []);
 
   if (isOnline) return null;
 
