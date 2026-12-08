@@ -197,12 +197,13 @@ export function RequestItemDialog({
       invalidateMonthCache(activeUid, targetMonthKey, { id: item.id, received: newTotalReceived });
 
       const targetLabel = formatMonthLabel(targetMonthKey);
+      const redirectedToNextMonth = targetMonthKey !== monthKey;
       toast({
         title: "Pedido recebido!",
-        description:
-          targetMonthKey !== monthKey
-            ? `Como ${formatMonthLabel(monthKey)} já foi finalizado, as ${finalQty} un. foram registradas como recebidas em ${targetLabel}.`
-            : `Foram registradas ${finalQty} un. entregues e adicionadas ao inventário de ${targetLabel}.`,
+        description: redirectedToNextMonth
+          ? `Como ${formatMonthLabel(monthKey)} já foi finalizado, as ${finalQty} un. foram registradas como recebidas em ${targetLabel}.`
+          : `Foram registradas ${finalQty} un. entregues e adicionadas ao inventário de ${targetLabel}.`,
+        duration: redirectedToNextMonth ? 12000 : 5000,
       });
 
       setWasReceiptConfirmed(true);
