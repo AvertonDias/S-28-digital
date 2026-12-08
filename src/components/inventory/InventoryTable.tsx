@@ -58,7 +58,8 @@ import { cn, formatNumber } from "@/lib/utils";
 import { 
   useFirestore, 
   useUser, 
-  useCollection, 
+  useCollection,
+  useDoc,
   useMemoFirebase,
   setDocumentNonBlocking
 } from '@/firebase';
@@ -110,6 +111,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
 
   const displayMonth = selectedMonth;
   const monthKey = format(displayMonth, 'yyyy-MM');
+  const nextMonthKey = format(addMonths(displayMonth, 1), 'yyyy-MM');
   const prevMonthKey = format(subMonths(displayMonth, 1), 'yyyy-MM');
   const monthName = format(displayMonth, 'MMMM yyyy', { locale: ptBR });
   
@@ -176,6 +178,14 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
   }, [db, activeUid, monthKey]);
 
   const { data: remoteItems } = useCollection(monthItemsQuery);
+
+  const monthRecordRef = useMemoFirebase(() => {
+    if (!db || !activeUid || !monthKey) return null;
+    return doc(db, 'users', activeUid, 'monthly_records', monthKey);
+  }, [db, activeUid, monthKey]);
+
+  const { data: monthRecord } = useDoc(monthRecordRef);
+  const isMonthFinalized = !!monthRecord?.finalized;
 
   const customDefMap = useMemo(() => {
     const map = new Map<string, any>();
@@ -275,6 +285,16 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
     });
     return combined;
   }, [customDefMap, remoteItemsMap, customDefinitions, prevMonthItems, localData, historicalMinStock]);
+
+  const hasFilledMonthData = useMemo(() => {
+    return items.some(
+      (i) =>
+        !i.isCategory &&
+        ((i.current !== null && i.current !== undefined) || (Number(i.received) || 0) > 0)
+    );
+  }, [items]);
+
+  const isMonthClosedForReceipts = isMonthFinalized && hasFilledMonthData;
 
   const filteredItems = useMemo(() => {
     const matches = items.filter(item => !item.isCategory).filter(item => {
@@ -382,6 +402,15 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
     }
   };
 
+  const markMonthAsFinalized = useCallback(() => {
+    if (!monthRecordRef) return;
+    setDocumentNonBlocking(monthRecordRef, {
+      finalized: true,
+      finalizedAt: new Date().toISOString(),
+      monthKey,
+    }, { merge: true });
+  }, [monthRecordRef, monthKey]);
+
   const handleFinalize = () => {
     const suspiciousItems = items.filter(item => 
       !item.isCategory && 
@@ -392,6 +421,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
     if (suspiciousItems.length > 0) {
       setItemsToConfirmZero(suspiciousItems);
     } else {
+      markMonthAsFinalized();
       toast({
         title: "Inventário Finalizado!",
         description: "Todos os itens foram verificados e preenchidos corretamente.",
@@ -688,6 +718,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                           const currentList = itemsToConfirmZero || [];
                           const nextList = currentList.filter(i => i.id !== item.id);
                           if (nextList.length === 0) {
+                            markMonthAsFinalized();
                             setItemsToConfirmZero(null);
                             unlockBody();
                             toast({
@@ -721,6 +752,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                     handleUpdateItem(item.id, 'current', 0);
                   });
                 }
+                markMonthAsFinalized();
                 setItemsToConfirmZero(null);
                 unlockBody();
                 toast({
@@ -819,6 +851,8 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
           targetUserId={targetUserId}
           isForced={isForcedRequest}
           monthKey={monthKey}
+          nextMonthKey={nextMonthKey}
+          isMonthFinalized={isMonthClosedForReceipts}
         />
       )}
     </div>

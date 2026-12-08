@@ -24,14 +24,15 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFirestore, useUser, setDocumentNonBlocking, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from '@/firebase';
-import { doc, collection } from 'firebase/firestore';
+import { doc, collection, getDoc } from 'firebase/firestore';
 import { InventoryItem, ItemRequest } from '@/app/types/inventory';
-import { PackageSearch, CheckCircle2, Truck, PlusCircle, Hash, StickyNote, Trash2, History, CalendarDays, X, AlertTriangle } from 'lucide-react';
+import { PackageSearch, CheckCircle2, Truck, PlusCircle, Hash, StickyNote, Trash2, History, CalendarDays, X, AlertTriangle, Info } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import { invalidateMonthCache } from '@/lib/monthly-records-cache';
 
 interface RequestItemDialogProps {
   item: InventoryItem | null;
@@ -39,9 +40,19 @@ interface RequestItemDialogProps {
   targetUserId?: string;
   isForced?: boolean;
   monthKey: string;
+  nextMonthKey?: string;
+  isMonthFinalized?: boolean;
 }
 
-export function RequestItemDialog({ item, onClose, targetUserId, isForced = false, monthKey }: RequestItemDialogProps) {
+export function RequestItemDialog({
+  item,
+  onClose,
+  targetUserId,
+  isForced = false,
+  monthKey,
+  nextMonthKey,
+  isMonthFinalized = false,
+}: RequestItemDialogProps) {
   const { user } = useUser();
   const db = useFirestore();
   const { toast } = useToast();
@@ -127,44 +138,79 @@ export function RequestItemDialog({ item, onClose, targetUserId, isForced = fals
     setRequestNotes('');
     setRequestDate(format(new Date(), 'yyyy-MM-dd'));
     setIsLoading(false);
+    onClose();
   };
 
-  const handleMarkAsReceived = (req: ItemRequest) => {
-    if (!activeUid || !db || !item) return;
+  const targetMonthKey = isMonthFinalized && nextMonthKey ? nextMonthKey : monthKey;
 
-    const finalQty = Number(receiveQuantity) || req.quantity;
-    const reqDocRef = doc(db, 'users', activeUid, 'inventory', item.id, 'requests', req.id);
-    const finalDate = new Date(receiveDate + 'T12:00:00');
+  const formatMonthLabel = (key: string) => {
+    const [y, m] = key.split('-').map(Number);
+    if (!y || !m) return key;
+    return format(new Date(y, m - 1, 1), 'MMMM/yyyy', { locale: ptBR });
+  };
 
-    setDocumentNonBlocking(reqDocRef, {
-      status: 'received',
-      receivedAt: finalDate.toISOString(),
-      quantity: finalQty
-    }, { merge: true });
+  const handleMarkAsReceived = async (req: ItemRequest) => {
+    if (!activeUid || !db || !item || isLoading) return;
 
-    const itemDocRef = doc(db, 'users', activeUid, 'inventory', item.id);
-    setDocumentNonBlocking(itemDocRef, {
-      pendingRequestsCount: Math.max(0, pendingRequests.length - 1),
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
+    setIsLoading(true);
+    try {
+      const finalQty = Number(receiveQuantity) || req.quantity;
+      const reqDocRef = doc(db, 'users', activeUid, 'inventory', item.id, 'requests', req.id);
+      const finalDate = new Date(receiveDate + 'T12:00:00');
 
-    const currentReceivedInInventory = Number(item.received) || 0;
-    const newTotalReceived = currentReceivedInInventory + finalQty;
-    
-    const monthlyItemDocRef = doc(db, 'users', activeUid, 'monthly_records', monthKey, 'items', item.id);
-    setDocumentNonBlocking(monthlyItemDocRef, {
-      received: newTotalReceived,
-      id: item.id,
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
+      setDocumentNonBlocking(reqDocRef, {
+        status: 'received',
+        receivedAt: finalDate.toISOString(),
+        quantity: finalQty
+      }, { merge: true });
 
-    toast({
-      title: "Pedido recebido!",
-      description: `Foram registradas ${finalQty} un. entregues e adicionadas ao inventário de ${monthKey}.`,
-    });
+      const itemDocRef = doc(db, 'users', activeUid, 'inventory', item.id);
+      setDocumentNonBlocking(itemDocRef, {
+        pendingRequestsCount: Math.max(0, pendingRequests.length - 1),
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
 
-    setWasReceiptConfirmed(true);
-    setConfirmingRequestId(null);
+      const monthlyItemDocRef = doc(db, 'users', activeUid, 'monthly_records', targetMonthKey, 'items', item.id);
+
+      let currentReceivedInTarget = 0;
+      if (targetMonthKey === monthKey) {
+        currentReceivedInTarget = Number(item.received) || 0;
+      } else {
+        try {
+          const targetSnap = await getDoc(monthlyItemDocRef);
+          if (targetSnap.exists()) {
+            currentReceivedInTarget = Number(targetSnap.data()?.received) || 0;
+          }
+        } catch {
+          currentReceivedInTarget = 0;
+        }
+      }
+
+      const newTotalReceived = currentReceivedInTarget + finalQty;
+
+      setDocumentNonBlocking(monthlyItemDocRef, {
+        received: newTotalReceived,
+        id: item.id,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+
+      invalidateMonthCache(activeUid, targetMonthKey, { id: item.id, received: newTotalReceived });
+
+      const targetLabel = formatMonthLabel(targetMonthKey);
+      toast({
+        title: "Pedido recebido!",
+        description:
+          targetMonthKey !== monthKey
+            ? `Como ${formatMonthLabel(monthKey)} já foi finalizado, as ${finalQty} un. foram registradas como recebidas em ${targetLabel}.`
+            : `Foram registradas ${finalQty} un. entregues e adicionadas ao inventário de ${targetLabel}.`,
+      });
+
+      setWasReceiptConfirmed(true);
+      setConfirmingRequestId(null);
+      onClose();
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const confirmDeleteRequest = () => {
@@ -304,7 +350,21 @@ export function RequestItemDialog({ item, onClose, targetUserId, isForced = fals
                                 <Input type="date" value={receiveDate} onChange={(e) => setReceiveDate(e.target.value)} className="h-9 text-xs font-bold" />
                               </div>
                             </div>
-                            <Button size="sm" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase text-[10px] tracking-widest h-9" onClick={() => handleMarkAsReceived(req)}>
+                            {targetMonthKey !== monthKey && (
+                              <div className="flex items-start gap-2 rounded-md bg-blue-50 border border-blue-200 p-2 text-[10px] font-bold text-blue-800 text-left">
+                                <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-blue-600" />
+                                <span>
+                                  Mês atual já finalizado: o recebimento será lançado em{" "}
+                                  <strong className="uppercase">{formatMonthLabel(targetMonthKey)}</strong>.
+                                </span>
+                              </div>
+                            )}
+                            <Button
+                              size="sm"
+                              disabled={isLoading}
+                              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase text-[10px] tracking-widest h-9"
+                              onClick={() => handleMarkAsReceived(req)}
+                            >
                               Confirmar Recebimento
                             </Button>
                           </div>
