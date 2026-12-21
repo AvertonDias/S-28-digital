@@ -4,11 +4,18 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFirestore, useUser, useCollection, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking, useDoc } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, query, where } from 'firebase/firestore';
 import { Copy, Plus, Trash2, Users, LinkIcon, CheckCircle2, AlertTriangle, Share2, MessageCircle, Send, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useRouter } from 'next/navigation';
+import {
+  createInviteExpiryTimestamp,
+  generateSecureInviteToken,
+  getInviteExpiryMs,
+  isInviteExpired,
+  isStrongInviteToken,
+} from '@/lib/invite-token';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -80,6 +87,10 @@ function HelperCard({
     ? (helperUserData?.name || "Ajudante Conectado") 
     : (helperUserData?.name || invite.helperName || invite.label);
 
+  const expiryMs = getInviteExpiryMs(invite);
+  const isLegacyOrExpired = isPending && (!isStrongInviteToken(invite.id) || isInviteExpired(invite));
+  const formattedExpiry = expiryMs ? new Date(expiryMs).toLocaleDateString('pt-BR') : null;
+
   return (
     <Card className="overflow-hidden border-l-4 border-l-primary hover:shadow-md transition-shadow">
       <CardContent className="p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -93,21 +104,33 @@ function HelperCard({
           </p>
           <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter leading-none">
             {isPending ? "Link enviado em" : "Ajudando desde"} {new Date(invite.createdAt).toLocaleDateString('pt-BR')}
+            {isPending && formattedExpiry && !isLegacyOrExpired && ` • Expira em ${formattedExpiry}`}
           </p>
+          {isLegacyOrExpired && (
+            <p className="text-[9px] font-black uppercase text-amber-700 tracking-tight">
+              Convite expirado ou antigo — remova e gere um novo
+            </p>
+          )}
           {!isPending && invite.helperId && (
             <HelperPresence userId={invite.helperId} />
           )}
         </div>
         <div className="flex items-center gap-2">
           {isPending ? (
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="gap-2 h-9 text-[10px] font-black uppercase tracking-widest bg-white border-primary/30 text-primary hover:bg-primary/10"
-              onClick={() => onShare(invite.id)}
-            >
-              <Share2 className="h-3.5 w-3.5" /> Compartilhar Convite
-            </Button>
+            isLegacyOrExpired ? (
+              <div className="bg-amber-50 text-amber-800 text-[9px] font-black uppercase tracking-widest px-3 py-2 rounded-lg border border-amber-200 h-9 flex items-center">
+                Expirado
+              </div>
+            ) : (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="gap-2 h-9 text-[10px] font-black uppercase tracking-widest bg-white border-primary/30 text-primary hover:bg-primary/10"
+                onClick={() => onShare(invite.id)}
+              >
+                <Share2 className="h-3.5 w-3.5" /> Compartilhar Convite
+              </Button>
+            )
           ) : (
             <div className="bg-accent/10 text-accent-foreground text-[9px] font-black uppercase tracking-widest px-3 py-2 rounded-lg border border-accent/20 h-9 flex items-center">
               Conectado
@@ -118,7 +141,7 @@ function HelperCard({
             size="icon" 
             className="h-9 w-9 text-destructive hover:bg-destructive/10 transition-colors"
             onClick={() => onDelete(invite.id)}
-            title="Remover Ajudante"
+            title={isPending ? "Revogar Convite" : "Remover Ajudante"}
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -163,9 +186,10 @@ export default function HelpersPage() {
   }, [currentUser, isUserLoading, router, helperInvite, isCheckingRole]);
 
   const invitesQuery = useMemoFirebase(() => {
-    if (!db || !currentUser) return null;
-    return collection(db, 'invites');
-  }, [db, currentUser]);
+    if (!db || !currentUser || isCheckingRole) return null;
+    if (helperInvite && helperInvite.ownerId !== currentUser.uid) return null;
+    return query(collection(db, 'invites'), where('ownerId', '==', currentUser.uid));
+  }, [db, currentUser, isCheckingRole, helperInvite]);
 
   const { data: allInvites } = useCollection(invitesQuery);
   
@@ -196,7 +220,7 @@ export default function HelpersPage() {
   const handleCreateInvite = () => {
     if (!currentUser || !db) return;
 
-    const tokenId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    const tokenId = generateSecureInviteToken();
     const inviteRef = doc(db, 'invites', tokenId);
 
     setDocumentNonBlocking(inviteRef, {
@@ -205,13 +229,15 @@ export default function HelpersPage() {
       ownerName: currentUser.displayName || currentUser.email?.split('@')[0] || 'Dono',
       ownerCongregation: userProfile?.congregation || '',
       label: 'Aguardando cadastro...',
-      createdAt: new Date().toISOString()
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      expiresAt: createInviteExpiryTimestamp(),
     }, { merge: true });
 
     setShareTokenId(tokenId);
     toast({
       title: "Link de acesso gerado!",
-      description: "Compartilhe a mensagem do convite com seu ajudante.",
+      description: "Válido por 7 dias e para uso único. Compartilhe com seu ajudante.",
     });
   };
 

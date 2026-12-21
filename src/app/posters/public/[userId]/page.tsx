@@ -151,10 +151,10 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
   const [suggestionFilter, setSuggestionFilter] = useState<'todas' | 'futuras' | 'passadas' | 'no-acervo' | 'falta-acervo'>('todas');
   const [suggestionSearch, setSuggestionSearch] = useState('');
 
-  // Perfil do proprietário para exibir a congregação
+  // Metadado público mínimo para exibir o nome da congregação sem expor perfil privado
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !userId) return null;
-    return doc(db, 'users', userId);
+    return doc(db, 'users', userId, 'public_meta', 'posters');
   }, [db, userId]);
 
   const { data: userProfile, isLoading: isProfileLoading } = useDoc(userProfileRef);

@@ -15,8 +15,8 @@ let cachedSdks: { firebaseApp: FirebaseApp; auth: Auth; firestore: Firestore } |
 
 function resolveFirebaseConfig() {
   const envConfig =
-    typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_FIREBASE_CONFIG
-      ? process.env.NEXT_PUBLIC_FIREBASE_CONFIG
+    typeof import.meta !== 'undefined' && import.meta.env?.VITE_FIREBASE_CONFIG
+      ? import.meta.env.VITE_FIREBASE_CONFIG
       : undefined;
 
   if (envConfig) {

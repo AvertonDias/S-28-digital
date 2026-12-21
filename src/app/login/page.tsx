@@ -13,6 +13,8 @@ import { useAuth, useUser } from "@/firebase";
 import { initiateEmailSignIn, initiateGoogleSignIn, initiatePasswordReset } from "@/firebase/non-blocking-login";
 import { useToast } from "@/hooks/use-toast";
 import { Lock, Mail } from "lucide-react";
+import { sanitizeInternalRedirect, extractGuestTokenFromRedirect } from "@/lib/safe-redirect";
+import { isValidInviteIdFormat } from "@/lib/invite-token";
 
 function LoginForm() {
   const [email, setEmail] = useState('');
@@ -28,7 +30,11 @@ function LoginForm() {
   const router = useRouter();
   const { toast } = useToast();
   const searchParams = useSearchParams();
-  const token = searchParams.get('token');
+  const rawToken = searchParams.get('token');
+  const token = isValidInviteIdFormat(rawToken) ? rawToken : null;
+  const safeRedirect = sanitizeInternalRedirect(searchParams.get('redirect'));
+  const guestToken = extractGuestTokenFromRedirect(safeRedirect);
+  const hasInviteContext = Boolean(token || guestToken);
 
   const getLockKey = (e: string) => `login_attempts_${e.trim().toLowerCase()}`;
 
@@ -68,14 +74,18 @@ function LoginForm() {
 
   useEffect(() => {
     if (user && !user.isAnonymous) {
-      const pendingToken = localStorage.getItem('pending_invite_token');
-      if (pendingToken) {
-        router.push(`/?token=${pendingToken}`);
+      const storedToken = localStorage.getItem('pending_invite_token');
+      const pendingToken = isValidInviteIdFormat(storedToken) ? storedToken : null;
+
+      if (safeRedirect) {
+        router.replace(safeRedirect);
+      } else if (pendingToken) {
+        router.replace(`/?token=${encodeURIComponent(pendingToken)}`);
       } else {
-        router.push('/');
+        router.replace('/');
       }
     }
-  }, [user, router]);
+  }, [user, router, safeRedirect]);
 
   const handleAuthError = (error: any) => {
     if (error.code === 'auth/popup-closed-by-user') {
@@ -308,11 +318,11 @@ function LoginForm() {
         </div>
         <CardTitle className="text-2xl font-black uppercase tracking-tight">Entrar</CardTitle>
         <CardDescription className="uppercase text-[10px] font-bold tracking-widest text-muted-foreground">
-          {token ? "Entre para aceitar seu convite" : "S-28 DIGITAL: GESTÃO INTELIGENTE"}
+          {hasInviteContext ? "Entre para aceitar seu convite" : "S-28 DIGITAL: GESTÃO INTELIGENTE"}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {token && (
+        {hasInviteContext && (
           <div className="p-3 bg-primary/10 rounded-lg flex items-start gap-2 border border-primary/20">
             <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
             <p className="text-[10px] font-bold uppercase leading-tight text-primary">
@@ -425,7 +435,19 @@ function LoginForm() {
       </CardContent>
       <CardFooter className="flex justify-center border-t border-muted/50 bg-neutral-50/50 py-4">
         <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
-          Não tem uma conta? <Link href={`/register${token ? `?token=${token}` : ''}`} className="text-primary hover:underline ml-1">Cadastre-se</Link>
+          Não tem uma conta?{' '}
+          <Link
+            href={
+              token
+                ? `/register?token=${encodeURIComponent(token)}`
+                : safeRedirect
+                  ? `/register?redirect=${encodeURIComponent(safeRedirect)}`
+                  : '/register'
+            }
+            className="text-primary hover:underline ml-1"
+          >
+            Cadastre-se
+          </Link>
         </p>
       </CardFooter>
     </Card>

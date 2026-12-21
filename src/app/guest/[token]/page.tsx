@@ -4,13 +4,19 @@ import React, { useEffect, useState } from 'react';
 import { HistoryTable } from "@/components/inventory/HistoryTable";
 import { BookOpen, ShieldCheck, FileDown, AlertTriangle, Loader2 } from "lucide-react";
 import { useFirestore, useDoc, useMemoFirebase, useUser, setDocumentNonBlocking } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { doc, Timestamp } from 'firebase/firestore';
 import { Button } from "@/components/ui/button";
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import { format } from 'date-fns';
 import { cleanOklabForHtml2Canvas } from "@/lib/utils";
+import {
+  isInviteClaimedByOther,
+  isInviteExpired,
+  isStrongInviteToken,
+  isValidInviteIdFormat,
+} from "@/lib/invite-token";
 
 export default function GuestHistoryPage(props: {
   params?: Promise<{ token: string }> | { token: string };
@@ -54,21 +60,39 @@ export default function GuestHistoryPage(props: {
 
   useEffect(() => {
     if (!isUserLoading && !guestUser) {
-      router.push(`/login?redirect=/guest/${currentToken}`);
+      const safeGuestTarget = isValidInviteIdFormat(currentToken)
+        ? `/login?redirect=${encodeURIComponent(`/guest/${currentToken}`)}`
+        : '/login';
+      router.push(safeGuestTarget);
     }
   }, [guestUser, isUserLoading, router, currentToken]);
 
   const inviteRef = useMemoFirebase(() => {
-    if (!db || !currentToken) return null;
+    if (!db || !currentToken || !isValidInviteIdFormat(currentToken) || !guestUser || guestUser.isAnonymous) return null;
     return doc(db, 'invites', currentToken);
-  }, [db, currentToken]);
+  }, [db, currentToken, guestUser]);
 
   const { data: invite, isLoading, error } = useDoc(inviteRef);
 
-  // LOGICA PARA EVITAR LOOP INFINITO: Só vincula se não estiver vinculado ou se os dados mudarem
+  const isLegacyOrExpiredForNewHelper = Boolean(
+    invite &&
+    guestUser &&
+    guestUser.uid !== invite.ownerId &&
+    invite.helperId !== guestUser.uid &&
+    (!isStrongInviteToken(currentToken) || isInviteExpired(invite))
+  );
+
+  // LOGICA PARA EVITAR LOOP INFINITO: Só vincula se convite for forte, válido e não expirado
   useEffect(() => {
     if (invite && guestUser && !guestUser.isAnonymous && db) {
+      if (isInviteClaimedByOther(invite, guestUser.uid)) {
+        return;
+      }
       if (guestUser.uid !== invite.ownerId) {
+        if (!isStrongInviteToken(currentToken) || isInviteExpired(invite)) {
+          return;
+        }
+
         const helperUidDocRef = doc(db, 'invites', guestUser.uid);
         
         // Verifica se já existe um registro atualizado recentemente para este ajudante nesta sessão
@@ -78,22 +102,26 @@ export default function GuestHistoryPage(props: {
 
         if (shouldSync) {
           const helperName = guestUser.displayName || guestUser.email?.split('@')[0] || 'Ajudante Conectado';
+          const nowIso = new Date().toISOString();
           
           setDocumentNonBlocking(helperUidDocRef, {
             id: guestUser.uid,
             ownerId: invite.ownerId,
-            ownerName: invite.ownerName,
+            ownerName: invite.ownerName || 'Irmão Responsável',
             helperId: guestUser.uid,
             label: helperName,
             tokenUsed: invite.id,
-            updatedAt: new Date().toISOString()
+            updatedAt: nowIso
           }, { merge: true });
 
-          if (invite.label === 'Aguardando cadastro...') {
+          if (!invite.helperId || invite.label === 'Aguardando cadastro...') {
             const tokenDocRef = doc(db, 'invites', invite.id);
             setDocumentNonBlocking(tokenDocRef, {
               label: helperName,
-              helperId: guestUser.uid
+              helperId: guestUser.uid,
+              status: 'accepted',
+              usedAt: Timestamp.now(),
+              updatedAt: nowIso
             }, { merge: true });
           }
 
@@ -101,7 +129,7 @@ export default function GuestHistoryPage(props: {
         }
       }
     }
-  }, [invite, guestUser, db]);
+  }, [invite, guestUser, db, currentToken]);
 
   const handleDownloadPDF = async () => {
     if (isDownloading) return;
@@ -232,7 +260,7 @@ export default function GuestHistoryPage(props: {
 
   if (!guestUser) return null;
 
-  if (error || !invite) {
+  if (error || !invite || isLegacyOrExpiredForNewHelper || isInviteClaimedByOther(invite, guestUser.uid)) {
     return (
       <div className="min-h-screen items-center justify-center bg-neutral-100 p-6 flex">
         <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-xl text-center space-y-6">
@@ -240,8 +268,14 @@ export default function GuestHistoryPage(props: {
             <AlertTriangle className="h-12 w-12 text-destructive" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-xl font-black uppercase">Convite Inválido</h1>
-            <p className="text-sm text-muted-foreground">O link de acesso expirou ou foi removido pelo proprietário do inventário.</p>
+            <h1 className="text-xl font-black uppercase">
+              {isLegacyOrExpiredForNewHelper ? "Convite Antigo ou Expirado" : "Convite Inválido"}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {isLegacyOrExpiredForNewHelper
+                ? "Este link de convite expirou (validade de 7 dias) ou é de uma versão antiga. Peça ao responsável para gerar um novo convite na página Ajudantes."
+                : "O link de acesso expirou, já foi utilizado ou foi revogado pelo proprietário do inventário."}
+            </p>
           </div>
           <Button asChild className="w-full uppercase font-bold text-xs" variant="outline">
             <Link href="/">Voltar ao Início</Link>

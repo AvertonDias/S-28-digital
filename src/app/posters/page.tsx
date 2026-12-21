@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   useUser, 
   useFirestore, 
@@ -155,6 +155,25 @@ export default function PostersPage() {
   }, [db, activeUserId]);
 
   const { data: ownerProfile } = useDoc(ownerProfileRef);
+
+  const publicMetaRef = useMemoFirebase(() => {
+    if (!db || !activeUserId) return null;
+    return doc(db, 'users', activeUserId, 'public_meta', 'posters');
+  }, [db, activeUserId]);
+
+  const { data: publicMeta, isLoading: isPublicMetaLoading } = useDoc(publicMetaRef);
+
+  useEffect(() => {
+    if (!db || !user || user.isAnonymous || !activeUserId || !ownerProfile || isPublicMetaLoading) return;
+    const desiredCongregation = (ownerProfile.congregation || '').trim();
+    const currentCongregation = (publicMeta?.congregation || '').trim();
+    if (!publicMeta || desiredCongregation !== currentCongregation) {
+      setDocumentNonBlocking(doc(db, 'users', activeUserId, 'public_meta', 'posters'), {
+        congregation: desiredCongregation,
+        updatedAt: new Date().toISOString(),
+      }, { merge: true });
+    }
+  }, [db, user, activeUserId, ownerProfile, publicMeta, isPublicMetaLoading]);
 
   // Consulta de cartazes no Firestore
   const postersQuery = useMemoFirebase(() => {

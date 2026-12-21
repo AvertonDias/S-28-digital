@@ -102,14 +102,23 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
       });
 
       if (db) {
+        const nowIso = new Date().toISOString();
         const userRef = doc(db, 'users', user.uid);
         setDocumentNonBlocking(userRef, {
           id: user.uid,
           name: name,
           congregation: congregation,
           email: user.email,
-          updatedAt: new Date().toISOString()
+          updatedAt: nowIso
         }, { merge: true });
+
+        if (!isHelper) {
+          const publicMetaRef = doc(db, 'users', user.uid, 'public_meta', 'posters');
+          setDocumentNonBlocking(publicMetaRef, {
+            congregation: congregation.trim(),
+            updatedAt: nowIso
+          }, { merge: true });
+        }
       }
 
       toast({

@@ -1,68 +1,302 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Rede de segurança global: nega tudo por padrão
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
     function isSignedIn() {
       return request.auth != null;
     }
+
+    function isValidId(id) {
+      return id is string &&
+             id.size() > 0 &&
+             id.size() <= 128 &&
+             id != '.' &&
+             id != '..' &&
+             id.matches('^[a-zA-Z0-9_.\\-]+$');
+    }
+
+    // Token criptográfico para novos convites (>= 32 caracteres URL-safe).
+    // Convites antigos fracos (< 32 chars ou sem expiresAt) são impedidos de aceitar novos ajudantes.
+    function isStrongInviteToken(token) {
+      return token is string &&
+             token.size() >= 32 &&
+             token.size() <= 128 &&
+             token.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-    
+
+    // Ajudante legítimo: possui vínculo em /invites/{uid} apontando para ownerId != uid
+    // e (quando helperId existir, preservando compatibilidade com docs legados) helperId == uid.
     function isAuthorizedHelper(ownerId) {
-      return isSignedIn() && 
-             exists(/databases/$(database)/documents/invites/$(request.auth.uid)) && 
-             get(/databases/$(database)/documents/invites/$(request.auth.uid)).data.ownerId == ownerId;
+      return isSignedIn() &&
+             ownerId != request.auth.uid &&
+             exists(/databases/$(database)/documents/invites/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/invites/$(request.auth.uid)).data.ownerId == ownerId &&
+             (!('helperId' in get(/databases/$(database)/documents/invites/$(request.auth.uid)).data) ||
+              get(/databases/$(database)/documents/invites/$(request.auth.uid)).data.helperId == request.auth.uid);
     }
 
-    // Coleção de convites (leitura pública necessária para validação de links, gravação restrita ao proprietário/destinatário)
+    // Dono consultando perfil de seu ajudante aceito em /helpers
+    function isOwnerOfHelper(helperUid) {
+      return isSignedIn() &&
+             helperUid != request.auth.uid &&
+             exists(/databases/$(database)/documents/invites/$(helperUid)) &&
+             get(/databases/$(database)/documents/invites/$(helperUid)).data.ownerId == request.auth.uid &&
+             (!('helperId' in get(/databases/$(database)/documents/invites/$(helperUid)).data) ||
+              get(/databases/$(database)/documents/invites/$(helperUid)).data.helperId == helperUid);
+    }
+
+    function isOwnerOrHelper(userId) {
+      return isOwner(userId) || isAuthorizedHelper(userId);
+    }
+
+    // Criação de convite pendente pelo dono (/invites/{tokenId}, tokenId != ownerUid)
+    // Exige token forte (>= 32 chars) e expiração válida (até 7 dias + pequena margem de relógio).
+    function isValidPendingInviteCreate(tokenId) {
+      let data = request.resource.data;
+      return isStrongInviteToken(tokenId) &&
+             tokenId != request.auth.uid &&
+             data.keys().hasAll(['id', 'ownerId', 'label', 'createdAt', 'expiresAt']) &&
+             data.keys().hasOnly(['id', 'ownerId', 'ownerName', 'ownerCongregation', 'label', 'createdAt', 'expiresAt', 'status']) &&
+             data.id == tokenId &&
+             data.ownerId == request.auth.uid &&
+             data.label == 'Aguardando cadastro...' &&
+             (!('status' in data) || data.status == 'pending') &&
+             data.createdAt is string && data.createdAt.size() <= 64 &&
+             data.expiresAt is timestamp &&
+             data.expiresAt > request.time &&
+             data.expiresAt <= request.time + duration.value(8, 'd') &&
+             (!('ownerName' in data) || (data.ownerName is string && data.ownerName.size() <= 200)) &&
+             (!('ownerCongregation' in data) || (data.ownerCongregation is string && data.ownerCongregation.size() <= 200));
+    }
+
+    // Criação do vínculo aceito pelo convidado (/invites/{helperUid}, docId == auth.uid)
+    // Exige tokenUsed forte, não expirado, existente, pertencente ao ownerId informado,
+    // e não utilizado por outro usuário (uso único).
+    function isValidHelperLinkCreate(docId) {
+      let data = request.resource.data;
+      return docId == request.auth.uid &&
+             data.keys().hasAll(['id', 'ownerId', 'helperId', 'tokenUsed', 'label']) &&
+             data.keys().hasOnly(['id', 'ownerId', 'ownerName', 'helperId', 'label', 'tokenUsed', 'updatedAt', 'createdAt']) &&
+             data.id == request.auth.uid &&
+             data.helperId == request.auth.uid &&
+             data.ownerId is string && isValidId(data.ownerId) &&
+             data.ownerId != request.auth.uid &&
+             isStrongInviteToken(data.tokenUsed) &&
+             data.tokenUsed != request.auth.uid &&
+             data.tokenUsed != data.ownerId &&
+             data.label is string && data.label.size() <= 200 &&
+             (!('ownerName' in data) || data.ownerName == null || (data.ownerName is string && data.ownerName.size() <= 200)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             exists(/databases/$(database)/documents/invites/$(data.tokenUsed)) &&
+             get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.ownerId == data.ownerId &&
+             ('expiresAt' in get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data) &&
+             get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.expiresAt is timestamp &&
+             request.time < get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.expiresAt &&
+             (!('helperId' in get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data) ||
+              get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.helperId == null ||
+              get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.helperId == request.auth.uid) &&
+             (!('usedAt' in get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data) ||
+              get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.usedAt == null ||
+              get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.helperId == request.auth.uid);
+    }
+
+    // Reivindicação de convite pendente (/invites/{tokenId}) pelo convidado (uso único e não expirado)
+    function isValidInviteClaimUpdate(tokenId) {
+      let incoming = request.resource.data;
+      let existing = resource.data;
+      return isStrongInviteToken(tokenId) &&
+             tokenId != request.auth.uid &&
+             existing.ownerId != request.auth.uid &&
+             ('expiresAt' in existing) &&
+             existing.expiresAt is timestamp &&
+             request.time < existing.expiresAt &&
+             (!('helperId' in existing) || existing.helperId == null) &&
+             (!('usedAt' in existing) || existing.usedAt == null) &&
+             (!('status' in existing) || existing.status == 'pending') &&
+             incoming.diff(existing).affectedKeys().hasOnly(['helperId', 'label', 'updatedAt', 'usedAt', 'status']) &&
+             incoming.ownerId == existing.ownerId &&
+             incoming.id == existing.id &&
+             incoming.expiresAt == existing.expiresAt &&
+             (!('createdAt' in existing) || incoming.createdAt == existing.createdAt) &&
+             (!('tokenUsed' in existing) || incoming.tokenUsed == existing.tokenUsed) &&
+             incoming.helperId == request.auth.uid &&
+             incoming.label is string && incoming.label.size() <= 200 &&
+             (!('status' in incoming) || incoming.status == 'accepted') &&
+             (!('usedAt' in incoming) || incoming.usedAt is timestamp || (incoming.usedAt is string && incoming.usedAt.size() <= 64)) &&
+             (!('updatedAt' in incoming) || (incoming.updatedAt is string && incoming.updatedAt.size() <= 64));
+    }
+
+    // Sincronização do próprio vínculo (/invites/{helperUid}) pelo ajudante:
+    // trava ownerId, helperId (se existir), createdAt, tokenUsed (se existir), expiresAt (se existir) e id.
+    function isValidHelperSelfUpdate(docId) {
+      let incoming = request.resource.data;
+      let existing = resource.data;
+      return docId == request.auth.uid &&
+             existing.ownerId != request.auth.uid &&
+             incoming.diff(existing).affectedKeys().hasOnly(['label', 'updatedAt', 'helperId', 'id', 'ownerName']) &&
+             incoming.ownerId == existing.ownerId &&
+             (!('id' in existing) ? incoming.id == request.auth.uid : incoming.id == existing.id) &&
+             (!('createdAt' in existing) || incoming.createdAt == existing.createdAt) &&
+             (!('tokenUsed' in existing) || incoming.tokenUsed == existing.tokenUsed) &&
+             (!('expiresAt' in existing) || incoming.expiresAt == existing.expiresAt) &&
+             (!('helperId' in existing) ? incoming.helperId == request.auth.uid : incoming.helperId == existing.helperId) &&
+             (!('label' in incoming) || (incoming.label is string && incoming.label.size() <= 200)) &&
+             (!('ownerName' in incoming) || incoming.ownerName == null || (incoming.ownerName is string && incoming.ownerName.size() <= 200)) &&
+             (!('updatedAt' in incoming) || (incoming.updatedAt is string && incoming.updatedAt.size() <= 64));
+    }
+
+    // Atualização de convite pelo próprio dono (campos imutáveis travados)
+    function isValidOwnerInviteUpdate() {
+      let incoming = request.resource.data;
+      let existing = resource.data;
+      return existing.ownerId == request.auth.uid &&
+             incoming.ownerId == existing.ownerId &&
+             (!('id' in existing) || incoming.id == existing.id) &&
+             (!('createdAt' in existing) || incoming.createdAt == existing.createdAt) &&
+             (!('helperId' in existing) || incoming.helperId == existing.helperId) &&
+             (!('tokenUsed' in existing) || incoming.tokenUsed == existing.tokenUsed) &&
+             (!('expiresAt' in existing) || incoming.expiresAt == existing.expiresAt);
+    }
+
+    // Coleção de convites e vínculos de ajudantes
     match /invites/{tokenId} {
-      allow read: if true;
-      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
-      allow update, delete: if isSignedIn() && (resource.data.ownerId == request.auth.uid || request.auth.uid == tokenId);
+      // Leitura individual: requer autenticação; permite ler o próprio doc /invites/{uid},
+      // docs de que sou dono/ajudante, ou convite pendente específico por token exato.
+      allow get: if isValidId(tokenId) && isSignedIn() && (
+        tokenId == request.auth.uid ||
+        (resource != null && (
+          resource.data.ownerId == request.auth.uid ||
+          resource.data.helperId == request.auth.uid ||
+          (tokenId != resource.data.ownerId && (!('helperId' in resource.data) || resource.data.helperId == null))
+        ))
+      );
+
+      // Listagem restrita estritamente aos convites cujo ownerId == uid autenticado
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(tokenId) && isSignedIn() && (
+        isValidPendingInviteCreate(tokenId) ||
+        isValidHelperLinkCreate(tokenId)
+      );
+
+      allow update: if isValidId(tokenId) && isSignedIn() && (
+        isValidOwnerInviteUpdate() ||
+        isValidInviteClaimUpdate(tokenId) ||
+        isValidHelperSelfUpdate(tokenId)
+      );
+
+      allow delete: if isValidId(tokenId) && isSignedIn() && (
+        resource.data.ownerId == request.auth.uid ||
+        tokenId == request.auth.uid ||
+        resource.data.helperId == request.auth.uid
+      );
     }
 
+    // Perfis de usuário (leitura pública fechada; acesso restrito a dono, ajudante autorizado ou dono do ajudante)
     match /users/{userId} {
-      // Perfil do usuário (permitir leitura pública para exibição do nome da congregação nos cartazes e links)
-      allow read: if true;
-      allow write: if isOwner(userId);
+      allow get: if isValidId(userId) && (
+        isOwner(userId) ||
+        isAuthorizedHelper(userId) ||
+        isOwnerOfHelper(userId)
+      );
+      allow list: if false;
 
-      // Cartazes de testemunho público (leitura pública para consulta via link público e QR Code)
-      match /posters/{posterId} {
-        allow read: if true;
-        allow write: if isOwner(userId) || isAuthorizedHelper(userId);
+      allow create: if isValidId(userId) && isOwner(userId) &&
+                       (!('id' in request.resource.data) || request.resource.data.id == userId);
+
+      allow update: if isValidId(userId) && isOwner(userId) &&
+                       (!('id' in request.resource.data) || request.resource.data.id == userId) &&
+                       (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Metadado público mínimo exclusivamente para cabeçalho do catálogo de cartazes (somente congregação)
+      match /public_meta/posters {
+        allow get: if isValidId(userId);
+        allow list: if false;
+        allow create, update: if isValidId(userId) && isOwnerOrHelper(userId) &&
+                                 request.resource.data.keys().hasOnly(['congregation', 'updatedAt']) &&
+                                 (!('congregation' in request.resource.data) || (request.resource.data.congregation is string && request.resource.data.congregation.size() <= 200)) &&
+                                 (!('updatedAt' in request.resource.data) || (request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64));
+        allow delete: if isValidId(userId) && isOwner(userId);
       }
 
-      // Inventário e Pedidos (leitura pública necessária para links de convidados e pedidos)
+      // Cartazes de testemunho público (leitura mínima para página pública de cartazes; escrita restrita)
+      match /posters/{posterId} {
+        allow get, list: if isValidId(userId);
+        allow create: if isValidId(userId) && isValidId(posterId) && isOwnerOrHelper(userId) &&
+                         (!('ownerId' in request.resource.data) || request.resource.data.ownerId == userId);
+        allow update: if isValidId(userId) && isValidId(posterId) && isOwnerOrHelper(userId) &&
+                         (!('ownerId' in resource.data) || request.resource.data.ownerId == resource.data.ownerId);
+        allow delete: if isValidId(userId) && isValidId(posterId) && isOwnerOrHelper(userId);
+      }
+
+      // Inventário e Pedidos (acesso estrito ao proprietário e ajudantes autorizados)
       match /inventory/{itemId} {
-        allow read: if true;
-        allow write: if isOwner(userId) || isAuthorizedHelper(userId);
+        allow read: if isValidId(userId) && isOwnerOrHelper(userId);
+        allow create: if isValidId(userId) && isValidId(itemId) && isOwnerOrHelper(userId) &&
+                         (!('ownerId' in request.resource.data) || request.resource.data.ownerId == userId);
+        allow update: if isValidId(userId) && isValidId(itemId) && isOwnerOrHelper(userId) &&
+                         (!('ownerId' in resource.data) || request.resource.data.ownerId == resource.data.ownerId);
+        allow delete: if isValidId(userId) && isValidId(itemId) && isOwnerOrHelper(userId);
 
         match /requests/{requestId} {
-          allow read: if true;
-          allow write: if isOwner(userId) || isAuthorizedHelper(userId);
+          allow read: if isValidId(userId) && isOwnerOrHelper(userId);
+          allow create: if isValidId(userId) && isValidId(itemId) && isValidId(requestId) && isOwnerOrHelper(userId) &&
+                           (!('ownerId' in request.resource.data) || request.resource.data.ownerId == userId);
+          allow update: if isValidId(userId) && isValidId(itemId) && isValidId(requestId) && isOwnerOrHelper(userId) &&
+                           (!('ownerId' in resource.data) || request.resource.data.ownerId == resource.data.ownerId);
+          allow delete: if isValidId(userId) && isValidId(itemId) && isValidId(requestId) && isOwnerOrHelper(userId);
         }
       }
 
-      // Registros mensais
+      // Registros mensais e itens (acesso estrito ao proprietário e ajudantes autorizados)
       match /monthly_records/{monthKey} {
-        allow read: if true;
-        allow write: if isOwner(userId) || isAuthorizedHelper(userId);
+        allow read: if isValidId(userId) && isOwnerOrHelper(userId);
+        allow create: if isValidId(userId) && isValidId(monthKey) && isOwnerOrHelper(userId) &&
+                         (!('ownerId' in request.resource.data) || request.resource.data.ownerId == userId);
+        allow update: if isValidId(userId) && isValidId(monthKey) && isOwnerOrHelper(userId) &&
+                         (!('ownerId' in resource.data) || request.resource.data.ownerId == resource.data.ownerId);
+        allow delete: if isValidId(userId) && isValidId(monthKey) && isOwnerOrHelper(userId);
 
         match /items/{itemId} {
-          allow read: if true;
-          allow write: if isOwner(userId) || isAuthorizedHelper(userId);
+          allow read: if isValidId(userId) && isOwnerOrHelper(userId);
+          allow create: if isValidId(userId) && isValidId(monthKey) && isValidId(itemId) && isOwnerOrHelper(userId) &&
+                           (!('ownerId' in request.resource.data) || request.resource.data.ownerId == userId);
+          allow update: if isValidId(userId) && isValidId(monthKey) && isValidId(itemId) && isOwnerOrHelper(userId) &&
+                           (!('ownerId' in resource.data) || request.resource.data.ownerId == resource.data.ownerId);
+          allow delete: if isValidId(userId) && isValidId(monthKey) && isValidId(itemId) && isOwnerOrHelper(userId);
         }
       }
 
-      // Acesso total para o Proprietário e Ajudantes Autorizados nas demais subcoleções
-      match /{allData=**} {
-        allow read, write: if isOwner(userId) || isAuthorizedHelper(userId);
+      // Pedidos especiais (acesso estrito ao proprietário e ajudantes autorizados)
+      match /special_orders/{orderId} {
+        allow read: if isValidId(userId) && isOwnerOrHelper(userId);
+        allow create: if isValidId(userId) && isValidId(orderId) && isOwnerOrHelper(userId) &&
+                         (!('ownerId' in request.resource.data) || request.resource.data.ownerId == userId);
+        allow update: if isValidId(userId) && isValidId(orderId) && isOwnerOrHelper(userId) &&
+                         (!('ownerId' in resource.data) || request.resource.data.ownerId == resource.data.ownerId);
+        allow delete: if isValidId(userId) && isValidId(orderId) && isOwnerOrHelper(userId);
       }
-    }
 
-    match /{path=**} {
-      allow read, write: if false;
+      // Formulário de periódicos (acesso estrito ao proprietário e ajudantes autorizados)
+      match /order_form/{docId} {
+        allow read: if isValidId(userId) && isOwnerOrHelper(userId);
+        allow create: if isValidId(userId) && isValidId(docId) && isOwnerOrHelper(userId) &&
+                         (!('ownerId' in request.resource.data) || request.resource.data.ownerId == userId);
+        allow update: if isValidId(userId) && isValidId(docId) && isOwnerOrHelper(userId) &&
+                         (!('ownerId' in resource.data) || request.resource.data.ownerId == resource.data.ownerId);
+        allow delete: if isValidId(userId) && isValidId(docId) && isOwnerOrHelper(userId);
+      }
     }
   }
 }

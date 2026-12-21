@@ -109,6 +109,14 @@ export function MandatoryProfileCheck() {
 
       setDocumentNonBlocking(userRef, updates, { merge: true });
 
+      if (!isHelper && congregation.trim()) {
+        const publicMetaRef = doc(db, 'users', user.uid, 'public_meta', 'posters');
+        setDocumentNonBlocking(publicMetaRef, {
+          congregation: congregation.trim(),
+          updatedAt: updates.updatedAt
+        }, { merge: true });
+      }
+
       toast({
         title: "Perfil atualizado!",
         description: "Termos e dados salvos com sucesso.",

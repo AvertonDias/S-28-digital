@@ -10,9 +10,9 @@
       "DOM.Iterable"
     ],
     "skipLibCheck": true,
-    "strict": false,
-    "noImplicitAny": false,
-    "strictNullChecks": false,
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
     "moduleResolution": "bundler",
     "isolatedModules": true,
     "moduleDetection": "force",
@@ -43,6 +43,6 @@
   },
   "exclude": [
     "node_modules",
-    "src/ai"
+    "dist"
   ]
 }

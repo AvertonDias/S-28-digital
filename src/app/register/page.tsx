@@ -15,6 +15,13 @@ import { doc, getDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TermsAndPrivacyModal } from "@/components/TermsAndPrivacyModal";
+import {
+  isInviteClaimedByOther,
+  isInviteExpired,
+  isStrongInviteToken,
+  isValidInviteIdFormat,
+} from "@/lib/invite-token";
+import { sanitizeInternalRedirect } from "@/lib/safe-redirect";
 
 function RegisterForm() {
   const [name, setName] = useState('');
@@ -37,38 +44,54 @@ function RegisterForm() {
   const router = useRouter();
   const { toast } = useToast();
   const searchParams = useSearchParams();
-  const token = searchParams.get('token');
+  const rawToken = searchParams.get('token');
+  const token = isValidInviteIdFormat(rawToken) ? rawToken : null;
+  const isLegacyWeakToken = Boolean(token && !isStrongInviteToken(token));
+  const safeRedirect = sanitizeInternalRedirect(searchParams.get('redirect'));
 
   useEffect(() => {
-    if (token) {
+    if (token && isStrongInviteToken(token)) {
       localStorage.setItem('pending_invite_token', token);
+    } else if (isLegacyWeakToken) {
+      localStorage.removeItem('pending_invite_token');
     }
-  }, [token]);
+  }, [token, isLegacyWeakToken]);
 
   useEffect(() => {
     if (user && !user.isAnonymous && !isUserLoading) {
-      const pendingToken = localStorage.getItem('pending_invite_token');
-      // O redirect acontece normalmente. Se faltar a congregação, 
-      // o MandatoryProfileCheck no layout cuidará disso.
-      router.push(pendingToken ? `/?token=${pendingToken}` : '/');
+      const storedToken = localStorage.getItem('pending_invite_token');
+      const pendingToken = isStrongInviteToken(storedToken) ? storedToken : null;
+      if (safeRedirect) {
+        router.replace(safeRedirect);
+      } else if (pendingToken) {
+        router.replace(`/?token=${encodeURIComponent(pendingToken)}`);
+      } else {
+        router.replace('/');
+      }
     }
-  }, [user, isUserLoading, router]);
+  }, [user, isUserLoading, router, safeRedirect]);
 
   useEffect(() => {
     async function checkInvite() {
-      if (token && db) {
-        const inviteRef = doc(db, 'invites', token);
-        const snap = await getDoc(inviteRef);
-        if (snap.exists()) {
-          const d = snap.data();
-          setInviteOwner(d.ownerName || null);
-          setInviteCongregation(d.ownerCongregation || null);
-          setInviteOwnerId(d.ownerId || null);
+      if (token && isStrongInviteToken(token) && db && user && !user.isAnonymous) {
+        try {
+          const inviteRef = doc(db, 'invites', token);
+          const snap = await getDoc(inviteRef);
+          if (snap.exists()) {
+            const d = snap.data();
+            if (!isInviteExpired(d) && !isInviteClaimedByOther(d, user.uid)) {
+              setInviteOwner(d.ownerName || null);
+              setInviteCongregation(d.ownerCongregation || null);
+              setInviteOwnerId(d.ownerId || null);
+            }
+          }
+        } catch (err) {
+          console.warn('Não foi possível consultar detalhes do convite:', err);
         }
       }
     }
     checkInvite();
-  }, [token, db]);
+  }, [token, db, user]);
 
   const handleAuthError = (error: any) => {
     if (error.code === 'auth/popup-closed-by-user') {
@@ -268,18 +291,34 @@ function RegisterForm() {
           </div>
         </div>
         <CardTitle className="text-2xl font-black uppercase tracking-tight">
-          {inviteOwner ? "Aceitar Convite" : "Criar Conta"}
+          {(inviteOwner || (token && !isLegacyWeakToken)) ? "Aceitar Convite" : "Criar Conta"}
         </CardTitle>
         <CardDescription className="uppercase text-[10px] font-bold tracking-widest text-muted-foreground">
-          {inviteOwner ? `Cadastre-se para ajudar ${inviteOwner}` : "S-28 DIGITAL: GESTÃO INTELIGENTE"}
+          {inviteOwner
+            ? `Cadastre-se para ajudar ${inviteOwner}`
+            : token && !isLegacyWeakToken
+              ? "Cadastre-se para conectar sua conta ao inventário compartilhado"
+              : "S-28 DIGITAL: GESTÃO INTELIGENTE"}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {inviteOwner && (
+        {isLegacyWeakToken && (
+          <div className="p-3 bg-amber-50 rounded-lg flex items-start gap-2 border border-amber-300">
+            <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+            <p className="text-[10px] font-bold uppercase leading-tight text-amber-900">
+              Este link de convite é antigo e não aceita novos ajudantes. Peça ao responsável para gerar um novo convite na página Ajudantes.
+            </p>
+          </div>
+        )}
+        {(inviteOwner || (token && !isLegacyWeakToken)) && (
           <div className="p-3 bg-primary/10 rounded-lg flex items-start gap-2 border border-primary/20">
             <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
             <p className="text-[10px] font-bold uppercase leading-tight text-primary">
-              Você foi convidado por <strong>{inviteOwner}</strong>{inviteCongregation ? ` (Congregação ${inviteCongregation})` : ''}. Ao se cadastrar ou fazer login com sua conta, você será conectado ao estoque compartilhado.
+              {inviteOwner ? (
+                <>Você foi convidado por <strong>{inviteOwner}</strong>{inviteCongregation ? ` (Congregação ${inviteCongregation})` : ''}. Ao se cadastrar ou fazer login com sua conta, você será conectado ao estoque compartilhado.</>
+              ) : (
+                <>Você acessou um link de convite. Ao concluir seu cadastro ou fazer login, sua conta será conectada automaticamente ao estoque compartilhado.</>
+              )}
             </p>
           </div>
         )}
@@ -433,7 +472,19 @@ function RegisterForm() {
       </CardContent>
       <CardFooter className="flex justify-center flex-col gap-2">
         <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
-          Já tem uma conta? <Link href={token ? `/login?token=${token}` : "/login"} className="text-primary hover:underline">Entre agora</Link>
+          Já tem uma conta?{' '}
+          <Link
+            href={
+              token && !isLegacyWeakToken
+                ? `/login?token=${encodeURIComponent(token)}`
+                : safeRedirect
+                  ? `/login?redirect=${encodeURIComponent(safeRedirect)}`
+                  : "/login"
+            }
+            className="text-primary hover:underline"
+          >
+            Entre agora
+          </Link>
         </p>
       </CardFooter>
     </Card>
