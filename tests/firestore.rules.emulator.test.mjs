@@ -28,10 +28,10 @@ if (!hasEmulatorEnv) {
   const { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, Timestamp } = await import('firebase/firestore');
 
   const rules = fs.readFileSync(path.join(process.cwd(), 'firestore.rules'), 'utf8');
-  const STRONG_VALID_TOKEN = 'tok_owner1_valid_strong_0123456789abcd';
-  const STRONG_LEGIT_TOKEN = 'tok_legit_strong_0123456789abcdefghij';
-  const STRONG_EXPIRED_TOKEN = 'tok_expired_strong_0123456789abcdef12';
-  const STRONG_USED_TOKEN = 'tok_used_strong_0123456789abcdefghijkl';
+  const STRONG_VALID_TOKEN = `test_strong_valid_${'a'.repeat(32)}`;
+  const STRONG_LEGIT_TOKEN = `test_strong_legit_${'b'.repeat(32)}`;
+  const STRONG_EXPIRED_TOKEN = `test_strong_expired_${'c'.repeat(32)}`;
+  const STRONG_USED_TOKEN = `test_strong_used_${'d'.repeat(32)}`;
   const WEAK_LEGACY_TOKEN = 'tok_legacy_weak_20ch';
 
   let testEnv;
