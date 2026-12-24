@@ -24,9 +24,11 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run build
       - name: Gerar projeto Android (Capacitor)
+        env:
+        ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
           npx cap add android
-          base64 -d android-config/debug.keystore.b64 > android/app/debug.keystore
+          echo "$ANDROID_KEYSTORE_B64" | base64 -d > android/app/debug.keystore
           if [ -f android-config/google-services.json ]; then
             cp android-config/google-services.json android/app/google-services.json
           else
