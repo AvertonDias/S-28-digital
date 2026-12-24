@@ -107,14 +107,21 @@ export function MandatoryProfileCheck() {
         updates.termsAcceptedAt = new Date().toISOString();
       }
 
-      setDocumentNonBlocking(userRef, updates, { merge: true });
+      const effectiveCongregation = (congregation || userData?.congregation || '').trim();
+      const savedUser = await setDocumentNonBlocking(userRef, updates, { merge: true });
+      if (!savedUser) {
+        return;
+      }
 
-      if (!isHelper && congregation.trim()) {
+      if (!isHelper && effectiveCongregation) {
         const publicMetaRef = doc(db, 'users', user.uid, 'public_meta', 'posters');
-        setDocumentNonBlocking(publicMetaRef, {
-          congregation: congregation.trim(),
+        const savedMeta = await setDocumentNonBlocking(publicMetaRef, {
+          congregation: effectiveCongregation,
           updatedAt: updates.updatedAt
         }, { merge: true });
+        if (!savedMeta) {
+          return;
+        }
       }
 
       toast({
@@ -124,11 +131,13 @@ export function MandatoryProfileCheck() {
       
       setIsOpen(false);
     } catch (error: any) {
-      console.error(error);
+      console.error('Erro ao salvar perfil obrigatório:', error);
       toast({
         variant: "destructive",
-        title: "Erro ao salvar",
-        description: "Não foi possível atualizar as informações.",
+        title: error?.code === 'permission-denied' ? "Sem permissão para salvar" : "Erro ao salvar",
+        description: error?.code === 'permission-denied'
+          ? "O servidor recusou a gravação dos seus dados (permission-denied)."
+          : "Não foi possível atualizar as informações.",
       });
     } finally {
       setIsUpdating(false);

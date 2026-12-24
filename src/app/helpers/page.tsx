@@ -3,8 +3,8 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useFirestore, useUser, useCollection, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking, useDoc } from '@/firebase';
-import { collection, doc, query, where } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useMemoFirebase, useDoc } from '@/firebase';
+import { collection, doc, query, setDoc, where, writeBatch } from 'firebase/firestore';
 import { Copy, Plus, Trash2, Users, LinkIcon, CheckCircle2, AlertTriangle, Share2, MessageCircle, Send, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -62,10 +62,12 @@ function HelperPresence({ userId }: { userId: string }) {
 
 function HelperCard({ 
   invite, 
+  hasLegacyAuditWarning,
   onShare, 
   onDelete 
 }: { 
   invite: any; 
+  hasLegacyAuditWarning?: boolean;
   onShare: (id: string) => void; 
   onDelete: (id: string) => void; 
 }) {
@@ -103,12 +105,17 @@ function HelperCard({
             {!isPending && <CheckCircle2 className="h-3.5 w-3.5 text-accent" />}
           </p>
           <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter leading-none">
-            {isPending ? "Link enviado em" : "Ajudando desde"} {new Date(invite.createdAt).toLocaleDateString('pt-BR')}
+            {isPending ? "Link enviado em" : "Ajudando desde"} {new Date(invite.createdAt || invite.updatedAt || Date.now()).toLocaleDateString('pt-BR')}
             {isPending && formattedExpiry && !isLegacyOrExpired && ` • Expira em ${formattedExpiry}`}
           </p>
           {isLegacyOrExpired && (
             <p className="text-[9px] font-black uppercase text-amber-700 tracking-tight">
               Convite expirado ou antigo — remova e gere um novo
+            </p>
+          )}
+          {!isPending && hasLegacyAuditWarning && (
+            <p className="text-[9px] font-black uppercase text-amber-700 tracking-tight">
+              Vínculo legado sem token consumido — gere um novo convite antes de publicar as novas regras
             </p>
           )}
           {!isPending && invite.helperId && (
@@ -204,7 +211,7 @@ export default function HelpersPage() {
       return isMine && !isSelfInviteByTokenId && !isSelfInviteByHelperId;
     });
 
-    // DEDUPLICAÇÃO:
+    // DEDUPLICAÇÃO: prioriza o doc do token original quando existir, mantendo vínculos legados
     const map = new Map();
     mine.forEach(inv => {
       const key = inv.helperId || inv.id;
@@ -217,28 +224,64 @@ export default function HelpersPage() {
     return Array.from(map.values());
   }, [allInvites, currentUser]);
 
-  const handleCreateInvite = () => {
+  // Auditoria não destrutiva: identifica vínculos aceitos sem tokenUsed ou sem token consumido correspondente
+  const legacyHelperIdsWithoutToken = useMemo(() => {
+    const flagged = new Set<string>();
+    if (!allInvites || !currentUser) return flagged;
+
+    const docsById = new Map(allInvites.map((inv) => [inv.id, inv]));
+    for (const inv of allInvites) {
+      if (inv.ownerId !== currentUser.uid || inv.id === currentUser.uid) continue;
+      if (inv.id === inv.helperId) {
+        const tokenDoc = inv.tokenUsed ? docsById.get(inv.tokenUsed) : null;
+        const hasValidConsumedToken = Boolean(
+          inv.tokenUsed &&
+          tokenDoc &&
+          tokenDoc.ownerId === currentUser.uid &&
+          tokenDoc.helperId === inv.id
+        );
+        if (!hasValidConsumedToken) {
+          flagged.add(inv.id);
+        }
+      }
+    }
+    return flagged;
+  }, [allInvites, currentUser]);
+
+  const handleCreateInvite = async () => {
     if (!currentUser || !db) return;
 
     const tokenId = generateSecureInviteToken();
     const inviteRef = doc(db, 'invites', tokenId);
 
-    setDocumentNonBlocking(inviteRef, {
-      id: tokenId,
-      ownerId: currentUser.uid,
-      ownerName: currentUser.displayName || currentUser.email?.split('@')[0] || 'Dono',
-      ownerCongregation: userProfile?.congregation || '',
-      label: 'Aguardando cadastro...',
-      status: 'pending',
-      createdAt: new Date().toISOString(),
-      expiresAt: createInviteExpiryTimestamp(),
-    }, { merge: true });
+    try {
+      await setDoc(inviteRef, {
+        id: tokenId,
+        ownerId: currentUser.uid,
+        ownerName: currentUser.displayName || currentUser.email?.split('@')[0] || 'Dono',
+        ownerCongregation: userProfile?.congregation || '',
+        label: 'Aguardando cadastro...',
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+        expiresAt: createInviteExpiryTimestamp(),
+      });
 
-    setShareTokenId(tokenId);
-    toast({
-      title: "Link de acesso gerado!",
-      description: "Válido por 7 dias e para uso único. Compartilhe com seu ajudante.",
-    });
+      setShareTokenId(tokenId);
+      toast({
+        title: "Link de acesso gerado!",
+        description: "Válido por 7 dias e para uso único. Compartilhe com seu ajudante.",
+      });
+    } catch (err: any) {
+      console.error('Erro ao gerar convite:', err);
+      toast({
+        variant: "destructive",
+        title: err?.code === 'permission-denied' ? "Sem permissão para criar convite" : "Erro ao gerar convite",
+        description:
+          err?.code === 'permission-denied'
+            ? "O servidor recusou a criação do convite (permission-denied). Recarregue a página e tente novamente."
+            : "Não foi possível gerar o convite no momento. Verifique sua conexão.",
+      });
+    }
   };
 
   const getInviteUrl = (tokenId: string) => {
@@ -296,26 +339,51 @@ export default function HelpersPage() {
     }
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!db || !deleteConfirmId || !allInvites) return;
     
     const inviteToDelete = allInvites.find(inv => inv.id === deleteConfirmId);
     if (!inviteToDelete) return;
 
-    deleteDocumentNonBlocking(doc(db, 'invites', inviteToDelete.id));
+    try {
+      const batch = writeBatch(db);
+      const deletedIds = new Set<string>();
+      const queueDelete = (docId?: string) => {
+        if (!docId || deletedIds.has(docId)) return;
+        deletedIds.add(docId);
+        batch.delete(doc(db, 'invites', docId));
+      };
 
-    if (inviteToDelete.helperId) {
-      deleteDocumentNonBlocking(doc(db, 'invites', inviteToDelete.helperId));
-      const others = allInvites.filter(i => i.helperId === inviteToDelete.helperId && i.id !== inviteToDelete.id && i.ownerId === currentUser?.uid);
-      others.forEach(o => deleteDocumentNonBlocking(doc(db, 'invites', o.id)));
+      queueDelete(inviteToDelete.id);
+      if (inviteToDelete.tokenUsed) {
+        queueDelete(inviteToDelete.tokenUsed);
+      }
+      if (inviteToDelete.helperId) {
+        queueDelete(inviteToDelete.helperId);
+        const others = allInvites.filter(
+          (i) => i.helperId === inviteToDelete.helperId && i.ownerId === currentUser?.uid
+        );
+        others.forEach((o) => queueDelete(o.id));
+      }
+
+      await batch.commit();
+      setDeleteConfirmId(null);
+      toast({
+        variant: "destructive",
+        title: "Ajudante removido",
+        description: "O acesso foi totalmente revogado.",
+      });
+    } catch (err: any) {
+      console.error('Erro ao revogar convite/ajudante:', err);
+      toast({
+        variant: "destructive",
+        title: err?.code === 'permission-denied' ? "Sem permissão para remover" : "Erro ao remover ajudante",
+        description:
+          err?.code === 'permission-denied'
+            ? "O servidor bloqueou a remoção (permission-denied). Tente novamente após atualizar o acesso."
+            : "Não foi possível revogar o acesso. Verifique sua conexão e tente novamente.",
+      });
     }
-
-    setDeleteConfirmId(null);
-    toast({
-      variant: "destructive",
-      title: "Ajudante removido",
-      description: "O acesso foi totalmente revogado.",
-    });
   };
 
   if (isUserLoading || isCheckingRole || !currentUser) return null;
@@ -352,6 +420,20 @@ export default function HelpersPage() {
           </CardContent>
         </Card>
 
+        {legacyHelperIdsWithoutToken.size > 0 && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3 text-left">
+            <AlertTriangle className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="text-xs font-black uppercase text-amber-900">
+                Auditoria: vínculo legado sem token único detectado
+              </p>
+              <p className="text-xs text-amber-800 leading-relaxed">
+                Nenhum ajudante foi removido automaticamente. Gere um novo convite para o ajudante sinalizado abaixo antes de publicar as novas regras de uso único no Firestore.
+              </p>
+            </div>
+          </div>
+        )}
+
         <div className="space-y-4">
           <h2 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2 px-1">
             Pessoas que ajudam você ({myInvites.length})
@@ -370,6 +452,7 @@ export default function HelpersPage() {
                 <HelperCard 
                   key={invite.id} 
                   invite={invite} 
+                  hasLegacyAuditWarning={Boolean(invite.helperId && legacyHelperIdsWithoutToken.has(invite.helperId))}
                   onShare={setShareTokenId} 
                   onDelete={setDeleteConfirmId} 
                 />

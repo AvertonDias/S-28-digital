@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { 
   useUser, 
   useFirestore, 
@@ -92,6 +92,7 @@ import {
   OFFICIAL_MY_JW_POSTERS 
 } from '@/lib/poster-utils';
 import { PosterShareModal } from '@/components/posters/PosterShareModal';
+import { generateSecureInviteToken } from '@/lib/invite-token';
 
 export default function PostersPage() {
   const { user, isUserLoading } = useUser();
@@ -161,19 +162,74 @@ export default function PostersPage() {
     return doc(db, 'users', activeUserId, 'public_meta', 'posters');
   }, [db, activeUserId]);
 
-  const { data: publicMeta, isLoading: isPublicMetaLoading } = useDoc(publicMetaRef);
+  const { data: publicMeta, isLoading: isPublicMetaLoading, error: publicMetaError } = useDoc(publicMetaRef);
+  const syncedPublicMetaKeyRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (!db || !user || user.isAnonymous || !activeUserId || !ownerProfile || isPublicMetaLoading) return;
-    const desiredCongregation = (ownerProfile.congregation || '').trim();
+  const ensurePublicMeta = async (force = false) => {
+    if (!db || !user || user.isAnonymous || !activeUserId || isCheckingHelper) return false;
+    const desiredCongregation = (ownerProfile?.congregation || '').trim();
     const currentCongregation = (publicMeta?.congregation || '').trim();
-    if (!publicMeta || desiredCongregation !== currentCongregation) {
-      setDocumentNonBlocking(doc(db, 'users', activeUserId, 'public_meta', 'posters'), {
+    const currentSlug = publicMeta?.slug;
+    const slug = currentSlug || `p_${generateSecureInviteToken().toLowerCase().slice(0, 20)}`;
+    const syncKey = `${activeUserId}:${desiredCongregation}:${slug}`;
+
+    if (!force && publicMeta && desiredCongregation === currentCongregation && currentSlug) {
+      syncedPublicMetaKeyRef.current = syncKey;
+      return true;
+    }
+
+    if (!force && syncedPublicMetaKeyRef.current === syncKey) {
+      return false;
+    }
+
+    syncedPublicMetaKeyRef.current = syncKey;
+    const metaPromise = setDocumentNonBlocking(
+      doc(db, 'users', activeUserId, 'public_meta', 'posters'),
+      {
+        congregation: desiredCongregation,
+        slug,
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+    const lookupPromise = setDocumentNonBlocking(
+      doc(db, 'public_posters', slug),
+      {
+        ownerId: activeUserId,
         congregation: desiredCongregation,
         updatedAt: new Date().toISOString(),
-      }, { merge: true });
+      },
+      { merge: true }
+    );
+
+    const [metaOk, lookupOk] = await Promise.all([metaPromise, lookupPromise]);
+    return metaOk && lookupOk;
+  };
+
+  useEffect(() => {
+    if (
+      !db ||
+      !user ||
+      user.isAnonymous ||
+      isCheckingHelper ||
+      !activeUserId ||
+      !ownerProfile ||
+      isPublicMetaLoading ||
+      publicMetaError
+    ) {
+      return;
     }
-  }, [db, user, activeUserId, ownerProfile, publicMeta, isPublicMetaLoading]);
+    const desiredCongregation = (ownerProfile.congregation || '').trim();
+    const currentCongregation = (publicMeta?.congregation || '').trim();
+    const currentSlug = publicMeta?.slug;
+    const slug = currentSlug || `p_${generateSecureInviteToken().toLowerCase().slice(0, 20)}`;
+    const syncKey = `${activeUserId}:${desiredCongregation}:${slug}`;
+
+    if ((!publicMeta || desiredCongregation !== currentCongregation || !currentSlug) && syncedPublicMetaKeyRef.current !== syncKey) {
+      syncedPublicMetaKeyRef.current = syncKey;
+      void ensurePublicMeta(true);
+    }
+  }, [db, user, isCheckingHelper, activeUserId, ownerProfile, publicMeta, isPublicMetaLoading, publicMetaError]);
 
   // Consulta de cartazes no Firestore
   const postersQuery = useMemoFirebase(() => {
@@ -435,8 +491,14 @@ export default function PostersPage() {
     setTimeout(() => setCopiedCode(null), 2000);
   };
 
+  // Abertura do Modal de Compartilhamento Público garantindo public_meta atualizado
+  const handleOpenShareModal = () => {
+    void ensurePublicMeta(true);
+    setIsShareModalOpen(true);
+  };
+
   // Salvar Cartaz (Criar ou Atualizar)
-  const handleSavePoster = () => {
+  const handleSavePoster = async () => {
     if (!activeUserId || !db) return;
 
     const trimmedName = formData.name.trim();
@@ -517,7 +579,15 @@ export default function PostersPage() {
       updatedAt: new Date().toISOString(),
     };
 
-    setDocumentNonBlocking(docRef, payload, { merge: true });
+    const writePromise = setDocumentNonBlocking(docRef, payload, { merge: true });
+    if (!publicMeta) {
+      void ensurePublicMeta(false);
+    }
+
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      const ok = await writePromise;
+      if (!ok) return;
+    }
 
     toast({
       title: editingPoster ? "Cartaz atualizado!" : "Cartaz adicionado!",
@@ -529,15 +599,24 @@ export default function PostersPage() {
   };
 
   // Exclusão de Cartaz
-  const handleDeletePoster = () => {
+  const handleDeletePoster = async () => {
     if (!activeUserId || !db || !deleteConfirmPoster) return;
 
+    const posterName = deleteConfirmPoster.name;
     const docRef = doc(db, 'users', activeUserId, 'posters', deleteConfirmPoster.id);
-    deleteDocumentNonBlocking(docRef);
+    const deletePromise = deleteDocumentNonBlocking(docRef);
+
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      const ok = await deletePromise;
+      if (!ok) {
+        setDeleteConfirmPoster(null);
+        return;
+      }
+    }
 
     toast({
       title: "Cartaz removido",
-      description: `O cartaz "${deleteConfirmPoster.name}" foi excluído.`,
+      description: `O cartaz "${posterName}" foi excluído.`,
     });
 
     setDeleteConfirmPoster(null);
@@ -596,7 +675,7 @@ export default function PostersPage() {
               id="share-posters-public-button"
               type="button"
               variant="outline"
-              onClick={() => setIsShareModalOpen(true)}
+              onClick={handleOpenShareModal}
               className="font-black uppercase text-xs tracking-wider h-11 px-4 rounded-xl border-neutral-300 hover:bg-neutral-100 text-neutral-700 shadow-xs transition-all active:scale-[0.98]"
             >
               <QrCode className="h-4 w-4 mr-1.5 text-primary stroke-[2.5]" />
@@ -2298,6 +2377,7 @@ export default function PostersPage() {
           isOpen={isShareModalOpen}
           onClose={() => setIsShareModalOpen(false)}
           userId={activeUserId}
+          slug={publicMeta?.slug}
           congregationName={ownerProfile?.congregation}
           totalPosters={posters.length}
         />

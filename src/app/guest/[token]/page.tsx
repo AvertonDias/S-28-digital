@@ -3,8 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { HistoryTable } from "@/components/inventory/HistoryTable";
 import { BookOpen, ShieldCheck, FileDown, AlertTriangle, Loader2 } from "lucide-react";
-import { useFirestore, useDoc, useMemoFirebase, useUser, setDocumentNonBlocking } from '@/firebase';
-import { doc, Timestamp } from 'firebase/firestore';
+import { useFirestore, useDoc, useMemoFirebase, useUser } from '@/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
 import { Button } from "@/components/ui/button";
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -17,6 +17,7 @@ import {
   isStrongInviteToken,
   isValidInviteIdFormat,
 } from "@/lib/invite-token";
+import { claimInviteWithTransaction } from "@/lib/invite-claim";
 
 export default function GuestHistoryPage(props: {
   params?: Promise<{ token: string }> | { token: string };
@@ -82,54 +83,82 @@ export default function GuestHistoryPage(props: {
     (!isStrongInviteToken(currentToken) || isInviteExpired(invite))
   );
 
-  // LOGICA PARA EVITAR LOOP INFINITO: Só vincula se convite for forte, válido e não expirado
+  // Reivindicação atômica (transação) evitando gravação parcial e loop infinito
   useEffect(() => {
-    if (invite && guestUser && !guestUser.isAnonymous && db) {
-      if (isInviteClaimedByOther(invite, guestUser.uid)) {
-        return;
-      }
-      if (guestUser.uid !== invite.ownerId) {
-        if (!isStrongInviteToken(currentToken) || isInviteExpired(invite)) {
-          return;
-        }
+    let cancelled = false;
 
-        const helperUidDocRef = doc(db, 'invites', guestUser.uid);
-        
-        // Verifica se já existe um registro atualizado recentemente para este ajudante nesta sessão
-        const lastSync = localStorage.getItem(`sync_helper_${guestUser.uid}`);
-        const now = Date.now();
-        const shouldSync = !lastSync || (now - parseInt(lastSync) > 3600000); // 1 hora
+    async function syncGuestLink() {
+      if (!invite || !guestUser || guestUser.isAnonymous || !db) return;
+      if (isInviteClaimedByOther(invite, guestUser.uid)) return;
+      if (guestUser.uid === invite.ownerId) return;
+      if (!isStrongInviteToken(currentToken) || isInviteExpired(invite)) return;
 
-        if (shouldSync) {
-          const helperName = guestUser.displayName || guestUser.email?.split('@')[0] || 'Ajudante Conectado';
-          const nowIso = new Date().toISOString();
-          
-          setDocumentNonBlocking(helperUidDocRef, {
-            id: guestUser.uid,
-            ownerId: invite.ownerId,
-            ownerName: invite.ownerName || 'Irmão Responsável',
-            helperId: guestUser.uid,
-            label: helperName,
-            tokenUsed: invite.id,
-            updatedAt: nowIso
-          }, { merge: true });
+      const lastSync = localStorage.getItem(`sync_helper_${guestUser.uid}`);
+      const now = Date.now();
+      const shouldSync = !lastSync || (now - parseInt(lastSync, 10) > 3600000);
 
-          if (!invite.helperId || invite.label === 'Aguardando cadastro...') {
-            const tokenDocRef = doc(db, 'invites', invite.id);
-            setDocumentNonBlocking(tokenDocRef, {
-              label: helperName,
-              helperId: guestUser.uid,
-              status: 'accepted',
-              usedAt: Timestamp.now(),
-              updatedAt: nowIso
-            }, { merge: true });
+      // Se o convite ainda não foi consumido pelo usuário atual, executa transação atômica mesmo que já tenha cache de sessão
+      const needsClaim =
+        invite.helperId !== guestUser.uid ||
+        !invite.usedAt ||
+        invite.status !== 'accepted';
+
+      if (!needsClaim && !shouldSync) return;
+
+      try {
+        if (needsClaim) {
+          const result = await claimInviteWithTransaction(db, currentToken, guestUser);
+          if (cancelled) return;
+
+          if (result.status === 'linked_to_other_owner') {
+            toast({
+              variant: 'destructive',
+              title: 'Conta já vinculada a outro responsável',
+              description: result.currentOwnerName
+                ? `Sua conta já está vinculada como ajudante de ${result.currentOwnerName}.`
+                : 'Sua conta já está vinculada a outro responsável.',
+            });
+            return;
           }
 
-          localStorage.setItem(`sync_helper_${guestUser.uid}`, now.toString());
+          if (result.status === 'claimed_by_other' || result.status === 'expired' || result.status === 'invalid_token') {
+            toast({
+              variant: 'destructive',
+              title: 'Convite indisponível',
+              description: 'Este link já foi utilizado, expirou ou não é mais válido.',
+            });
+            return;
+          }
+        } else if (shouldSync) {
+          const helperName = guestUser.displayName || guestUser.email?.split('@')[0] || 'Ajudante Conectado';
+          await updateDoc(doc(db, 'invites', guestUser.uid), {
+            id: guestUser.uid,
+            helperId: guestUser.uid,
+            label: helperName,
+            updatedAt: new Date().toISOString(),
+          });
         }
+
+        localStorage.setItem(`sync_helper_${guestUser.uid}`, now.toString());
+      } catch (err: any) {
+        if (cancelled) return;
+        console.error('Erro ao vincular ajudante pelo link:', err);
+        toast({
+          variant: 'destructive',
+          title: err?.code === 'permission-denied' ? 'Sem permissão para usar este convite' : 'Erro ao conectar convite',
+          description:
+            err?.code === 'permission-denied'
+              ? 'O servidor recusou a operação (permission-denied). Peça um novo convite ao responsável.'
+              : 'Não foi possível concluir a conexão. Tente novamente em instantes.',
+        });
       }
     }
-  }, [invite, guestUser, db, currentToken]);
+
+    syncGuestLink();
+    return () => {
+      cancelled = true;
+    };
+  }, [invite, guestUser, db, currentToken, toast]);
 
   const handleDownloadPDF = async () => {
     if (isDownloading) return;

@@ -104,7 +104,7 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
       if (db) {
         const nowIso = new Date().toISOString();
         const userRef = doc(db, 'users', user.uid);
-        setDocumentNonBlocking(userRef, {
+        const savedUser = await setDocumentNonBlocking(userRef, {
           id: user.uid,
           name: name,
           congregation: congregation,
@@ -112,12 +112,19 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
           updatedAt: nowIso
         }, { merge: true });
 
+        if (!savedUser) {
+          return;
+        }
+
         if (!isHelper) {
           const publicMetaRef = doc(db, 'users', user.uid, 'public_meta', 'posters');
-          setDocumentNonBlocking(publicMetaRef, {
+          const savedMeta = await setDocumentNonBlocking(publicMetaRef, {
             congregation: congregation.trim(),
             updatedAt: nowIso
           }, { merge: true });
+          if (!savedMeta) {
+            return;
+          }
         }
       }
 
@@ -128,11 +135,13 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
       
       onClose();
     } catch (error: any) {
-      console.error(error);
+      console.error('Erro ao atualizar perfil:', error);
       toast({
         variant: "destructive",
-        title: "Erro ao atualizar",
-        description: "Não foi possível salvar as alterações.",
+        title: error?.code === 'permission-denied' ? "Sem permissão para salvar perfil" : "Erro ao atualizar",
+        description: error?.code === 'permission-denied'
+          ? "O servidor recusou a atualização do perfil (permission-denied)."
+          : "Não foi possível salvar as alterações.",
       });
     } finally {
       setIsUpdating(false);
@@ -171,10 +180,20 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
           await deleteDoc(doc(db, 'users', uid));
           await deleteDoc(doc(db, 'invites', uid));
           if (helperInvite && helperInvite.tokenUsed) {
-            await deleteDoc(doc(db, 'invites', helperInvite.tokenUsed)).catch(() => {});
+            await deleteDoc(doc(db, 'invites', helperInvite.tokenUsed)).catch((err) => {
+              console.warn("Aviso ao remover token usado na exclusão de conta:", err);
+            });
           }
-        } catch (e) {
-          console.warn("Aviso ao remover documentos Firestore:", e);
+        } catch (e: any) {
+          console.error("Erro ao remover documentos Firestore na exclusão de conta:", e);
+          if (e?.code === 'permission-denied') {
+            toast({
+              variant: "destructive",
+              title: "Sem permissão ao limpar dados no Firestore",
+              description: "Não foi possível remover seus registros no banco (permission-denied). Tente novamente antes de excluir a conta.",
+            });
+            return;
+          }
         }
       }
 

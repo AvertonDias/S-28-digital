@@ -21,13 +21,23 @@ O S-28 Digital é uma ferramenta para gestão de inventário de publicações, s
 - **Relatório de Saldo Físico**: Página que oculta itens sem movimentação, focando no estoque real do balcão.
 - **Dashboard de Estatísticas**: Análise dos últimos 6 meses (baseado em meses fechados), distribuição por categoria e Top 10 itens mais distribuídos.
 
-## 3. Fluxo de Publicação (Vercel + Firebase Spark)
+## 3. Fluxo de Publicação e Auditoria de Legados (Vercel + Firebase Spark)
 
+### 3.1 Auditoria de Vínculos Legados (antes de publicar `firestore.rules`)
+1. Na tela `/helpers` do app atualizado, vínculos legados sem `tokenUsed` já são destacados visualmente (sem apagar ajudantes legítimos).
+2. No Console do Firebase (Firestore → coleção `invites`), revise manualmente documentos de vínculo onde `helperId` está preenchido (`id == uid` do ajudante) e verifique se `tokenUsed` existe e aponta para um convite cujo `helperId` corresponde ao mesmo `uid`.
+3. Caso algum ajudante legítimo antigo não possua `tokenUsed`, gere um novo link de convite na tela `/helpers` e peça que ele acesse o link autenticado para gravar o vínculo atômico com token de uso único antes de publicar as novas regras.
+
+### 3.2 Ordem Segura de Publicação
 1. **Verificações locais**: `npm run lint`, `npm run build` e `npm run test:rules` (e `npm run test:rules:emulator` em máquina com Java).
-2. **Regras de Segurança**: Quando houver alterações em `firestore.rules`, publique via Firebase CLI após auditar os documentos existentes em `invites`: `firebase deploy --only firestore:rules`.
-3. **Preparar mudanças**: `git add .`
-4. **Gravar alterações**: `git commit -m "Descreva suas melhorias aqui"`
-5. **Enviar para a Vercel**: `git push origin main`
+2. **Publicar primeiro o app compatível (Git → Vercel)**:
+   - `git add .`
+   - `git commit -m "Descreva suas melhorias aqui"`
+   - `git push origin main`
+3. **Validar a produção** na Vercel (fluxos de convite atômico, login, cartazes públicos e avisos em `/helpers`).
+4. **Concluir auditoria dos legados em `invites`** (garantindo que nenhum ajudante ativo dependa de vínculo sem `tokenUsed`).
+5. **Publicar as regras no Firebase por último**:
+   - `firebase deploy --only firestore:rules`
 
 *Nota: Após o push na branch `main`, a Vercel executa `npm run build` (`vite build`) e publica a pasta `dist`.*
 

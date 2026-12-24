@@ -30,6 +30,7 @@ interface PosterShareModalProps {
   isOpen: boolean;
   onClose: () => void;
   userId: string;
+  slug?: string;
   congregationName?: string;
   totalPosters: number;
 }
@@ -38,6 +39,7 @@ export function PosterShareModal({
   isOpen,
   onClose,
   userId,
+  slug,
   congregationName,
   totalPosters,
 }: PosterShareModalProps) {
@@ -45,9 +47,9 @@ export function PosterShareModal({
   const [copied, setCopied] = useState(false);
   const qrCanvasRef = useRef<HTMLDivElement>(null);
 
-  // Gera o link público absoluto
+  // Gera o link público absoluto usando slug opaco (com fallback para userId)
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const publicUrl = `${origin}/posters/public/${userId}`;
+  const publicUrl = `${origin}/posters/public/${slug || userId}`;
 
   const handleCopyLink = async () => {
     try {

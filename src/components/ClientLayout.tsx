@@ -12,6 +12,7 @@ import { AppSidebar } from '@/components/AppSidebar';
 import { MandatoryProfileCheck } from '@/components/MandatoryProfileCheck';
 import { NetworkStatusNotifier } from '@/components/NetworkStatusNotifier';
 import { PendingInviteProcessor } from '@/components/PendingInviteProcessor';
+import { PresenceHeartbeat } from '@/components/PresenceHeartbeat';
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -131,6 +132,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
           <PWAInstallPrompt />
           <MandatoryProfileCheck />
           <PendingInviteProcessor />
+          <PresenceHeartbeat />
         </SidebarInset>
       </SidebarProvider>
     </FirebaseClientProvider>

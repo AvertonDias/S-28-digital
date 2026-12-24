@@ -56,25 +56,26 @@ test('invites bloqueia listagem ampla, exige token forte com expiração/uso ún
     rules,
     /function isValidPendingInviteCreate\(tokenId\)[\s\S]*isStrongInviteToken\(tokenId\)[\s\S]*tokenId != request\.auth\.uid[\s\S]*data\.expiresAt is timestamp[\s\S]*data\.expiresAt > request\.time[\s\S]*data\.expiresAt <= request\.time \+ duration\.value\(8, 'd'\)/
   );
+  assert.match(rules, /function isValidConsumedHelperLink\(linkData, helperUid, expectedOwnerId\)[\s\S]*tokenUsed[\s\S]*helperId == helperUid/);
   assert.match(
     rules,
-    /function isValidHelperLinkCreate\(docId\)[\s\S]*data\.ownerId != request\.auth\.uid[\s\S]*isStrongInviteToken\(data\.tokenUsed\)[\s\S]*exists\(\/databases\/\$\(database\)\/documents\/invites\/\$\(data\.tokenUsed\)\)[\s\S]*\.data\.ownerId == data\.ownerId[\s\S]*request\.time < get\([\s\S]*\)\.data\.expiresAt[\s\S]*\.data\.usedAt == null/
+    /function isValidHelperLinkCreate\(docId\)[\s\S]*data\.ownerId != request\.auth\.uid[\s\S]*isStrongInviteToken\(data\.tokenUsed\)[\s\S]*exists\(\/databases\/\$\(database\)\/documents\/invites\/\$\(data\.tokenUsed\)\)[\s\S]*\.data\.ownerId == data\.ownerId[\s\S]*request\.time < get\([\s\S]*\)\.data\.expiresAt[\s\S]*\.data\.usedAt == null[\s\S]*getAfter\(\/databases\/\$\(database\)\/documents\/invites\/\$\(data\.tokenUsed\)\)\.data\.helperId == request\.auth\.uid/
   );
   assert.match(
     rules,
-    /function isValidInviteClaimUpdate\(tokenId\)[\s\S]*isStrongInviteToken\(tokenId\)[\s\S]*request\.time < existing\.expiresAt[\s\S]*\(!\('helperId' in existing\) \|\| existing\.helperId == null\)[\s\S]*\(!\('usedAt' in existing\) \|\| existing\.usedAt == null\)[\s\S]*incoming\.ownerId == existing\.ownerId[\s\S]*incoming\.expiresAt == existing\.expiresAt/
+    /function isValidInviteClaimUpdate\(tokenId\)[\s\S]*isStrongInviteToken\(tokenId\)[\s\S]*request\.time < existing\.expiresAt[\s\S]*\(!\('helperId' in existing\) \|\| existing\.helperId == null\)[\s\S]*\(!\('usedAt' in existing\) \|\| existing\.usedAt == null\)[\s\S]*incoming\.ownerId == existing\.ownerId[\s\S]*incoming\.expiresAt == existing\.expiresAt[\s\S]*getAfter\(\/databases\/\$\(database\)\/documents\/invites\/\$\(request\.auth\.uid\)\)\.data\.tokenUsed == tokenId/
   );
 
-  // Update trava ownerId, helperId (se existir), createdAt, tokenUsed (se existir) e expiresAt (se existir)
+  // Update trava ownerId, helperId (se existir), createdAt, expiresAt (se existir) e tokenUsed (imutável quando existir ou atômico se ausente)
   assert.match(
     rules,
-    /function isValidHelperSelfUpdate\(docId\)[\s\S]*incoming\.ownerId == existing\.ownerId[\s\S]*incoming\.createdAt == existing\.createdAt[\s\S]*incoming\.tokenUsed == existing\.tokenUsed[\s\S]*incoming\.expiresAt == existing\.expiresAt[\s\S]*incoming\.helperId == existing\.helperId/
+    /function isValidHelperSelfUpdate\(docId\)[\s\S]*incoming\.ownerId == existing\.ownerId[\s\S]*incoming\.createdAt == existing\.createdAt[\s\S]*incoming\.expiresAt == existing\.expiresAt[\s\S]*incoming\.helperId == existing\.helperId[\s\S]*incoming\.tokenUsed == existing\.tokenUsed/
   );
   assert.match(
     rules,
     /function isValidOwnerInviteUpdate\(\)[\s\S]*incoming\.ownerId == existing\.ownerId[\s\S]*incoming\.expiresAt == existing\.expiresAt/
   );
-  assert.match(rules, /function isAuthorizedHelper\(ownerId\)[\s\S]*ownerId != request\.auth\.uid/);
+  assert.match(rules, /function isAuthorizedHelper\(ownerId\)[\s\S]*ownerId != request\.auth\.uid[\s\S]*isValidConsumedHelperLink\(/);
 });
 
 test('users e subcoleções privadas fecham leitura pública ampla', () => {
@@ -96,11 +97,15 @@ test('users e subcoleções privadas fecham leitura pública ampla', () => {
   }
 });
 
-test('posters e public_meta expõem apenas o mínimo público e bloqueiam enumeração privada', () => {
+test('posters, public_meta e public_posters expõem apenas o mínimo público e bloqueiam enumeração privada', () => {
+  const publicPostersCol = extractBlock(rules, 'match /public_posters/{slug}');
+  assert.match(publicPostersCol, /allow get: if isValidId\(slug\);/);
+  assert.match(publicPostersCol, /allow list: if false;/);
+
   const metaBlock = extractBlock(rules, 'match /public_meta/posters');
   assert.match(metaBlock, /allow get: if isValidId\(userId\);/);
   assert.match(metaBlock, /allow list: if false;/);
-  assert.match(metaBlock, /keys\(\)\.hasOnly\(\['congregation', 'updatedAt'\]\)/);
+  assert.match(metaBlock, /keys\(\)\.hasOnly\(\['congregation', 'updatedAt', 'slug'\]\)/);
 
   const postersBlock = extractBlock(rules, 'match /posters/{posterId}');
   assert.match(postersBlock, /allow get, list: if isValidId\(userId\);/);
@@ -119,6 +124,8 @@ test('código cliente filtra invites por ownerId, usa token forte e evita leitur
   const publicPostersSrc = fs.readFileSync(path.join(root, 'src/app/posters/public/[userId]/page.tsx'), 'utf8');
   assert.match(publicPostersSrc, /doc\(db,\s*'users',\s*userId,\s*'public_meta',\s*'posters'\)/);
   assert.doesNotMatch(publicPostersSrc, /doc\(db,\s*'users',\s*userId\)/);
+  assert.match(publicPostersSrc, /isValidInviteIdFormat/);
+  assert.match(publicPostersSrc, /canPrintList/);
 
   const registerSrc = fs.readFileSync(path.join(root, 'src/app/register/page.tsx'), 'utf8');
   assert.match(registerSrc, /if\s*\(\s*token\s*&&\s*isStrongInviteToken\(token\)\s*&&\s*db\s*&&\s*user\s*&&\s*!user\.isAnonymous\s*\)/);
@@ -128,13 +135,15 @@ test('código cliente filtra invites por ownerId, usa token forte e evita leitur
   assert.match(loginSrc, /sanitizeInternalRedirect/);
   assert.match(loginSrc, /extractGuestTokenFromRedirect/);
 
+  const inviteClaimSrc = fs.readFileSync(path.join(root, 'src/lib/invite-claim.ts'), 'utf8');
+  assert.match(inviteClaimSrc, /runTransaction/);
+
   const pendingSrc = fs.readFileSync(path.join(root, 'src/components/PendingInviteProcessor.tsx'), 'utf8');
-  assert.match(pendingSrc, /isStrongInviteToken/);
-  assert.match(pendingSrc, /isInviteExpired/);
-  assert.match(pendingSrc, /isInviteClaimedByOther/);
+  assert.match(pendingSrc, /claimInviteWithTransaction/);
 
   const guestSrc = fs.readFileSync(path.join(root, 'src/app/guest/[token]/page.tsx'), 'utf8');
   assert.match(guestSrc, /if\s*\(\s*!db\s*\|\|\s*!currentToken\s*\|\|\s*!isValidInviteIdFormat\(currentToken\)\s*\|\|\s*!guestUser\s*\|\|\s*guestUser\.isAnonymous\s*\)\s*return null;/);
+  assert.match(guestSrc, /claimInviteWithTransaction/);
 });
 
 test('token criptográfico de convite: geração, expiração de 7 dias e rejeição de tokens antigos fracos', () => {
@@ -202,9 +211,18 @@ test('higiene do repositório: Vite/Vercel/Spark limpos, sem assets WhatsApp/Nex
   assert.equal(firebaseJson.firestore?.rules, 'firestore.rules');
 
   assert.equal(fs.existsSync(path.join(root, 'apphosting.yaml')), false);
-  assert.equal(fs.existsSync(path.join(root, 'bun.lock')), false);
+  assert.equal(fs.existsSync(path.join(root, 'package-lock.json')), true);
   assert.equal(fs.existsSync(path.join(root, 'src/ai')), false);
   assert.equal(fs.existsSync(path.join(root, 'public/assets/aistudio')), false);
+
+  const vercelJson = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+  const globalHeaders = vercelJson.headers?.find((entry) => entry.source === '/(.*)')?.headers || [];
+  const headerMap = Object.fromEntries(globalHeaders.map((h) => [h.key, h.value]));
+  assert.equal(headerMap['X-Content-Type-Options'], 'nosniff');
+  assert.equal(headerMap['Referrer-Policy'], 'strict-origin-when-cross-origin');
+  assert.equal(headerMap['X-Frame-Options'], 'SAMEORIGIN');
+  assert.ok(headerMap['Permissions-Policy']);
+  assert.match(headerMap['Content-Security-Policy'] || '', /frame-ancestors 'self'/);
 
   const firebaseIdxSrc = fs.readFileSync(path.join(root, 'src/firebase/index.ts'), 'utf8');
   assert.doesNotMatch(firebaseIdxSrc, /NEXT_PUBLIC_FIREBASE_CONFIG/);
@@ -217,6 +235,8 @@ test('higiene do repositório: Vite/Vercel/Spark limpos, sem assets WhatsApp/Nex
 
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.ok(pkg.dependencies?.['qrcode.react'], 'qrcode.react deve permanecer nas dependências');
+  assert.equal(pkg.dependencies?.vite, undefined, 'vite não deve ficar duplicado em dependencies');
+  assert.equal(pkg.devDependencies?.autoprefixer, undefined, 'autoprefixer não utilizado deve permanecer removido');
   for (const deadDep of ['@google/genai', '@hookform/resolvers', 'dotenv', 'express', 'motion', 'zod']) {
     assert.equal(pkg.dependencies?.[deadDep], undefined, `${deadDep} deveria ter sido removido`);
   }

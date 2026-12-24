@@ -5,6 +5,8 @@ type SecurityRuleContext = {
   path: string;
   operation: 'get' | 'list' | 'create' | 'update' | 'delete' | 'write';
   requestResourceData?: any;
+  code?: string;
+  originalMessage?: string;
 };
 
 interface FirebaseAuthToken {
@@ -113,11 +115,15 @@ ${JSON.stringify(requestObject, null, 2)}`;
  */
 export class FirestorePermissionError extends Error {
   public readonly request: SecurityRuleRequest;
+  public readonly code: string;
+  public readonly originalMessage?: string;
 
   constructor(context: SecurityRuleContext) {
     const requestObject = buildRequestObject(context);
     super(buildErrorMessage(requestObject));
     this.name = 'FirebaseError';
     this.request = requestObject;
+    this.code = context.code || 'permission-denied';
+    this.originalMessage = context.originalMessage;
   }
 }

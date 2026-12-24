@@ -51,17 +51,22 @@ export function EditCustomItemDialog({ item, onClose }: EditCustomItemDialogProp
     }
   }, [item]);
 
-  const handleUpdate = () => {
+  const handleUpdate = async () => {
     if (!user || !db || !item || !name) return;
 
     const docRef = doc(db, 'users', user.uid, 'inventory', item.id);
 
-    setDocumentNonBlocking(docRef, {
+    const writePromise = setDocumentNonBlocking(docRef, {
       item: name,
       code: code || '',
       abbr: abbr || '',
       updatedAt: new Date().toISOString()
     }, { merge: true });
+
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      const ok = await writePromise;
+      if (!ok) return;
+    }
 
     toast({
       title: "Item atualizado!",
@@ -71,16 +76,25 @@ export function EditCustomItemDialog({ item, onClose }: EditCustomItemDialogProp
     onClose();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!user || !db || !item) return;
     
+    const itemName = item.item;
     const docRef = doc(db, 'users', user.uid, 'inventory', item.id);
-    deleteDocumentNonBlocking(docRef);
+    const deletePromise = deleteDocumentNonBlocking(docRef);
+
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      const ok = await deletePromise;
+      if (!ok) {
+        setIsConfirmDeleteOpen(false);
+        return;
+      }
+    }
     
     toast({
       variant: "destructive",
       title: "Item excluído",
-      description: `A publicação "${item.item}" foi removida do seu inventário.`,
+      description: `A publicação "${itemName}" foi removida do seu inventário.`,
     });
     
     setIsConfirmDeleteOpen(false);

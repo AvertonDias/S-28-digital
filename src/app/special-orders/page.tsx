@@ -126,22 +126,28 @@ export default function SpecialOrdersPage() {
     }
   }, [isOrdersLoading, orders, db, activeUserId]);
 
-  const handleSaveNewOrder = () => {
+  const handleSaveNewOrder = async () => {
     if (!activeUserId || !db || !newOrderForm.publisherName.trim()) return;
 
     const id = `order_${Date.now()}`;
+    const itemLabel = newOrderForm.item;
     const docRef = doc(db, 'users', activeUserId, 'special_orders', id);
     
-    setDocumentNonBlocking(docRef, {
+    const writePromise = setDocumentNonBlocking(docRef, {
       ...newOrderForm,
       id,
       status: 'pend',
       createdAt: new Date().toISOString()
     }, { merge: true });
 
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      const ok = await writePromise;
+      if (!ok) return;
+    }
+
     toast({
       title: "Registro salvo!",
-      description: `O pedido de "${newOrderForm.item}" foi adicionado com sucesso.`,
+      description: `O pedido de "${itemLabel}" foi adicionado com sucesso.`,
     });
 
     setNewOrderForm({
@@ -160,10 +166,19 @@ export default function SpecialOrdersPage() {
     setDocumentNonBlocking(docRef, { [field]: value }, { merge: true });
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!activeUserId || !db || !deleteConfirmId) return;
     const docRef = doc(db, 'users', activeUserId, 'special_orders', deleteConfirmId);
-    deleteDocumentNonBlocking(docRef);
+    const deletePromise = deleteDocumentNonBlocking(docRef);
+
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      const ok = await deletePromise;
+      if (!ok) {
+        setDeleteConfirmId(null);
+        return;
+      }
+    }
+
     setDeleteConfirmId(null);
     toast({ variant: "destructive", title: "Registro removido" });
   };

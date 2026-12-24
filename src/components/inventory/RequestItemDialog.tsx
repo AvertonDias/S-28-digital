@@ -94,7 +94,7 @@ export function RequestItemDialog({
 
   if (!item) return null;
 
-  const handleAddRequest = () => {
+  const handleAddRequest = async () => {
     if (!activeUid || !db || !item) return;
     
     if (!requestQuantity || Number(requestQuantity) <= 0) {
@@ -121,13 +121,21 @@ export function RequestItemDialog({
       createdAt: finalRequestDate
     };
 
-    setDocumentNonBlocking(reqDocRef, newRequest, { merge: true });
+    const reqWrite = setDocumentNonBlocking(reqDocRef, newRequest, { merge: true });
 
     const itemDocRef = doc(db, 'users', activeUid, 'inventory', item.id);
-    setDocumentNonBlocking(itemDocRef, {
+    const itemWrite = setDocumentNonBlocking(itemDocRef, {
       pendingRequestsCount: pendingRequests.length + 1,
       updatedAt: new Date().toISOString()
     }, { merge: true });
+
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      const [reqOk, itemOk] = await Promise.all([reqWrite, itemWrite]);
+      if (!reqOk || !itemOk) {
+        setIsLoading(false);
+        return;
+      }
+    }
 
     toast({
       title: "Pedido registrado!",
@@ -158,14 +166,14 @@ export function RequestItemDialog({
       const reqDocRef = doc(db, 'users', activeUid, 'inventory', item.id, 'requests', req.id);
       const finalDate = new Date(receiveDate + 'T12:00:00');
 
-      setDocumentNonBlocking(reqDocRef, {
+      const reqWrite = setDocumentNonBlocking(reqDocRef, {
         status: 'received',
         receivedAt: finalDate.toISOString(),
         quantity: finalQty
       }, { merge: true });
 
       const itemDocRef = doc(db, 'users', activeUid, 'inventory', item.id);
-      setDocumentNonBlocking(itemDocRef, {
+      const itemWrite = setDocumentNonBlocking(itemDocRef, {
         pendingRequestsCount: Math.max(0, pendingRequests.length - 1),
         updatedAt: new Date().toISOString()
       }, { merge: true });
@@ -188,11 +196,18 @@ export function RequestItemDialog({
 
       const newTotalReceived = currentReceivedInTarget + finalQty;
 
-      setDocumentNonBlocking(monthlyItemDocRef, {
+      const monthlyWrite = setDocumentNonBlocking(monthlyItemDocRef, {
         received: newTotalReceived,
         id: item.id,
         updatedAt: new Date().toISOString()
       }, { merge: true });
+
+      if (typeof navigator === 'undefined' || navigator.onLine) {
+        const [reqOk, itemOk, monthlyOk] = await Promise.all([reqWrite, itemWrite, monthlyWrite]);
+        if (!reqOk || !itemOk || !monthlyOk) {
+          return;
+        }
+      }
 
       invalidateMonthCache(activeUid, targetMonthKey, { id: item.id, received: newTotalReceived });
 
@@ -214,19 +229,29 @@ export function RequestItemDialog({
     }
   };
 
-  const confirmDeleteRequest = () => {
+  const confirmDeleteRequest = async () => {
     const req = deleteConfirmRequest;
     if (!activeUid || !db || !item || !req) return;
 
     const reqDocRef = doc(db, 'users', activeUid, 'inventory', item.id, 'requests', req.id);
-    deleteDocumentNonBlocking(reqDocRef);
+    const deletePromise = deleteDocumentNonBlocking(reqDocRef);
 
+    let itemWrite: Promise<boolean> | null = null;
     if (req.status === 'pending') {
       const itemDocRef = doc(db, 'users', activeUid, 'inventory', item.id);
-      setDocumentNonBlocking(itemDocRef, {
+      itemWrite = setDocumentNonBlocking(itemDocRef, {
         pendingRequestsCount: Math.max(0, pendingRequests.length - 1),
         updatedAt: new Date().toISOString()
       }, { merge: true });
+    }
+
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      const deleteOk = await deletePromise;
+      const itemOk = itemWrite ? await itemWrite : true;
+      if (!deleteOk || !itemOk) {
+        setDeleteConfirmRequest(null);
+        return;
+      }
     }
 
     setDeleteConfirmRequest(null);

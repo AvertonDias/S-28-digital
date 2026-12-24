@@ -25,7 +25,7 @@ if (!hasEmulatorEnv) {
   );
 } else {
   const { initializeTestEnvironment, assertFails, assertSucceeds } = rulesTesting;
-  const { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, Timestamp } = await import('firebase/firestore');
+  const { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, runTransaction, Timestamp } = await import('firebase/firestore');
 
   const rules = fs.readFileSync(path.join(process.cwd(), 'firestore.rules'), 'utf8');
   const STRONG_VALID_TOKEN = `test_strong_valid_${'a'.repeat(32)}`;
@@ -33,6 +33,7 @@ if (!hasEmulatorEnv) {
   const STRONG_EXPIRED_TOKEN = `test_strong_expired_${'c'.repeat(32)}`;
   const STRONG_USED_TOKEN = `test_strong_used_${'d'.repeat(32)}`;
   const WEAK_LEGACY_TOKEN = 'tok_legacy_weak_20ch';
+  const LEGACY_CONSUMED_TOKEN = 'tok_legacy_ok_20ch';
 
   let testEnv;
 
@@ -138,6 +139,8 @@ if (!hasEmulatorEnv) {
         ownerId: 'owner1',
         ownerName: 'Dono Teste',
         helperId: 'helper1',
+        status: 'accepted',
+        usedAt: Timestamp.fromMillis(Date.now() - 20000),
         label: 'Ajudante Legítimo',
         createdAt: '2026-01-01T00:00:00.000Z',
         expiresAt: futureExpiry,
@@ -150,6 +153,30 @@ if (!hasEmulatorEnv) {
         label: 'Ajudante Legítimo',
         tokenUsed: STRONG_LEGIT_TOKEN,
         updatedAt: '2026-01-01T00:00:00.000Z',
+      });
+
+      // Vínculo legado antigo já consumido com token curto (preserva compatibilidade)
+      await setDoc(doc(adminDb, 'invites', LEGACY_CONSUMED_TOKEN), {
+        id: LEGACY_CONSUMED_TOKEN,
+        ownerId: 'owner1',
+        helperId: 'legacyHelper1',
+        label: 'Ajudante Legado',
+        createdAt: '2025-01-01T00:00:00.000Z',
+      });
+      await setDoc(doc(adminDb, 'invites', 'legacyHelper1'), {
+        id: 'legacyHelper1',
+        ownerId: 'owner1',
+        helperId: 'legacyHelper1',
+        label: 'Ajudante Legado',
+        tokenUsed: LEGACY_CONSUMED_TOKEN,
+      });
+
+      // Vínculo legado incompleto sem tokenUsed não deve conceder acesso privado
+      await setDoc(doc(adminDb, 'invites', 'legacyNoToken'), {
+        id: 'legacyNoToken',
+        ownerId: 'owner1',
+        helperId: 'legacyNoToken',
+        label: 'Legado Sem Token',
       });
     });
   });
@@ -168,13 +195,19 @@ if (!hasEmulatorEnv) {
     await assertSucceeds(getDoc(doc(ownerDb, 'users', 'owner1', 'monthly_records', '2026-04', 'items', 'g26.1')));
   });
 
-  test('2. Ajudante legítimo acessa dados do dono autorizado', async () => {
+  test('2. Ajudante legítimo e legado consumido acessam; vínculo sem tokenUsed é bloqueado', async () => {
     const helperDb = testEnv.authenticatedContext('helper1').firestore();
     await assertSucceeds(getDoc(doc(helperDb, 'users', 'owner1')));
     await assertSucceeds(getDoc(doc(helperDb, 'users', 'owner1', 'inventory', 'g26.1')));
     await assertSucceeds(getDoc(doc(helperDb, 'users', 'owner1', 'inventory', 'g26.1', 'requests', 'req_1')));
     await assertSucceeds(getDoc(doc(helperDb, 'users', 'owner1', 'monthly_records', '2026-04')));
     await assertSucceeds(getDoc(doc(helperDb, 'users', 'owner1', 'monthly_records', '2026-04', 'items', 'g26.1')));
+
+    const legacyOkDb = testEnv.authenticatedContext('legacyHelper1').firestore();
+    await assertSucceeds(getDoc(doc(legacyOkDb, 'users', 'owner1', 'inventory', 'g26.1')));
+
+    const legacyNoTokenDb = testEnv.authenticatedContext('legacyNoToken').firestore();
+    await assertFails(getDoc(doc(legacyNoTokenDb, 'users', 'owner1', 'inventory', 'g26.1')));
   });
 
   test('3. Estranho não lê users, invites, inventory, requests, monthly_records nem items', async () => {
@@ -222,7 +255,7 @@ if (!hasEmulatorEnv) {
     }));
   });
 
-  test('6. Convite forte válido aceita uma única vez; fraco, expirado ou usado falha; revogação encerra acesso', async () => {
+  test('6. Convite forte exige transação atômica (getAfter), uso único real e revogação encerra acesso', async () => {
     const newHelperDb = testEnv.authenticatedContext('helper2').firestore();
 
     // Token fraco, expirado e já usado falham
@@ -242,15 +275,15 @@ if (!hasEmulatorEnv) {
       status: 'accepted',
     }));
 
-    // Token forte válido funciona uma única vez
-    await assertSucceeds(updateDoc(doc(newHelperDb, 'invites', STRONG_VALID_TOKEN), {
+    // Escritas isoladas (não atômicas) devem falhar pelas regras getAfter
+    await assertFails(updateDoc(doc(newHelperDb, 'invites', STRONG_VALID_TOKEN), {
       helperId: 'helper2',
       label: 'Novo Ajudante',
       status: 'accepted',
       usedAt: Timestamp.now(),
       updatedAt: new Date().toISOString(),
     }));
-    await assertSucceeds(setDoc(doc(newHelperDb, 'invites', 'helper2'), {
+    await assertFails(setDoc(doc(newHelperDb, 'invites', 'helper2'), {
       id: 'helper2',
       ownerId: 'owner1',
       ownerName: 'Dono Teste',
@@ -260,14 +293,49 @@ if (!hasEmulatorEnv) {
       updatedAt: new Date().toISOString(),
     }));
 
-    // Segundo usuário não consegue reutilizar o mesmo token
+    // Transação atômica conjunta (claim do token + criação do vínculo) funciona uma única vez
+    await assertSucceeds(runTransaction(newHelperDb, async (tx) => {
+      const tokenRef = doc(newHelperDb, 'invites', STRONG_VALID_TOKEN);
+      const linkRef = doc(newHelperDb, 'invites', 'helper2');
+      await tx.get(tokenRef);
+      tx.set(linkRef, {
+        id: 'helper2',
+        ownerId: 'owner1',
+        ownerName: 'Dono Teste',
+        helperId: 'helper2',
+        label: 'Novo Ajudante',
+        tokenUsed: STRONG_VALID_TOKEN,
+        updatedAt: new Date().toISOString(),
+      });
+      tx.update(tokenRef, {
+        helperId: 'helper2',
+        label: 'Novo Ajudante',
+        status: 'accepted',
+        usedAt: Timestamp.now(),
+        updatedAt: new Date().toISOString(),
+      });
+    }));
+
+    await assertSucceeds(getDoc(doc(newHelperDb, 'users', 'owner1', 'inventory', 'g26.1')));
+
+    // Segundo usuário não consegue reutilizar o mesmo token nem em transação atômica
     const anotherHelperDb = testEnv.authenticatedContext('helper3').firestore();
-    await assertFails(setDoc(doc(anotherHelperDb, 'invites', 'helper3'), {
-      id: 'helper3',
-      ownerId: 'owner1',
-      helperId: 'helper3',
-      label: 'Outro',
-      tokenUsed: STRONG_VALID_TOKEN,
+    await assertFails(runTransaction(anotherHelperDb, async (tx) => {
+      const tokenRef = doc(anotherHelperDb, 'invites', STRONG_VALID_TOKEN);
+      const linkRef = doc(anotherHelperDb, 'invites', 'helper3');
+      tx.set(linkRef, {
+        id: 'helper3',
+        ownerId: 'owner1',
+        helperId: 'helper3',
+        label: 'Outro',
+        tokenUsed: STRONG_VALID_TOKEN,
+      });
+      tx.update(tokenRef, {
+        helperId: 'helper3',
+        label: 'Outro',
+        status: 'accepted',
+        usedAt: Timestamp.now(),
+      });
     }));
 
     // Dono revoga o vínculo do helper2 e helper2 perde acesso ao inventário

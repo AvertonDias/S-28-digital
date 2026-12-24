@@ -2,7 +2,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, getDoc } from 'firebase/firestore';
+import { isValidInviteIdFormat } from '@/lib/invite-token';
 import { 
   PosterItem, 
   PosterSortOption,
@@ -41,7 +42,8 @@ import {
   ArrowDownAZ,
   ArrowUpAZ,
   BookOpen,
-  Globe
+  Globe,
+  Loader2
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -99,17 +101,32 @@ const getConditionBadge = (condition?: 'novo' | 'bom' | 'desgastado' | 'substitu
   }
 };
 
+function safeDecodeParam(raw: string): string {
+  if (!raw) return '';
+  try {
+    return decodeURIComponent(raw).trim();
+  } catch {
+    return raw.trim();
+  }
+}
+
+function extractPathUserId(path: string): string {
+  const primary = path.match(/^\/(?:posters|cartazes)\/public\/([^/?#]+)/);
+  if (primary?.[1]) return primary[1];
+  const fallback = path.match(/^\/public-posters\/([^/?#]+)/);
+  if (fallback?.[1]) return fallback[1];
+  return '';
+}
+
 export default function PublicPostersPage(props: PublicPostersPageProps) {
   // Obter userId de forma síncrona segura no cliente sem causar erro de async Client Component
   const [resolvedUserId, setResolvedUserId] = useState<string>(() => {
-    if (props.userId) return props.userId;
+    if (props.userId) return safeDecodeParam(props.userId);
     if (props.params && 'userId' in props.params && typeof (props.params as any).userId === 'string') {
-      return (props.params as any).userId;
+      return safeDecodeParam((props.params as any).userId);
     }
     if (typeof window !== 'undefined') {
-      const path = window.location.pathname;
-      const match = path.match(/\/(posters|cartazes)\/public\/([^/?#]+)/) || path.match(/\/public-posters\/([^/?#]+)/);
-      if (match && match[2]) return match[2];
+      return safeDecodeParam(extractPathUserId(window.location.pathname));
     }
     return '';
   });
@@ -117,25 +134,49 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
   // Se vier como Promise em SSR/Next.js, resolve de forma limpa sem use()
   React.useEffect(() => {
     if (props.userId) {
-      setResolvedUserId(props.userId);
+      setResolvedUserId(safeDecodeParam(props.userId));
     } else if (props.params) {
       if ('then' in props.params && typeof props.params.then === 'function') {
         props.params.then((p) => {
-          if (p?.userId) setResolvedUserId(p.userId);
+          if (p?.userId) setResolvedUserId(safeDecodeParam(p.userId));
         });
       } else if ('userId' in props.params && typeof props.params.userId === 'string') {
-        setResolvedUserId(props.params.userId);
+        setResolvedUserId(safeDecodeParam(props.params.userId));
       }
     } else if (typeof window !== 'undefined') {
-      const path = window.location.pathname;
-      const match = path.match(/\/(posters|cartazes)\/public\/([^/?#]+)/) || path.match(/\/public-posters\/([^/?#]+)/);
-      if (match && match[2]) setResolvedUserId(match[2]);
+      const extracted = safeDecodeParam(extractPathUserId(window.location.pathname));
+      if (extracted) setResolvedUserId(extracted);
     }
   }, [props.userId, props.params]);
 
-  const userId = props.userId || resolvedUserId;
-
+  const paramId = safeDecodeParam(props.userId || resolvedUserId);
   const db = useFirestore();
+
+  const [effectiveUserId, setEffectiveUserId] = useState<string>('');
+  const [isResolvingSlug, setIsResolvingSlug] = useState<boolean>(true);
+
+  React.useEffect(() => {
+    if (!db || !paramId) {
+      setEffectiveUserId(paramId);
+      setIsResolvingSlug(false);
+      return;
+    }
+    const lookupRef = doc(db, 'public_posters', paramId);
+    getDoc(lookupRef).then((snap) => {
+      if (snap.exists() && snap.data()?.ownerId) {
+        setEffectiveUserId(snap.data().ownerId);
+      } else {
+        setEffectiveUserId(paramId);
+      }
+      setIsResolvingSlug(false);
+    }).catch(() => {
+      setEffectiveUserId(paramId);
+      setIsResolvingSlug(false);
+    });
+  }, [db, paramId]);
+
+  const userId = effectiveUserId;
+  const isValidUserId = Boolean(userId && isValidInviteIdFormat(userId));
 
   // Estados locais da página pública
   const [activeMainTab, setActiveMainTab] = useState<'acervo' | 'sugestoes'>('acervo');
@@ -153,19 +194,19 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
 
   // Metadado público mínimo para exibir o nome da congregação sem expor perfil privado
   const userProfileRef = useMemoFirebase(() => {
-    if (!db || !userId) return null;
+    if (!db || !isValidUserId) return null;
     return doc(db, 'users', userId, 'public_meta', 'posters');
-  }, [db, userId]);
+  }, [db, isValidUserId, userId]);
 
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc(userProfileRef);
+  const { data: userProfile, isLoading: isProfileLoading, error: profileError } = useDoc(userProfileRef);
 
   // Consulta da coleção de cartazes em tempo real
   const postersQuery = useMemoFirebase(() => {
-    if (!db || !userId) return null;
+    if (!db || !isValidUserId) return null;
     return collection(db, 'users', userId, 'posters');
-  }, [db, userId]);
+  }, [db, isValidUserId, userId]);
 
-  const { data: postersData, isLoading: isPostersLoading } = useCollection(postersQuery);
+  const { data: postersData, isLoading: isPostersLoading, error: postersError } = useCollection(postersQuery);
 
   // Normalização dos dados
   const posters: PosterItem[] = useMemo(() => {
@@ -296,6 +337,88 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
     window.print();
   };
 
+  const hasQueryError = Boolean(profileError || postersError);
+  const isCatalogMissing =
+    !isResolvingSlug &&
+    isValidUserId &&
+    !hasQueryError &&
+    !isProfileLoading &&
+    !isPostersLoading &&
+    !userProfile &&
+    posters.length === 0;
+
+  const canPrintList =
+    !isResolvingSlug &&
+    isValidUserId &&
+    !hasQueryError &&
+    !isCatalogMissing &&
+    !isPostersLoading &&
+    posters.length > 0 &&
+    (activeMainTab === 'sugestoes' || filteredPosters.length > 0);
+
+  if (isResolvingSlug) {
+    return (
+      <div className="bg-neutral-50/70 min-h-screen font-body w-full py-20 px-4 flex flex-col items-center justify-center gap-3">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">
+          Carregando catálogo público...
+        </p>
+      </div>
+    );
+  }
+
+  if (!isValidUserId || hasQueryError || isCatalogMissing) {
+    const title = !isValidUserId
+      ? 'Código de Catálogo Inválido'
+      : hasQueryError
+        ? 'Não Foi Possível Carregar o Catálogo'
+        : 'Catálogo Não Encontrado';
+
+    const description = !isValidUserId
+      ? 'O código informado no link público não é válido. Peça ao responsável da congregação um link ou QR Code atualizado.'
+      : hasQueryError
+        ? 'Ocorreu uma falha de conexão ou permissão ao consultar os cartazes públicos. Tente novamente em instantes.'
+        : 'Nenhum catálogo público de cartazes foi localizado para este código. Verifique se o link foi digitado corretamente ou peça um novo QR Code.';
+
+    return (
+      <div className="bg-neutral-50/70 min-h-screen font-body w-full py-12 px-4 flex items-center justify-center">
+        <div className="max-w-md w-full bg-white rounded-2xl border border-neutral-200/90 shadow-sm p-6 sm:p-8 text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center mx-auto">
+            <AlertCircle className="h-7 w-7" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-lg font-black uppercase tracking-tight text-foreground font-headline">
+              {title}
+            </h1>
+            <p className="text-xs font-medium text-muted-foreground leading-relaxed">
+              {description}
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
+            {hasQueryError && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => window.location.reload()}
+                className="w-full sm:w-auto h-10 px-4 rounded-xl font-black uppercase text-xs tracking-wider"
+              >
+                Tentar Novamente
+              </Button>
+            )}
+            <Link href="/login" className="w-full sm:w-auto">
+              <Button
+                type="button"
+                className="w-full h-10 px-5 rounded-xl font-black uppercase text-xs tracking-wider bg-primary text-primary-foreground"
+              >
+                Ir para o S-28 Digital
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-neutral-50/70 min-h-screen font-body w-full pb-16 sm:pb-20 pt-4 sm:pt-8 px-3 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
@@ -322,17 +445,19 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-stretch sm:self-start md:self-center shrink-0 print:hidden">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handlePrint}
-              className="w-full sm:w-auto h-10 sm:h-11 px-4 rounded-xl font-black uppercase text-xs tracking-wider border-neutral-200 hover:bg-neutral-100 text-neutral-700 shadow-xs"
-            >
-              <Printer className="h-4 w-4 mr-2" />
-              Imprimir Lista
-            </Button>
-          </div>
+          {canPrintList && (
+            <div className="flex items-center gap-2 self-stretch sm:self-start md:self-center shrink-0 print:hidden">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handlePrint}
+                className="w-full sm:w-auto h-10 sm:h-11 px-4 rounded-xl font-black uppercase text-xs tracking-wider border-neutral-200 hover:bg-neutral-100 text-neutral-700 shadow-xs"
+              >
+                <Printer className="h-4 w-4 mr-2" />
+                Imprimir Lista
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Abas Principais de Navegação: Acervo da Congregação vs Sugestão para Exibição */}

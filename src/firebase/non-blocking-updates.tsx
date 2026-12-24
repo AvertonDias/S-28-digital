@@ -1,5 +1,5 @@
 'use client';
-    
+
 import {
   setDoc,
   addDoc,
@@ -10,80 +10,85 @@ import {
   SetOptions,
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
-import {FirestorePermissionError} from '@/firebase/errors';
+import { FirestorePermissionError } from '@/firebase/errors';
 
-/**
- * Initiates a setDoc operation for a document reference.
- * Does NOT await the write operation internally.
- */
-export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options: SetOptions) {
-  setDoc(docRef, data, options).catch(error => {
-    errorEmitter.emit(
-      'permission-error',
-      new FirestorePermissionError({
-        path: docRef.path,
-        operation: 'write', // or 'create'/'update' based on options
-        requestResourceData: data,
-      })
-    )
-  })
-  // Execution continues immediately
+function handleWriteError(
+  error: any,
+  context: {
+    path: string;
+    operation: 'create' | 'update' | 'delete' | 'write';
+    requestResourceData?: any;
+  }
+) {
+  console.error(`Erro ao gravar no Firestore (${context.operation} em ${context.path}):`, error);
+  errorEmitter.emit(
+    'permission-error',
+    new FirestorePermissionError({
+      ...context,
+      code: typeof error?.code === 'string' ? error.code : 'unknown',
+      originalMessage: typeof error?.message === 'string' ? error.message : undefined,
+    })
+  );
 }
 
+/**
+ * Executa setDoc sem bloquear a UI, mas preserva o erro real no console,
+ * emite notificação global para toast e retorna boolean indicando sucesso.
+ */
+export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options: SetOptions): Promise<boolean> {
+  return setDoc(docRef, data, options)
+    .then(() => true)
+    .catch((error) => {
+      handleWriteError(error, {
+        path: docRef.path,
+        operation: 'write',
+        requestResourceData: data,
+      });
+      return false;
+    });
+}
 
 /**
- * Initiates an addDoc operation for a collection reference.
- * Does NOT await the write operation internally.
- * Returns the Promise for the new doc ref, but typically not awaited by caller.
+ * Executa addDoc sem bloquear a UI, notifica falhas ao listener global e retorna a referência ou null.
  */
 export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
-  const promise = addDoc(colRef, data)
-    .catch(error => {
-      errorEmitter.emit(
-        'permission-error',
-        new FirestorePermissionError({
-          path: colRef.path,
-          operation: 'create',
-          requestResourceData: data,
-        })
-      )
+  return addDoc(colRef, data).catch((error) => {
+    handleWriteError(error, {
+      path: colRef.path,
+      operation: 'create',
+      requestResourceData: data,
     });
-  return promise;
+    return null;
+  });
 }
 
-
 /**
- * Initiates an updateDoc operation for a document reference.
- * Does NOT await the write operation internally.
+ * Executa updateDoc sem bloquear a UI, notifica falhas ao listener global e retorna boolean.
  */
-export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) {
-  updateDoc(docRef, data)
-    .catch(error => {
-      errorEmitter.emit(
-        'permission-error',
-        new FirestorePermissionError({
-          path: docRef.path,
-          operation: 'update',
-          requestResourceData: data,
-        })
-      )
+export function updateDocumentNonBlocking(docRef: DocumentReference, data: any): Promise<boolean> {
+  return updateDoc(docRef, data)
+    .then(() => true)
+    .catch((error) => {
+      handleWriteError(error, {
+        path: docRef.path,
+        operation: 'update',
+        requestResourceData: data,
+      });
+      return false;
     });
 }
 
-
 /**
- * Initiates a deleteDoc operation for a document reference.
- * Does NOT await the write operation internally.
+ * Executa deleteDoc sem bloquear a UI, notifica falhas ao listener global e retorna boolean.
  */
-export function deleteDocumentNonBlocking(docRef: DocumentReference) {
-  deleteDoc(docRef)
-    .catch(error => {
-      errorEmitter.emit(
-        'permission-error',
-        new FirestorePermissionError({
-          path: docRef.path,
-          operation: 'delete',
-        })
-      )
+export function deleteDocumentNonBlocking(docRef: DocumentReference): Promise<boolean> {
+  return deleteDoc(docRef)
+    .then(() => true)
+    .catch((error) => {
+      handleWriteError(error, {
+        path: docRef.path,
+        operation: 'delete',
+      });
+      return false;
     });
 }

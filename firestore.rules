@@ -32,15 +32,34 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Ajudante legítimo: possui vínculo em /invites/{uid} apontando para ownerId != uid
-    // e (quando helperId existir, preservando compatibilidade com docs legados) helperId == uid.
+    // Valida que o vínculo do ajudante aponta para um token realmente consumido pelo próprio uid.
+    // Tokens legados com tokenUsed já vinculados preservam compatibilidade se helperId == helperUid.
+    function isValidConsumedHelperLink(linkData, helperUid, expectedOwnerId) {
+      return linkData.ownerId == expectedOwnerId &&
+             (!('helperId' in linkData) || linkData.helperId == helperUid) &&
+             ('tokenUsed' in linkData) &&
+             linkData.tokenUsed is string &&
+             isValidId(linkData.tokenUsed) &&
+             exists(/databases/$(database)/documents/invites/$(linkData.tokenUsed)) &&
+             get(/databases/$(database)/documents/invites/$(linkData.tokenUsed)).data.ownerId == expectedOwnerId &&
+             get(/databases/$(database)/documents/invites/$(linkData.tokenUsed)).data.helperId == helperUid &&
+             (!('status' in get(/databases/$(database)/documents/invites/$(linkData.tokenUsed)).data) ||
+              get(/databases/$(database)/documents/invites/$(linkData.tokenUsed)).data.status == 'accepted') &&
+             (!isStrongInviteToken(linkData.tokenUsed) ||
+              ('usedAt' in get(/databases/$(database)/documents/invites/$(linkData.tokenUsed)).data &&
+               get(/databases/$(database)/documents/invites/$(linkData.tokenUsed)).data.usedAt != null));
+    }
+
+    // Ajudante legítimo: possui vínculo em /invites/{uid} cujo tokenUsed foi consumido pelo próprio uid
     function isAuthorizedHelper(ownerId) {
       return isSignedIn() &&
              ownerId != request.auth.uid &&
              exists(/databases/$(database)/documents/invites/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/invites/$(request.auth.uid)).data.ownerId == ownerId &&
-             (!('helperId' in get(/databases/$(database)/documents/invites/$(request.auth.uid)).data) ||
-              get(/databases/$(database)/documents/invites/$(request.auth.uid)).data.helperId == request.auth.uid);
+             isValidConsumedHelperLink(
+               get(/databases/$(database)/documents/invites/$(request.auth.uid)).data,
+               request.auth.uid,
+               ownerId
+             );
     }
 
     // Dono consultando perfil de seu ajudante aceito em /helpers
@@ -48,9 +67,11 @@ service cloud.firestore {
       return isSignedIn() &&
              helperUid != request.auth.uid &&
              exists(/databases/$(database)/documents/invites/$(helperUid)) &&
-             get(/databases/$(database)/documents/invites/$(helperUid)).data.ownerId == request.auth.uid &&
-             (!('helperId' in get(/databases/$(database)/documents/invites/$(helperUid)).data) ||
-              get(/databases/$(database)/documents/invites/$(helperUid)).data.helperId == helperUid);
+             isValidConsumedHelperLink(
+               get(/databases/$(database)/documents/invites/$(helperUid)).data,
+               helperUid,
+               request.auth.uid
+             );
     }
 
     function isOwnerOrHelper(userId) {
@@ -77,9 +98,9 @@ service cloud.firestore {
              (!('ownerCongregation' in data) || (data.ownerCongregation is string && data.ownerCongregation.size() <= 200));
     }
 
-    // Criação do vínculo aceito pelo convidado (/invites/{helperUid}, docId == auth.uid)
-    // Exige tokenUsed forte, não expirado, existente, pertencente ao ownerId informado,
-    // e não utilizado por outro usuário (uso único).
+    // Criação atômica do vínculo aceito pelo convidado (/invites/{helperUid}, docId == auth.uid)
+    // Exige tokenUsed forte, não expirado, ainda não usado antes da transação,
+    // e consumido atomicamente (getAfter) pelo mesmo uid na própria transação/batch.
     function isValidHelperLinkCreate(docId) {
       let data = request.resource.data;
       return docId == request.auth.uid &&
@@ -102,14 +123,19 @@ service cloud.firestore {
              get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.expiresAt is timestamp &&
              request.time < get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.expiresAt &&
              (!('helperId' in get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data) ||
-              get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.helperId == null ||
-              get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.helperId == request.auth.uid) &&
+              get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.helperId == null) &&
              (!('usedAt' in get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data) ||
-              get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.usedAt == null ||
-              get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.helperId == request.auth.uid);
+              get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.usedAt == null) &&
+             (!('status' in get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data) ||
+              get(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.status == 'pending') &&
+             getAfter(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.helperId == request.auth.uid &&
+             getAfter(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.status == 'accepted' &&
+             ('usedAt' in getAfter(/databases/$(database)/documents/invites/$(data.tokenUsed)).data) &&
+             getAfter(/databases/$(database)/documents/invites/$(data.tokenUsed)).data.usedAt != null;
     }
 
-    // Reivindicação de convite pendente (/invites/{tokenId}) pelo convidado (uso único e não expirado)
+    // Reivindicação atômica de convite pendente (/invites/{tokenId}) pelo convidado (uso único e não expirado).
+    // Exige que o vínculo /invites/{uid} exista/seja gravado na mesma transação apontando para este tokenId.
     function isValidInviteClaimUpdate(tokenId) {
       let incoming = request.resource.data;
       let existing = resource.data;
@@ -130,25 +156,44 @@ service cloud.firestore {
              (!('tokenUsed' in existing) || incoming.tokenUsed == existing.tokenUsed) &&
              incoming.helperId == request.auth.uid &&
              incoming.label is string && incoming.label.size() <= 200 &&
-             (!('status' in incoming) || incoming.status == 'accepted') &&
-             (!('usedAt' in incoming) || incoming.usedAt is timestamp || (incoming.usedAt is string && incoming.usedAt.size() <= 64)) &&
-             (!('updatedAt' in incoming) || (incoming.updatedAt is string && incoming.updatedAt.size() <= 64));
+             incoming.status == 'accepted' &&
+             ('usedAt' in incoming) &&
+             (incoming.usedAt is timestamp || (incoming.usedAt is string && incoming.usedAt.size() <= 64)) &&
+             (!('updatedAt' in incoming) || (incoming.updatedAt is string && incoming.updatedAt.size() <= 64)) &&
+             getAfter(/databases/$(database)/documents/invites/$(request.auth.uid)).data.ownerId == existing.ownerId &&
+             getAfter(/databases/$(database)/documents/invites/$(request.auth.uid)).data.helperId == request.auth.uid &&
+             getAfter(/databases/$(database)/documents/invites/$(request.auth.uid)).data.tokenUsed == tokenId;
     }
 
     // Sincronização do próprio vínculo (/invites/{helperUid}) pelo ajudante:
-    // trava ownerId, helperId (se existir), createdAt, tokenUsed (se existir), expiresAt (se existir) e id.
+    // trava ownerId, helperId (se existir), createdAt, tokenUsed (quando já existir) e expiresAt (se existir).
+    // Se o vínculo legado ainda não tiver tokenUsed, só permite gravá-lo junto do consumo atômico de um token forte.
     function isValidHelperSelfUpdate(docId) {
       let incoming = request.resource.data;
       let existing = resource.data;
       return docId == request.auth.uid &&
              existing.ownerId != request.auth.uid &&
-             incoming.diff(existing).affectedKeys().hasOnly(['label', 'updatedAt', 'helperId', 'id', 'ownerName']) &&
+             incoming.diff(existing).affectedKeys().hasOnly(['label', 'updatedAt', 'helperId', 'id', 'ownerName', 'tokenUsed']) &&
              incoming.ownerId == existing.ownerId &&
              (!('id' in existing) ? incoming.id == request.auth.uid : incoming.id == existing.id) &&
              (!('createdAt' in existing) || incoming.createdAt == existing.createdAt) &&
-             (!('tokenUsed' in existing) || incoming.tokenUsed == existing.tokenUsed) &&
              (!('expiresAt' in existing) || incoming.expiresAt == existing.expiresAt) &&
              (!('helperId' in existing) ? incoming.helperId == request.auth.uid : incoming.helperId == existing.helperId) &&
+             (
+               !('tokenUsed' in existing)
+                 ? (
+                     !('tokenUsed' in incoming) ||
+                     (
+                       isStrongInviteToken(incoming.tokenUsed) &&
+                       exists(/databases/$(database)/documents/invites/$(incoming.tokenUsed)) &&
+                       get(/databases/$(database)/documents/invites/$(incoming.tokenUsed)).data.ownerId == existing.ownerId &&
+                       getAfter(/databases/$(database)/documents/invites/$(incoming.tokenUsed)).data.helperId == request.auth.uid &&
+                       getAfter(/databases/$(database)/documents/invites/$(incoming.tokenUsed)).data.status == 'accepted' &&
+                       getAfter(/databases/$(database)/documents/invites/$(incoming.tokenUsed)).data.usedAt != null
+                     )
+                   )
+                 : incoming.tokenUsed == existing.tokenUsed
+             ) &&
              (!('label' in incoming) || (incoming.label is string && incoming.label.size() <= 200)) &&
              (!('ownerName' in incoming) || incoming.ownerName == null || (incoming.ownerName is string && incoming.ownerName.size() <= 200)) &&
              (!('updatedAt' in incoming) || (incoming.updatedAt is string && incoming.updatedAt.size() <= 64));
@@ -201,6 +246,14 @@ service cloud.firestore {
       );
     }
 
+    // Mapeamento opaco público para cartazes (slug -> ownerId)
+    match /public_posters/{slug} {
+      allow get: if isValidId(slug);
+      allow list: if false;
+      allow create, update: if isValidId(slug) && isSignedIn() && request.resource.data.ownerId == request.auth.uid && request.resource.data.ownerId is string && isValidId(request.resource.data.ownerId);
+      allow delete: if isValidId(slug) && isSignedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
     // Perfis de usuário (leitura pública fechada; acesso restrito a dono, ajudante autorizado ou dono do ajudante)
     match /users/{userId} {
       allow get: if isValidId(userId) && (
@@ -211,11 +264,14 @@ service cloud.firestore {
       allow list: if false;
 
       allow create: if isValidId(userId) && isOwner(userId) &&
-                       (!('id' in request.resource.data) || request.resource.data.id == userId);
+                       (!('id' in request.resource.data) || request.resource.data.id == userId) &&
+                       (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 200));
 
       allow update: if isValidId(userId) && isOwner(userId) &&
                        (!('id' in request.resource.data) || request.resource.data.id == userId) &&
-                       (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
+                       (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt) &&
+                       (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 200)) &&
+                       (!('lastActive' in request.resource.data) || (request.resource.data.lastActive is string && request.resource.data.lastActive.size() <= 64));
 
       allow delete: if isValidId(userId) && isOwner(userId);
 
@@ -224,9 +280,10 @@ service cloud.firestore {
         allow get: if isValidId(userId);
         allow list: if false;
         allow create, update: if isValidId(userId) && isOwnerOrHelper(userId) &&
-                                 request.resource.data.keys().hasOnly(['congregation', 'updatedAt']) &&
+                                 request.resource.data.keys().hasOnly(['congregation', 'updatedAt', 'slug']) &&
                                  (!('congregation' in request.resource.data) || (request.resource.data.congregation is string && request.resource.data.congregation.size() <= 200)) &&
-                                 (!('updatedAt' in request.resource.data) || (request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64));
+                                 (!('updatedAt' in request.resource.data) || (request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64)) &&
+                                 (!('slug' in request.resource.data) || (request.resource.data.slug is string && request.resource.data.slug.size() <= 128));
         allow delete: if isValidId(userId) && isOwner(userId);
       }
 
@@ -234,9 +291,12 @@ service cloud.firestore {
       match /posters/{posterId} {
         allow get, list: if isValidId(userId);
         allow create: if isValidId(userId) && isValidId(posterId) && isOwnerOrHelper(userId) &&
-                         (!('ownerId' in request.resource.data) || request.resource.data.ownerId == userId);
+                         (!('ownerId' in request.resource.data) || request.resource.data.ownerId == userId) &&
+                         (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 200)) &&
+                         (!('code' in request.resource.data) || (request.resource.data.code is string && request.resource.data.code.size() <= 64));
         allow update: if isValidId(userId) && isValidId(posterId) && isOwnerOrHelper(userId) &&
-                         (!('ownerId' in resource.data) || request.resource.data.ownerId == resource.data.ownerId);
+                         (!('ownerId' in resource.data) || request.resource.data.ownerId == resource.data.ownerId) &&
+                         (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 200));
         allow delete: if isValidId(userId) && isValidId(posterId) && isOwnerOrHelper(userId);
       }
 
