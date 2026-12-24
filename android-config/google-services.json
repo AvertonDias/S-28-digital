@@ -38,6 +38,14 @@
           }
         },
         {
+          "client_id": "997640592262-pb5qjegcrji3hafr3qiulli5shqrirkl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.s28digital.app",
+            "certificate_hash": "5bd7541354d369b50564e0c9d1b4c9cfb4f5f9d2"
+          }
+        },
+        {
           "client_id": "997640592262-l2jjhlg75lrvq0chor1gn7hsh4d54fgd.apps.googleusercontent.com",
           "client_type": 3
         }
