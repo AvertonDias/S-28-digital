@@ -6,7 +6,7 @@ import {
   useFirestore, 
   useCollection, 
   useMemoFirebase, 
-  setDocumentNonBlocking, 
+  setDocumentNonBlocking, setDocumentBestEffort, 
   deleteDocumentNonBlocking,
   useDoc
 } from '@/firebase';
@@ -163,14 +163,14 @@ export default function PostersPage() {
   }, [db, activeUserId]);
 
   const { data: publicMeta, isLoading: isPublicMetaLoading, error: publicMetaError } = useDoc(publicMetaRef);
-  const syncedPublicMetaKeyRef = useRef<string | null>(null);
+  const syncedPublicMetaKeyRef = useRef<string | null>(null); const pendingPublicSlugRef = useRef<string | null>(null);
 
   const ensurePublicMeta = async (force = false) => {
     if (!db || !user || user.isAnonymous || !activeUserId || isCheckingHelper) return false;
     const desiredCongregation = (ownerProfile?.congregation || '').trim();
     const currentCongregation = (publicMeta?.congregation || '').trim();
     const currentSlug = publicMeta?.slug;
-    const slug = currentSlug || `p_${generateSecureInviteToken().toLowerCase().slice(0, 20)}`;
+    const slug = currentSlug || pendingPublicSlugRef.current || (() => { try { const key = 's28:public-slug:' + activeUserId; const saved = window.localStorage.getItem(key); if (saved) { pendingPublicSlugRef.current = saved; return saved; } const created = 'p_' + generateSecureInviteToken().toLowerCase().slice(0, 20); window.localStorage.setItem(key, created); pendingPublicSlugRef.current = created; return created; } catch { const created = 'p_' + generateSecureInviteToken().toLowerCase().slice(0, 20); pendingPublicSlugRef.current = created; return created; } })();
     const syncKey = `${activeUserId}:${desiredCongregation}:${slug}`;
 
     if (!force && publicMeta && desiredCongregation === currentCongregation && currentSlug) {
@@ -183,26 +183,16 @@ export default function PostersPage() {
     }
 
     syncedPublicMetaKeyRef.current = syncKey;
-    const metaPromise = setDocumentNonBlocking(
+    /* Sincronizacao opcional e silenciosa: as regras publicadas podem ainda nao permitir public_posters/slug. Nesse caso nao mostrar toast, nao gravar slug e manter o link legado por userId. */ const lookupOk = await setDocumentBestEffort(doc(db, 'public_posters', slug), { ownerId: activeUserId, congregation: desiredCongregation, updatedAt: new Date().toISOString() }, { merge: true }); const metaPromise = setDocumentBestEffort(
       doc(db, 'users', activeUserId, 'public_meta', 'posters'),
       {
         congregation: desiredCongregation,
-        slug,
+        ...(lookupOk ? { slug } : {}),
         updatedAt: new Date().toISOString(),
       },
       { merge: true }
     );
-    const lookupPromise = setDocumentNonBlocking(
-      doc(db, 'public_posters', slug),
-      {
-        ownerId: activeUserId,
-        congregation: desiredCongregation,
-        updatedAt: new Date().toISOString(),
-      },
-      { merge: true }
-    );
-
-    const [metaOk, lookupOk] = await Promise.all([metaPromise, lookupPromise]);
+    const metaOk = await metaPromise;
     return metaOk && lookupOk;
   };
 
@@ -222,7 +212,7 @@ export default function PostersPage() {
     const desiredCongregation = (ownerProfile.congregation || '').trim();
     const currentCongregation = (publicMeta?.congregation || '').trim();
     const currentSlug = publicMeta?.slug;
-    const slug = currentSlug || `p_${generateSecureInviteToken().toLowerCase().slice(0, 20)}`;
+    const slug = currentSlug || pendingPublicSlugRef.current || (() => { try { const key = 's28:public-slug:' + activeUserId; const saved = window.localStorage.getItem(key); if (saved) { pendingPublicSlugRef.current = saved; return saved; } const created = 'p_' + generateSecureInviteToken().toLowerCase().slice(0, 20); window.localStorage.setItem(key, created); pendingPublicSlugRef.current = created; return created; } catch { const created = 'p_' + generateSecureInviteToken().toLowerCase().slice(0, 20); pendingPublicSlugRef.current = created; return created; } })();
     const syncKey = `${activeUserId}:${desiredCongregation}:${slug}`;
 
     if ((!publicMeta || desiredCongregation !== currentCongregation || !currentSlug) && syncedPublicMetaKeyRef.current !== syncKey) {
