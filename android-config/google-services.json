@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "997640592262-86e1m1oiqre7upcfthh4mtf377qvvt49.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.s28digital.app",
+            "certificate_hash": "f86202adca7818f19b64c45d6f49f971e2e70a95"
+          }
+        },
+        {
           "client_id": "997640592262-n2cqfu115fc5mg51coesd7727b949dms.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
