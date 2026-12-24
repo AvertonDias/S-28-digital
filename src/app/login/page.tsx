@@ -126,7 +126,7 @@ function LoginForm() {
       }
     }
 
-    let friendlyMessage = "Ocorreu um erro ao tentar entrar. Verifique suas credenciais.";
+    let friendlyMessage = `Ocorreu um erro ao tentar entrar. Verifique suas credenciais. (${error.code || error.message || "erro desconhecido"})`;
     if (error.code === 'auth/invalid-email') {
       friendlyMessage = "O formato de e-mail informado é inválido.";
     } else if (error.code === 'auth/too-many-requests') {
