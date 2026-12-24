@@ -76,9 +76,9 @@ export function Header() {
   return (
     <>
       <header 
-        className="bg-white/95 backdrop-blur-md border-b border-border h-14 px-4 sm:px-6 sticky top-0 z-40 shadow-sm print:hidden w-full flex items-center"
+        className="bg-white/95 backdrop-blur-md border-b border-border h-14 px-3 sm:px-4 sticky top-0 z-40 shadow-sm print:hidden w-full flex items-center"
       >
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        <div className="flex w-full min-w-0 items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-4">
             <SidebarTrigger className="h-9 w-9 rounded-lg hover:bg-primary/5 text-primary border border-primary/10 shrink-0">
               <Menu className="h-5 w-5" />
