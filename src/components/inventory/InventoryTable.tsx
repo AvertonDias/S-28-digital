@@ -509,7 +509,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
       <div className="bg-white rounded-b-xl shadow-md border-x border-b border-border max-w-full">
         <div className="w-full">
           <Table className="w-full table-fixed caption-bottom text-sm border-separate border-spacing-0">
-            <colgroup><col style={{width:'9%'}} /><col style={{width:'39%'}} /><col style={{width:'13%'}} /><col style={{width:'13%'}} /><col style={{width:'13%'}} /><col style={{width:'13%'}} /></colgroup>
+            <colgroup><col style={{width:'8%'}} /><col style={{width:'46%'}} /><col style={{width:'11.5%'}} /><col style={{width:'11.5%'}} /><col style={{width:'11.5%'}} /><col style={{width:'11.5%'}} /></colgroup>
             <TableHeader className="bg-white shadow-sm border-b sticky top-14 z-30">
               <TableRow className="bg-white hover:bg-white">
                 {DEFAULT_COLUMNS.map((col) => (
@@ -570,7 +570,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                       <TableCell 
                         key={`${item.id}-${col.id}`} 
                         className={cn(
-                          "p-0.5 px-1 border-r border-b border-border last:border-r-0 h-11",
+                          "p-0.5 px-1 border-r border-b border-border last:border-r-0 min-h-11 py-1",
                           col.id === 'previous' && "bg-neutral-400/40",
                           col.id === 'received' && "bg-primary/40",
                           col.id === 'current' && "bg-accent/50"
@@ -627,7 +627,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                               {imagePlaceholder ? (
                                 <Popover>
                                   <PopoverTrigger asChild>
-                                    <span className={cn("text-[13px] sm:text-sm font-medium cursor-pointer transition-colors truncate min-w-0 text-left", isLowStock ? "text-destructive font-bold" : "text-foreground hover:text-primary")}>{itemName}</span>
+                                    <span className={cn("text-[13px] sm:text-sm font-medium cursor-pointer transition-colors whitespace-normal break-words leading-snug min-w-0 text-left", isLowStock ? "text-destructive font-bold" : "text-foreground hover:text-primary")}>{itemName}</span>
                                   </PopoverTrigger>
                                   <PopoverContent side="top" className="p-0 border-none shadow-2xl overflow-hidden rounded-xl w-[180px] bg-white">
                                     <div className="relative aspect-[2/3] bg-white p-2">
@@ -636,7 +636,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                                   </PopoverContent>
                                 </Popover>
                               ) : (
-                                <span className={cn("text-[13px] sm:text-sm font-medium truncate min-w-0 text-left", isLowStock && "text-destructive font-bold")}>{itemName}</span>
+                                <span className={cn("text-[13px] sm:text-sm font-medium whitespace-normal break-words leading-snug min-w-0 text-left", isLowStock && "text-destructive font-bold")}>{itemName}</span>
                               )}
                               <div className="flex items-center gap-0.5 shrink-0">
                                 {!isOtherItem && (
