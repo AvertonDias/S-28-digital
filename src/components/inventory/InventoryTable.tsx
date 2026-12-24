@@ -433,13 +433,13 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
     <div className="space-y-6 relative max-w-full">
       <div className="bg-white p-4 rounded-t-xl shadow-md border-x border-t border-border space-y-4 max-w-full">
         <div className="flex flex-col md:flex-row gap-4 items-start justify-between overflow-hidden w-full">
-          <div className="flex flex-wrap items-center gap-2 bg-neutral-100 p-1 rounded-lg border w-full md:w-fit">
+          <div className="flex flex-nowrap items-center gap-1 sm:gap-2 bg-neutral-100 p-1 rounded-lg border w-full md:w-fit">
             <Button variant="ghost" size="icon" onClick={() => setSelectedMonth(prev => subMonths(prev, 1))} className="h-8 w-8">
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <Popover open={isMonthPopoverOpen} onOpenChange={setIsMonthPopoverOpen}>
               <PopoverTrigger asChild>
-                <Button variant="ghost" className="px-2 font-bold text-xs uppercase tracking-wider min-w-[140px] justify-center gap-2 h-8">
+                <Button variant="ghost" className="px-1 sm:px-2 font-bold text-[11px] sm:text-xs uppercase tracking-wide sm:tracking-wider min-w-[104px] sm:min-w-[140px] justify-center gap-1 sm:gap-2 h-8">
                   <CalendarIcon className="h-3.5 w-3.5 text-primary" />
                   {monthName}
                 </Button>
@@ -474,9 +474,9 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
             
             <Button 
               onClick={handleFinalize} 
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase text-[10px] tracking-widest h-8 px-4 shadow-sm transition-all active:scale-95 ml-auto md:ml-0"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase text-[9px] sm:text-[10px] tracking-wide sm:tracking-widest h-8 px-2 sm:px-4 shadow-sm transition-all active:scale-95 ml-auto md:ml-0 whitespace-nowrap shrink-0"
             >
-              <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+              <CheckCircle2 className="hidden sm:inline-block h-3.5 w-3.5 mr-1.5" />
               Finalizar Contagem
             </Button>
           </div>
@@ -509,7 +509,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
       <div className="bg-white rounded-b-xl shadow-md border-x border-b border-border max-w-full">
         <div className="w-full">
           <Table className="w-full table-fixed caption-bottom text-sm border-separate border-spacing-0">
-            <colgroup><col style={{width:'8%'}} /><col style={{width:'46%'}} /><col style={{width:'11.5%'}} /><col style={{width:'11.5%'}} /><col style={{width:'11.5%'}} /><col style={{width:'11.5%'}} /></colgroup>
+            <colgroup><col style={{width:'8%'}} /><col style={{width:'42%'}} /><col style={{width:'12.5%'}} /><col style={{width:'12.5%'}} /><col style={{width:'12.5%'}} /><col style={{width:'12.5%'}} /></colgroup>
             <TableHeader className="bg-white shadow-sm border-b sticky top-14 z-30">
               <TableRow className="bg-white hover:bg-white">
                 {DEFAULT_COLUMNS.map((col) => (
@@ -578,7 +578,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                       >
                         {col.id === 'outgoing' ? (
                           <div className={cn(
-                            "py-1.5 px-0 font-black rounded text-sm text-center text-black truncate",
+                            "py-1.5 px-0 font-black rounded text-[12.5px] sm:text-sm tracking-tight text-center text-black truncate",
                             typeof calculateOutgoing(item) === 'number' && (calculateOutgoing(item) as number) < 0 ? "text-destructive bg-destructive/10" : "bg-neutral-50/50"
                           )}>
                             {formatNumber(calculateOutgoing(item))}
@@ -672,7 +672,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                               setFocusedField({ id: item.id, col: col.id });
                             }} 
                             onBlur={() => handleFieldBlur(item.id, col.id, item[col.id] === null ? null : Number(item[col.id]))}
-                            className={cn("w-full min-w-0 border-transparent hover:border-input focus:bg-white focus:ring-1 focus:ring-primary h-8 text-sm text-center font-black transition-all px-0 text-black", isLowStock && col.id === 'current' && "text-destructive scale-110")} 
+                            className={cn("w-full min-w-0 border-transparent hover:border-input focus:bg-white focus:ring-1 focus:ring-primary h-8 text-[12.5px] sm:text-sm tracking-tight text-center font-black transition-all px-0 text-black", isLowStock && col.id === 'current' && "text-destructive scale-110")} 
                             placeholder="0" 
                             disabled={col.id === 'previous'} 
                           />
