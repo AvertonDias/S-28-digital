@@ -59,9 +59,26 @@
   
   input::-webkit-outer-spin-button,
   input::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
+    -webkit-appearance: none; margin: 0; }
+
+/* Responsividade (celular retrato e paisagem) */
+html, body { max-width: 100%; overflow-x: clip; }
+body { min-height: 100dvh; }
+img, video, canvas, svg { max-width: 100%; }
+img, video { height: auto; }
+[role="dialog"] { max-width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); overflow: auto; }
+@media (max-width: 640px) {
+  input, select, textarea { font-size: 16px; }
+}
+/* Painel principal na horizontal: zoom menor para mostrar a tela toda */
+@media (orientation: landscape) and (max-height: 540px) {
+  html { font-size: 13.5px; }
+  body { line-height: 1.35; }
+  main { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  html { font-size: 12.5px; }
+}
   input[type=number] {
     -moz-appearance: textfield;
   }
