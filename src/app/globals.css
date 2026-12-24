@@ -96,6 +96,10 @@
   body {
     background-color: white !important;
   }
+
+  th {
+    position: static !important;
+  }
 }
 
 /* Forçar bordas nítidas no Canvas do PDF */

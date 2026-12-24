@@ -189,7 +189,7 @@ export default function HistoryPage(props: {
           </Button>
         </div>
 
-        <div className="w-full overflow-x-auto pb-6 scrollbar-thin scrollbar-thumb-primary/20">
+        <div className="w-full overflow-auto max-h-[calc(100dvh-180px)] pb-6 scrollbar-thin scrollbar-thumb-primary/20 print:max-h-none print:overflow-visible">
           <div id="s28-history-content" className="bg-white shadow-2xl p-6 rounded-sm border border-neutral-300 print:shadow-none print:border-none print:p-2 w-max mx-auto pdf-export-content">
             <HistoryTable targetUserId={targetUserId} />
             <div className="mt-2 flex justify-between items-end border-t border-black pt-1 print:mt-1">

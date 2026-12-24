@@ -95,7 +95,7 @@ export function Header() {
     <>
       <header 
         className={cn(
-          "bg-white/90 backdrop-blur-md border-b border-border py-3 px-4 sm:px-6 sticky top-0 z-20 shadow-sm transition-transform duration-300 ease-in-out print:hidden w-full",
+          "bg-white/90 backdrop-blur-md border-b border-border py-3 px-4 sm:px-6 sticky top-0 z-40 shadow-sm transition-transform duration-300 ease-in-out print:hidden w-full",
           isVisible ? "translate-y-0" : "-translate-y-full"
         )}
       >

@@ -179,7 +179,8 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
         style={{ 
           width: `${tableWidth}px`, 
           tableLayout: 'fixed', 
-          borderCollapse: 'collapse', 
+          borderCollapse: 'separate', 
+          borderSpacing: 0,
           border: '1px solid #000000', 
           fontFamily: 'sans-serif', 
           fontSize: '8px', 
@@ -204,6 +205,9 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
             <th 
               colSpan={3} 
               style={{ 
+                position: 'sticky',
+                top: 0,
+                zIndex: 30,
                 width: '282px',
                 border: '1px solid #000000', 
                 fontWeight: 'bold', 
@@ -212,7 +216,8 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
                 textAlign: 'center', 
                 backgroundColor: '#f3f4f6', 
                 whiteSpace: 'nowrap', 
-                padding: 0
+                padding: 0,
+                boxShadow: '0 2px 4px rgba(0,0,0,0.15)'
               }}
             >
               MÊS E ANO
@@ -222,6 +227,9 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
                 key={month.key} 
                 colSpan={3} 
                 style={{ 
+                  position: 'sticky',
+                  top: 0,
+                  zIndex: 30,
                   width: '78px', 
                   border: '1px solid #000000', 
                   fontWeight: 'bold', 
@@ -230,7 +238,8 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
                   textAlign: 'center', 
                   backgroundColor: '#f9fafb', 
                   whiteSpace: 'nowrap', 
-                  padding: 0
+                  padding: 0,
+                  boxShadow: '0 2px 4px rgba(0,0,0,0.15)'
                 }}
               >
                 {month.label}
@@ -238,15 +247,15 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
             ))}
           </tr>
           <tr style={{ height: '20px', backgroundColor: '#ffffff' }}>
-            <th style={{ width: '36px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '7.5px', textAlign: 'center', whiteSpace: 'nowrap', padding: 0 }}>N.º</th>
-            <th style={{ width: '214px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '8px', textAlign: 'left', paddingLeft: '6px', whiteSpace: 'nowrap' }}>Publicações</th>
-            <th style={{ width: '32px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '7.5px', textAlign: 'center', whiteSpace: 'nowrap', padding: 0 }}>Sigla</th>
+            <th style={{ position: 'sticky', top: '22px', zIndex: 30, width: '36px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '7.5px', textAlign: 'center', whiteSpace: 'nowrap', padding: 0, backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>N.º</th>
+            <th style={{ position: 'sticky', top: '22px', zIndex: 30, width: '214px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '8px', textAlign: 'left', paddingLeft: '6px', whiteSpace: 'nowrap', backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Publicações</th>
+            <th style={{ position: 'sticky', top: '22px', zIndex: 30, width: '32px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '7.5px', textAlign: 'center', whiteSpace: 'nowrap', padding: 0, backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Sigla</th>
             
             {displayedMonths.map((m) => (
               <React.Fragment key={m.key}>
-                <th style={{ width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', whiteSpace: 'nowrap', padding: 0 }}>Rec.</th>
-                <th style={{ width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', whiteSpace: 'nowrap', padding: 0 }}>Est.</th>
-                <th style={{ width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', backgroundColor: '#9ca3af', whiteSpace: 'nowrap', padding: 0 }}>Saída</th>
+                <th style={{ position: 'sticky', top: '22px', zIndex: 30, width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', whiteSpace: 'nowrap', padding: 0, backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Rec.</th>
+                <th style={{ position: 'sticky', top: '22px', zIndex: 30, width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', whiteSpace: 'nowrap', padding: 0, backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Est.</th>
+                <th style={{ position: 'sticky', top: '22px', zIndex: 30, width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', backgroundColor: '#9ca3af', color: '#ffffff', whiteSpace: 'nowrap', padding: 0, boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Saída</th>
               </React.Fragment>
             ))}
           </tr>

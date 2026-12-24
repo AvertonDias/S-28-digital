@@ -506,20 +506,23 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
         </div>
       </div>
 
-      <div className="bg-white rounded-b-xl shadow-md border-x border-b border-border max-w-full">
-        <div className="overflow-x-auto w-full overflow-y-visible">
-          <Table>
+      <div className="bg-white rounded-b-xl shadow-md border-x border-b border-border max-w-full overflow-hidden">
+        <div className="overflow-auto w-full max-h-[calc(100dvh-240px)] sm:max-h-[calc(100dvh-200px)] min-h-[320px] scrollbar-thin">
+          <Table className="w-full caption-bottom text-sm border-separate border-spacing-0">
             <TableHeader className="bg-white shadow-sm border-b">
               <TableRow className="bg-white hover:bg-white">
                 {DEFAULT_COLUMNS.map((col) => (
                   <TableHead 
                     key={col.id} 
                     className={cn(
-                      "font-black text-foreground py-3 px-2 text-[10px] uppercase tracking-wider text-center border-r last:border-0", 
+                      "font-black text-foreground py-3 px-2 text-[10px] uppercase tracking-wider text-center border-r border-b-2 border-neutral-300 last:border-r-0 sticky top-0 z-30 shadow-[0_2px_4px_rgba(0,0,0,0.12)]", 
                       col.id === 'item' && "text-left",
-                      col.id === 'previous' && "bg-neutral-500 text-white",
+                      col.id === 'code' && "bg-white text-foreground",
+                      col.id === 'item' && "bg-white text-foreground",
+                      col.id === 'previous' && "bg-neutral-600 text-white",
                       col.id === 'received' && "bg-blue-600 text-white",
                       col.id === 'current' && "bg-emerald-600 text-white",
+                      col.id === 'outgoing' && "bg-neutral-100 text-black",
                       ['previous', 'received', 'current', 'outgoing'].includes(col.id) && "w-[80px] min-w-[80px]"
                     )}
                   >
@@ -534,8 +537,8 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                 if (item.isCategory) {
                   const parts = itemName.split('(');
                   return (
-                    <TableRow key={`cat-${idx}`} className="bg-neutral-100/80 hover:bg-neutral-100/80 border-b-2 border-neutral-200">
-                      <TableCell colSpan={DEFAULT_COLUMNS.length} className="py-2.5 px-4 font-black text-[13px] uppercase text-neutral-600 tracking-widest text-left">
+                    <TableRow key={`cat-${idx}`} className="bg-neutral-100/80 hover:bg-neutral-100/80">
+                      <TableCell colSpan={DEFAULT_COLUMNS.length} className="py-2.5 px-4 font-black text-[13px] uppercase text-neutral-600 tracking-widest text-left border-b-2 border-neutral-200 border-r-0">
                         {parts[0]} {parts[1] && <span className="text-[13px] font-bold text-muted-foreground/70 normal-case tracking-normal italic">({parts[1]}</span>}
                       </TableCell>
                     </TableRow>
@@ -558,7 +561,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                     key={item.id} 
                     onClick={() => setSelectedRowId(isSelected ? null : item.id)}
                     className={cn(
-                      "hover:bg-accent/5 transition-all border-b last:border-0 group cursor-pointer", 
+                      "hover:bg-accent/5 transition-all group cursor-pointer", 
                       isLowStock && "bg-destructive/5",
                       isSelected && "bg-primary/20 hover:bg-primary/25 border-l-4 border-l-primary"
                     )}
@@ -567,7 +570,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                       <TableCell 
                         key={`${item.id}-${col.id}`} 
                         className={cn(
-                          "p-0.5 px-1 border-r last:border-0 h-11",
+                          "p-0.5 px-1 border-r border-b border-border last:border-r-0 h-11",
                           col.id === 'previous' && "bg-neutral-400/40",
                           col.id === 'received' && "bg-primary/40",
                           col.id === 'current' && "bg-accent/50"
