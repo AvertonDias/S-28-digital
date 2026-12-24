@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "997640592262",
+    "project_id": "studio-8260972664-d38d3",
+    "storage_bucket": "studio-8260972664-d38d3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:997640592262:android:548288c00f19c21fda6a07",
+        "android_client_info": {
+          "package_name": "com.s28digital.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "997640592262-l2jjhlg75lrvq0chor1gn7hsh4d54fgd.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDfHnOyhaGIpOx2lZ_e7ZRav7B3A0mcBUc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "997640592262-l2jjhlg75lrvq0chor1gn7hsh4d54fgd.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
