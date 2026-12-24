@@ -35,7 +35,7 @@ function handleWriteError(
  * Executa setDoc sem bloquear a UI, mas preserva o erro real no console,
  * emite notificação global para toast e retorna boolean indicando sucesso.
  */
-export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options: SetOptions): Promise<boolean> {   return setDoc(docRef, data, options)     .then(() => true)     .catch((error) => {       console.warn(`Sincronizacao opcional nao aplicada em ${docRef.path}:`, error?.code || error);       return false;     }); }  export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options: SetOptions): Promise<boolean> {
+export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options: SetOptions): Promise<boolean> {
   return setDoc(docRef, data, options)
     .then(() => true)
     .catch((error) => {
@@ -92,6 +92,7 @@ export function deleteDocumentNonBlocking(docRef: DocumentReference): Promise<bo
       return false;
     });
 }
+
 /**
  * Gravação opcional (best-effort): nunca emite toast. Usada para sincronizações
  * que dependem de regras do Firestore ainda não publicadas; se as regras
