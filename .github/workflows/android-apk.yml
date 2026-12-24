@@ -29,6 +29,8 @@ jobs:
         run: |
           npx cap add android
           echo "$ANDROID_KEYSTORE_B64" | base64 -d > android/app/debug.keystore
+          ls -l android/app/debug.keystore
+          keytool -list -v -keystore android/app/debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1|SHA-1"
           if [ -f android-config/google-services.json ]; then
             cp android-config/google-services.json android/app/google-services.json
           else
