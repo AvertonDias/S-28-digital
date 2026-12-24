@@ -9,8 +9,11 @@ import {
   signOut,
   updateProfile,
   sendPasswordResetEmail,
-  UserCredential
+  UserCredential,
+  signInWithCredential
 } from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 
 /** Initiate anonymous sign-in. Returns a promise for error handling. */
 export function initiateAnonymousSignIn(authInstance: Auth): Promise<UserCredential> {
@@ -34,7 +37,13 @@ export function initiateEmailSignIn(authInstance: Auth, email: string, password:
 }
 
 /** Initiate Google sign-in with account selection prompt. */
-export function initiateGoogleSignIn(authInstance: Auth): Promise<UserCredential> {
+export async function initiateGoogleSignIn(authInstance: Auth): Promise<UserCredential> {
+  if (Capacitor.isNativePlatform()) {
+    const result = await FirebaseAuthentication.signInWithGoogle();
+    const idToken = result.credential?.idToken;
+    if (!idToken) throw new Error('Login Google sem token. Tente de novo.');
+    return signInWithCredential(authInstance, GoogleAuthProvider.credential(idToken));
+  }
   const provider = new GoogleAuthProvider();
   // Força a escolha da conta em vez de logar direto
   provider.setCustomParameters({
@@ -44,7 +53,10 @@ export function initiateGoogleSignIn(authInstance: Auth): Promise<UserCredential
 }
 
 /** Initiate sign-out. Returns a promise. */
-export function initiateSignOut(authInstance: Auth): Promise<void> {
+export async function initiateSignOut(authInstance: Auth): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    await FirebaseAuthentication.signOut().catch(() => undefined);
+  }
   return signOut(authInstance);
 }
 
