@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:rules": "node --test tests/firestore.rules.verify.mjs tests/firestore.rules.emulator.test.mjs",
+    "test:rules": "node --experimental-strip-types --test tests/firestore.rules.verify.mjs tests/firestore.rules.emulator.test.mjs",
     "test:rules:emulator": "firebase emulators:exec --only firestore \"node --test tests/firestore.rules.emulator.test.mjs\""
   },
   "dependencies": {
