@@ -78,6 +78,25 @@ jobs:
               canvas.save(base/'ic_launcher_foreground.png')
           PY
           npx cap sync android
+          python3 - <<'PY2'
+          import pathlib
+          p = pathlib.Path('android/app/build.gradle'); s = p.read_text()
+          if 'signingConfigs' not in s:
+              s = s.replace('buildTypes {', """signingConfigs {
+                  debug {
+                      storeFile file('debug.keystore')
+                      storeType 'PKCS12'
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }
+              buildTypes {""", 1)
+          if 'android.buildTypes.debug.signingConfig' not in s:
+              s += "\nandroid.buildTypes.debug.signingConfig = android.signingConfigs.debug\n"
+          p.write_text(s)
+          print([l for l in s.splitlines() if 'signing' in l or 'storeFile' in l])
+          PY2
       - name: Build APK
         working-directory: android
         run: ./gradlew assembleDebug
