@@ -25,7 +25,7 @@ jobs:
       - run: npm run build
       - name: Gerar projeto Android (Capacitor)
         env:
-        ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
           npx cap add android
           echo "$ANDROID_KEYSTORE_B64" | base64 -d > android/app/debug.keystore
