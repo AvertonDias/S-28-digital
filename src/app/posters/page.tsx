@@ -730,32 +730,32 @@ export default function PostersPage() {
           <>
             {/* Resumo / Cards Estatísticos */}
         <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-          <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+          <div className="bg-white p-2.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-2 sm:gap-3 min-w-0">
             <div className="bg-blue-50 text-blue-600 p-2 sm:p-2.5 rounded-lg border border-blue-100 shrink-0">
               <Layers className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="text-left min-w-0">
-              <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-muted-foreground truncate">Total de Modelos</p>
+              <p className="text-[8px] sm:text-[10px] font-black uppercase tracking-normal sm:tracking-wider text-muted-foreground truncate">Total de Modelos</p>
               <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{stats.total}</p>
             </div>
           </div>
 
-          <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+          <div className="bg-white p-2.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-2 sm:gap-3 min-w-0">
             <div className="bg-amber-50 text-amber-600 p-2 sm:p-2.5 rounded-lg border border-amber-100 shrink-0">
               <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="text-left min-w-0">
-              <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-700 truncate">Para Carrinho</p>
+              <p className="text-[8px] sm:text-[10px] font-black uppercase tracking-normal sm:tracking-wider text-amber-700 truncate">Para Carrinho</p>
               <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{stats.carrinho}</p>
             </div>
           </div>
 
-          <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-3">
+          <div className="bg-white p-2.5 sm:p-4 rounded-xl border border-neutral-200/80 shadow-xs flex items-center gap-2 sm:gap-3 min-w-0">
             <div className="bg-purple-50 text-purple-600 p-2 sm:p-2.5 rounded-lg border border-purple-100 shrink-0">
               <Tv className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="text-left min-w-0">
-              <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-purple-700 truncate">Para Display</p>
+              <p className="text-[8px] sm:text-[10px] font-black uppercase tracking-normal sm:tracking-wider text-purple-700 truncate">Para Display</p>
               <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{stats.display}</p>
             </div>
           </div>
@@ -765,9 +765,9 @@ export default function PostersPage() {
         <div className="bg-white p-4 rounded-2xl border border-neutral-200/80 shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
           
           {/* Abas de Filtro por Tipo e Idioma */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full min-w-0">
             {/* Filtro por Destino (Todos / Carrinho / Display) */}
-            <div className="flex items-center gap-1 bg-neutral-100 p-1 rounded-xl border border-neutral-200/80">
+            <div className="flex flex-wrap items-center gap-1 bg-neutral-100 p-1 rounded-xl border border-neutral-200/80 max-w-full">
               {(
                 [
                   { id: 'todos', label: 'Todos', icon: Layers, count: stats.total },
@@ -782,7 +782,7 @@ export default function PostersPage() {
                     key={filter.id}
                     onClick={() => setSelectedTypeFilter(filter.id)}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                      "flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-black uppercase tracking-wide sm:tracking-wider transition-all whitespace-nowrap",
                       isActive
                         ? "bg-white text-primary shadow-xs"
                         : "text-neutral-600 hover:text-neutral-900"
@@ -802,11 +802,11 @@ export default function PostersPage() {
             </div>
 
             {/* Filtro por Idioma (Todos / Português / Outros Idiomas) */}
-            <div className="flex items-center gap-1 bg-neutral-100 p-1 rounded-xl border border-neutral-200/80">
+            <div className="flex flex-wrap items-center gap-1 bg-neutral-100 p-1 rounded-xl border border-neutral-200/80 max-w-full">
               <button
                 onClick={() => setSelectedLanguageFilter('todos')}
                 className={cn(
-                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                  "flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
                   selectedLanguageFilter === 'todos'
                     ? "bg-white text-neutral-900 shadow-xs"
                     : "text-neutral-600 hover:text-neutral-900"
@@ -819,7 +819,7 @@ export default function PostersPage() {
               <button
                 onClick={() => setSelectedLanguageFilter('pt')}
                 className={cn(
-                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                  "flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
                   selectedLanguageFilter === 'pt'
                     ? "bg-sky-600 text-white shadow-xs"
                     : "text-neutral-600 hover:text-neutral-900"
@@ -837,7 +837,7 @@ export default function PostersPage() {
               <button
                 onClick={() => setSelectedLanguageFilter('outros')}
                 className={cn(
-                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                  "flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
                   selectedLanguageFilter === 'outros'
                     ? "bg-amber-600 text-white shadow-xs"
                     : "text-neutral-600 hover:text-neutral-900"
@@ -1398,7 +1398,7 @@ export default function PostersPage() {
                   <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="text-left min-w-0">
-                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-muted-foreground truncate">Total Sugerido</p>
+                  <p className="text-[8px] sm:text-[10px] font-black uppercase tracking-normal sm:tracking-wider text-muted-foreground truncate">Total Sugerido</p>
                   <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.total}</p>
                 </div>
               </div>
@@ -1414,7 +1414,7 @@ export default function PostersPage() {
                   <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="text-left min-w-0">
-                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-purple-700 truncate">Próximas</p>
+                  <p className="text-[8px] sm:text-[10px] font-black uppercase tracking-normal sm:tracking-wider text-purple-700 truncate">Próximas</p>
                   <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.futuras}</p>
                 </div>
               </div>
@@ -1430,7 +1430,7 @@ export default function PostersPage() {
                   <Check className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="text-left min-w-0">
-                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-emerald-700 truncate">No Seu Acervo</p>
+                  <p className="text-[8px] sm:text-[10px] font-black uppercase tracking-normal sm:tracking-wider text-emerald-700 truncate">No Seu Acervo</p>
                   <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.noAcervo} / {suggestionStats.total}</p>
                 </div>
               </div>
@@ -1446,7 +1446,7 @@ export default function PostersPage() {
                   <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="text-left min-w-0">
-                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-700 truncate">Faltam Cadastrar</p>
+                  <p className="text-[8px] sm:text-[10px] font-black uppercase tracking-normal sm:tracking-wider text-amber-700 truncate">Faltam Cadastrar</p>
                   <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.faltam}</p>
                 </div>
               </div>
