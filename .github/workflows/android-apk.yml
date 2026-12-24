@@ -46,7 +46,7 @@ jobs:
           p = pathlib.Path('android/app/build.gradle'); s = p.read_text()
           import os, re
           s = re.sub(r'versionName "[^"]+"', f'versionName "{os.environ["APP_VERSION"]}"', s)
-          s = s.replace('    buildTypes {', """    signingConfigs {
+          s = s.replace('buildTypes {', """signingConfigs {
               debug {
                   def ks = file('debug.keystore')
                   if (ks.exists()) {
@@ -58,7 +58,11 @@ jobs:
                   }
               }
           }
-          buildTypes {""", 1)
+          buildTypes {
+              debug {
+                  signingConfig signingConfigs.debug
+              }
+          }""", 1)
           p.write_text(s)
           PY
           pip install --quiet pillow
