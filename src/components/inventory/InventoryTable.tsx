@@ -508,21 +508,22 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
 
       <div className="bg-white rounded-b-xl shadow-md border-x border-b border-border max-w-full">
         <div className="w-full">
-          <Table className="w-full caption-bottom text-sm border-separate border-spacing-0">
+          <Table className="w-full table-fixed caption-bottom text-sm border-separate border-spacing-0">
+            <colgroup><col style={{width:'9%'}} /><col style={{width:'39%'}} /><col style={{width:'13%'}} /><col style={{width:'13%'}} /><col style={{width:'13%'}} /><col style={{width:'13%'}} /></colgroup>
             <TableHeader className="bg-white shadow-sm border-b sticky top-14 z-30">
               <TableRow className="bg-white hover:bg-white">
                 {DEFAULT_COLUMNS.map((col) => (
                   <TableHead 
                     key={col.id} 
                     className={cn(
-                      "font-black text-foreground py-3 px-1 sm:px-2 text-[9px] sm:text-[10px] uppercase tracking-wider text-center border-r border-b-2 border-neutral-300 last:border-r-0 sticky top-14 z-30 shadow-[0_2px_4px_rgba(0,0,0,0.12)]", 
-                      col.id === 'item' && "text-left min-w-[120px] sm:min-w-[200px]",
-                      col.id === 'code' && "bg-white text-foreground w-9 sm:w-12 min-w-[36px]",
+                      "font-black text-foreground py-3 px-0.5 sm:px-2 text-[8px] sm:text-[10px] uppercase tracking-tight sm:tracking-wider leading-tight break-words text-center border-r border-b-2 border-neutral-300 last:border-r-0 sticky top-14 z-30 shadow-[0_2px_4px_rgba(0,0,0,0.12)]", 
+                      col.id === 'item' && "text-left",
+                      col.id === 'code' && "bg-white text-foreground",
                       col.id === 'item' && "bg-white text-foreground",
-                      col.id === 'previous' && "bg-neutral-600 text-white w-12 sm:w-20 min-w-[48px] sm:min-w-[70px]",
-                      col.id === 'received' && "bg-blue-600 text-white w-12 sm:w-20 min-w-[48px] sm:min-w-[70px]",
-                      col.id === 'current' && "bg-emerald-600 text-white w-12 sm:w-20 min-w-[48px] sm:min-w-[70px]",
-                      col.id === 'outgoing' && "bg-neutral-100 text-black w-12 sm:w-20 min-w-[48px] sm:min-w-[70px]"
+                      col.id === 'previous' && "bg-neutral-600 text-white",
+                      col.id === 'received' && "bg-blue-600 text-white",
+                      col.id === 'current' && "bg-emerald-600 text-white",
+                      col.id === 'outgoing' && "bg-neutral-100 text-black"
                     )}
                   >
                     {col.header}
@@ -577,7 +578,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                       >
                         {col.id === 'outgoing' ? (
                           <div className={cn(
-                            "py-1.5 font-black rounded text-sm text-center text-black",
+                            "py-1.5 px-0 font-black rounded text-sm text-center text-black truncate",
                             typeof calculateOutgoing(item) === 'number' && (calculateOutgoing(item) as number) < 0 ? "text-destructive bg-destructive/10" : "bg-neutral-50/50"
                           )}>
                             {formatNumber(calculateOutgoing(item))}
@@ -613,8 +614,8 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                             </Popover>
                           </div>
                         ) : col.id === 'item' ? (
-                          <div className="flex justify-between items-center gap-2 min-w-[240px] px-2">
-                            <div className="flex items-center gap-2 overflow-hidden flex-1 text-left">
+                          <div className="flex justify-between items-center gap-1 min-w-0 w-full px-1">
+                            <div className="flex items-center gap-1.5 overflow-hidden flex-1 min-w-0 text-left">
                               {isLowStock && (
                                 <button 
                                   onClick={(e) => { e.stopPropagation(); setSilencingItem(item); }}
@@ -626,7 +627,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                               {imagePlaceholder ? (
                                 <Popover>
                                   <PopoverTrigger asChild>
-                                    <span className={cn("text-sm font-medium cursor-pointer transition-colors truncate text-left", isLowStock ? "text-destructive font-bold" : "text-foreground hover:text-primary")}>{itemName}</span>
+                                    <span className={cn("text-[13px] sm:text-sm font-medium cursor-pointer transition-colors truncate min-w-0 text-left", isLowStock ? "text-destructive font-bold" : "text-foreground hover:text-primary")}>{itemName}</span>
                                   </PopoverTrigger>
                                   <PopoverContent side="top" className="p-0 border-none shadow-2xl overflow-hidden rounded-xl w-[180px] bg-white">
                                     <div className="relative aspect-[2/3] bg-white p-2">
@@ -635,7 +636,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                                   </PopoverContent>
                                 </Popover>
                               ) : (
-                                <span className={cn("text-sm font-medium truncate text-left", isLowStock && "text-destructive font-bold")}>{itemName}</span>
+                                <span className={cn("text-[13px] sm:text-sm font-medium truncate min-w-0 text-left", isLowStock && "text-destructive font-bold")}>{itemName}</span>
                               )}
                               <div className="flex items-center gap-0.5 shrink-0">
                                 {!isOtherItem && (
@@ -653,7 +654,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                                 )}
                               </div>
                             </div>
-                            {item.abbr && <span className="text-[11px] font-black bg-neutral-200 text-neutral-700 px-2 py-0.5 rounded-md shrink-0 border border-neutral-300/50">{item.abbr}</span>}
+                            {item.abbr && <span className="hidden min-[480px]:inline-block text-[11px] font-black bg-neutral-200 text-neutral-700 px-2 py-0.5 rounded-md shrink-0 border border-neutral-300/50">{item.abbr}</span>}
                           </div>
                         ) : (
                           <Input 
@@ -671,7 +672,7 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
                               setFocusedField({ id: item.id, col: col.id });
                             }} 
                             onBlur={() => handleFieldBlur(item.id, col.id, item[col.id] === null ? null : Number(item[col.id]))}
-                            className={cn("border-transparent hover:border-input focus:bg-white focus:ring-1 focus:ring-primary h-8 text-sm text-center font-black transition-all px-0.5 text-black", isLowStock && col.id === 'current' && "text-destructive scale-110")} 
+                            className={cn("w-full min-w-0 border-transparent hover:border-input focus:bg-white focus:ring-1 focus:ring-primary h-8 text-sm text-center font-black transition-all px-0 text-black", isLowStock && col.id === 'current' && "text-destructive scale-110")} 
                             placeholder="0" 
                             disabled={col.id === 'previous'} 
                           />
