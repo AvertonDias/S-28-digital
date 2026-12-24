@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "997640592262-n2cqfu115fc5mg51coesd7727b949dms.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.s28digital.app",
+            "certificate_hash": "f1641b233ec3cdb9bd31ccbd10849f548200cebd"
+          }
+        },
+        {
           "client_id": "997640592262-l2jjhlg75lrvq0chor1gn7hsh4d54fgd.apps.googleusercontent.com",
           "client_type": 3
         }
