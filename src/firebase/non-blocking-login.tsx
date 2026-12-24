@@ -39,7 +39,7 @@ export function initiateEmailSignIn(authInstance: Auth, email: string, password:
 /** Initiate Google sign-in with account selection prompt. */
 export async function initiateGoogleSignIn(authInstance: Auth): Promise<UserCredential> {
   if (Capacitor.isNativePlatform()) {
-    const result = await FirebaseAuthentication.signInWithGoogle();
+    const result = await FirebaseAuthentication.signInWithGoogle({ useCredentialManager: false });
     const idToken = result.credential?.idToken;
     if (!idToken) throw new Error('Login Google sem token. Tente de novo.');
     return signInWithCredential(authInstance, GoogleAuthProvider.credential(idToken));
