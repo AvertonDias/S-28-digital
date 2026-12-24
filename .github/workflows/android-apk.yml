@@ -58,11 +58,8 @@ jobs:
                   }
               }
           }
-          buildTypes {
-              debug {
-                  signingConfig signingConfigs.debug
-              }
-          }""", 1)
+          buildTypes {""", 1)
+          s += "\nandroid.buildTypes.debug.signingConfig = android.signingConfigs.debug\n"
           p.write_text(s)
           PY
           pip install --quiet pillow
