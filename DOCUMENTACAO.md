@@ -41,11 +41,32 @@ O S-28 Digital é uma ferramenta para gestão de inventário de publicações, s
 
 *Nota: Após o push na branch `main`, a Vercel executa `npm run build` (`vite build`) e publica a pasta `dist`.*
 
-## 4. Tecnologias Utilizadas
+## 4. Auditoria e Integração Cloudinary (Imagens de Cartazes)
+
+### 4.1 Auditoria de Segurança e Uso no Cliente
+- **Segredos e Assinaturas**: Nenhum `api_secret` ou assinatura secreta está presente no código cliente ou repositório. O app utiliza exclusivamente o nome da nuvem público (`CLOUDINARY_CLOUD_NAME = 'ju0kcp8a'`) e URLs diretas/otimizadas.
+- **Validação e Tratamento**: URLs customizadas passam por validação de formato e extensão. Erros de carregamento exibem fallbacks visuais limpos (`ImageOff`).
+- **Otimização de URLs**: A função `formatCloudinaryUrl` injeta de forma idempotente e retrocompatível parâmetros de otimização (`f_auto,q_auto`) com larguras contextuais (`w_300`, `w_600`, `w_1000`, `w_1200`) para miniaturas, cards, zoom e impressão.
+- **Exclusão de Ativos**: A exclusão de cartazes remove apenas o documento do Firestore, deixando órfãos controlados no Cloudinary para evitar exclusões destrutivas acidentais de arquivos no storage.
+
+### 4.2 Passos Manuais Recomendados na Conta Cloudinary do Ton
+1. Acesse o [Console do Cloudinary](https://console.cloudinary.com).
+2. **Criar / Ajustar Preset de Upload (Unsigned)**:
+   - Caminho no menu: **Settings (⚙️)** → **Upload** → **Upload presets** → **Add upload preset**.
+   - Defina **Signing Mode** como **Unsigned**.
+   - Defina o **Folder** padrão (ex: `s28_cartazes`).
+   - Restrinja **Allowed Formats** a `jpg, png, webp`.
+   - Defina o tamanho máximo de arquivo (ex: 5MB).
+3. **Segurança e Privacidade**:
+   - Caminho no menu: **Settings (⚙️)** → **Security**.
+   - Certifique-se de que a opção **Resource listing** esteja **Disabled** (desativada), impedindo listagem pública dos arquivos da pasta.
+
+## 5. Tecnologias Utilizadas
 - **Core**: Vite 6, React 19, TypeScript.
 - **Hospedagem**: Vercel.
 - **Backend**: Firebase Spark (Authentication e Cloud Firestore com `firestore.rules`).
 - **Estilização**: Tailwind CSS + componentes Radix UI.
+- **Mídia**: Cloudinary (CDN de imagens com otimização automática `f_auto,q_auto`).
 
 ---
 *Este sistema é uma ferramenta de apoio voluntário, focada em precisão, simplicidade e organização.*

@@ -767,13 +767,29 @@ export const CLOUDINARY_ASSETS_MAP: Record<string, string> = {
   'vpt-sfr': 'mvpT-sfr-T',
 };
 
-export function formatCloudinaryUrl(assetOrUrl: string): string {
+export function formatCloudinaryUrl(assetOrUrl: string, transformation = 'f_auto,q_auto,w_800'): string {
   if (!assetOrUrl) return '';
   if (assetOrUrl.startsWith('http://') || assetOrUrl.startsWith('https://')) {
+    if (assetOrUrl.includes('res.cloudinary.com') && assetOrUrl.includes('/image/upload/')) {
+      if (!assetOrUrl.includes('/image/upload/f_auto') && !assetOrUrl.includes('/image/upload/q_auto')) {
+        return assetOrUrl.replace('/image/upload/', `/image/upload/${transformation}/`);
+      }
+    }
     return assetOrUrl;
   }
-  const cleanFilename = assetOrUrl.endsWith('.jpg') || assetOrUrl.endsWith('.png') ? assetOrUrl : `${assetOrUrl}.jpg`;
-  return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/image/upload/${cleanFilename}`;
+  const cleanFilename = assetOrUrl.endsWith('.jpg') || assetOrUrl.endsWith('.png') || assetOrUrl.endsWith('.webp') ? assetOrUrl : `${assetOrUrl}.jpg`;
+  return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/image/upload/${transformation}/${cleanFilename}`;
+}
+
+export function getOptimizedPosterImageUrl(code: string, type?: 'carrinho' | 'display' | 'ambos' | string, customUrl?: string, context: 'thumb' | 'card' | 'zoom' | 'print' = 'card'): string {
+  const rawUrl = getPosterImageUrl(code, type as any, customUrl);
+  if (!rawUrl) return '';
+  const transform =
+    context === 'thumb' ? 'f_auto,q_auto,w_300,h_375,c_fill' :
+    context === 'card' ? 'f_auto,q_auto,w_600' :
+    context === 'print' ? 'f_auto,q_auto,w_1000,q_90' :
+    'f_auto,q_auto,w_1200';
+  return formatCloudinaryUrl(rawUrl, transform);
 }
 
 /**
