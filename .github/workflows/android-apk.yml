@@ -78,6 +78,8 @@ jobs:
               canvas.save(base/'ic_launcher_foreground.png')
           PY
           npx cap sync android
+          mkdir -p ~/.android
+          cp android/app/debug.keystore ~/.android/debug.keystore
           python3 - <<'PY2'
           import pathlib
           p = pathlib.Path('android/app/build.gradle'); s = p.read_text()
