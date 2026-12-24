@@ -112,8 +112,8 @@ function HomeContent() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen pb-12 bg-background/50 font-body overflow-x-hidden w-full">
-      <main className="max-w-7xl mx-auto px-2 sm:px-6 pt-4 sm:pt-6 space-y-4 sm:space-y-6 w-full overflow-x-hidden">
+    <div className="min-h-screen pb-12 bg-background/50 font-body w-full">
+      <main className="max-w-7xl mx-auto px-2 sm:px-6 pt-4 sm:pt-6 space-y-4 sm:space-y-6 w-full">
         
         {helperInvite && helperInvite.ownerId !== user.uid && (
           <div className="bg-accent/10 border border-accent/20 p-3 rounded-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2">

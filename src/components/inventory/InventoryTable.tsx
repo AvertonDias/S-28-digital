@@ -430,8 +430,8 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
   };
 
   return (
-    <div className="space-y-6 relative max-w-full overflow-x-hidden">
-      <div className="bg-white p-4 rounded-t-xl shadow-md border-x border-t border-border space-y-4 overflow-hidden max-w-full">
+    <div className="space-y-6 relative max-w-full">
+      <div className="bg-white p-4 rounded-t-xl shadow-md border-x border-t border-border space-y-4 max-w-full">
         <div className="flex flex-col md:flex-row gap-4 items-start justify-between overflow-hidden w-full">
           <div className="flex flex-wrap items-center gap-2 bg-neutral-100 p-1 rounded-lg border w-full md:w-fit">
             <Button variant="ghost" size="icon" onClick={() => setSelectedMonth(prev => subMonths(prev, 1))} className="h-8 w-8">
@@ -506,24 +506,23 @@ export function InventoryTable({ targetUserId }: InventoryTableProps) {
         </div>
       </div>
 
-      <div className="bg-white rounded-b-xl shadow-md border-x border-b border-border max-w-full overflow-hidden">
-        <div className="overflow-auto w-full max-h-[calc(100dvh-240px)] sm:max-h-[calc(100dvh-200px)] min-h-[320px] scrollbar-thin">
+      <div className="bg-white rounded-b-xl shadow-md border-x border-b border-border max-w-full">
+        <div className="w-full">
           <Table className="w-full caption-bottom text-sm border-separate border-spacing-0">
-            <TableHeader className="bg-white shadow-sm border-b">
+            <TableHeader className="bg-white shadow-sm border-b sticky top-14 z-30">
               <TableRow className="bg-white hover:bg-white">
                 {DEFAULT_COLUMNS.map((col) => (
                   <TableHead 
                     key={col.id} 
                     className={cn(
-                      "font-black text-foreground py-3 px-2 text-[10px] uppercase tracking-wider text-center border-r border-b-2 border-neutral-300 last:border-r-0 sticky top-0 z-30 shadow-[0_2px_4px_rgba(0,0,0,0.12)]", 
-                      col.id === 'item' && "text-left",
-                      col.id === 'code' && "bg-white text-foreground",
+                      "font-black text-foreground py-3 px-1 sm:px-2 text-[9px] sm:text-[10px] uppercase tracking-wider text-center border-r border-b-2 border-neutral-300 last:border-r-0 sticky top-14 z-30 shadow-[0_2px_4px_rgba(0,0,0,0.12)]", 
+                      col.id === 'item' && "text-left min-w-[120px] sm:min-w-[200px]",
+                      col.id === 'code' && "bg-white text-foreground w-9 sm:w-12 min-w-[36px]",
                       col.id === 'item' && "bg-white text-foreground",
-                      col.id === 'previous' && "bg-neutral-600 text-white",
-                      col.id === 'received' && "bg-blue-600 text-white",
-                      col.id === 'current' && "bg-emerald-600 text-white",
-                      col.id === 'outgoing' && "bg-neutral-100 text-black",
-                      ['previous', 'received', 'current', 'outgoing'].includes(col.id) && "w-[80px] min-w-[80px]"
+                      col.id === 'previous' && "bg-neutral-600 text-white w-12 sm:w-20 min-w-[48px] sm:min-w-[70px]",
+                      col.id === 'received' && "bg-blue-600 text-white w-12 sm:w-20 min-w-[48px] sm:min-w-[70px]",
+                      col.id === 'current' && "bg-emerald-600 text-white w-12 sm:w-20 min-w-[48px] sm:min-w-[70px]",
+                      col.id === 'outgoing' && "bg-neutral-100 text-black w-12 sm:w-20 min-w-[48px] sm:min-w-[70px]"
                     )}
                   >
                     {col.header}

@@ -25,25 +25,7 @@ export function Header() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const { toast } = useToast();
-  
-  const [isVisible, setIsVisible] = useState(true);
-  const lastScrollY = useRef(0);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-
-  useEffect(() => {
-    const controlHeader = () => {
-      const currentScrollY = window.scrollY;
-      if (currentScrollY > lastScrollY.current && currentScrollY > 100) {
-        setIsVisible(false);
-      } else {
-        setIsVisible(true);
-      }
-      lastScrollY.current = currentScrollY;
-    };
-
-    window.addEventListener('scroll', controlHeader, { passive: true });
-    return () => window.removeEventListener('scroll', controlHeader);
-  }, []);
 
   const handleSignOut = () => {
     initiateSignOut(auth);
@@ -94,10 +76,7 @@ export function Header() {
   return (
     <>
       <header 
-        className={cn(
-          "bg-white/90 backdrop-blur-md border-b border-border py-3 px-4 sm:px-6 sticky top-0 z-40 shadow-sm transition-transform duration-300 ease-in-out print:hidden w-full",
-          isVisible ? "translate-y-0" : "-translate-y-full"
-        )}
+        className="bg-white/95 backdrop-blur-md border-b border-border h-14 px-4 sm:px-6 sticky top-0 z-40 shadow-sm print:hidden w-full flex items-center"
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 sm:gap-4">

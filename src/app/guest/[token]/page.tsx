@@ -338,9 +338,9 @@ export default function GuestHistoryPage(props: {
           </Button>
         </div>
 
-        <div className="w-full overflow-auto max-h-[calc(100dvh-180px)] pb-6 scrollbar-thin scrollbar-thumb-primary/20 print:max-h-none print:overflow-visible">
+        <div className="w-full overflow-visible pb-6 print:overflow-visible">
           <div id="s28-history-content-guest" className="bg-white shadow-2xl p-6 rounded-sm border border-neutral-300 print:shadow-none print:border-none print:p-2 w-max mx-auto pdf-export-content">
-            <HistoryTable targetUserId={invite.ownerId} />
+            <HistoryTable targetUserId={invite.ownerId} topOffset={0} />
             <div className="mt-2 flex justify-between items-end border-t border-black pt-1 print:mt-1">
               <span className="text-[8px] font-bold text-black uppercase">S-28-T (2/26)</span>
             </div>

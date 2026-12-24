@@ -48,11 +48,10 @@
   
   html {
     -webkit-text-size-adjust: 100%;
-    overflow-x: hidden;
   }
 
   body {
-    @apply bg-background text-foreground overflow-x-hidden;
+    @apply bg-background text-foreground;
     font-family: var(--font-pt-sans), sans-serif;
     width: 100%;
     position: relative;

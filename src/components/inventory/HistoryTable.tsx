@@ -20,9 +20,10 @@ import { cn, formatNumber } from "@/lib/utils";
 
 interface HistoryTableProps {
   targetUserId?: string;
+  topOffset?: number;
 }
 
-export function HistoryTable({ targetUserId }: HistoryTableProps) {
+export function HistoryTable({ targetUserId, topOffset = 56 }: HistoryTableProps) {
   const { user: currentUser } = useUser();
   const db = useFirestore();
   const [historyData, setHistoryData] = useState<Record<string, Record<string, any>>>({});
@@ -200,14 +201,14 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
             </React.Fragment>
           ))}
         </colgroup>
-        <thead>
+        <thead style={{ position: 'sticky', top: `${topOffset}px`, zIndex: 31 }}>
           <tr style={{ height: '22px', backgroundColor: '#ffffff' }}>
             <th 
               colSpan={3} 
               style={{ 
                 position: 'sticky',
-                top: 0,
-                zIndex: 30,
+                top: `${topOffset}px`,
+                zIndex: 31,
                 width: '282px',
                 border: '1px solid #000000', 
                 fontWeight: 'bold', 
@@ -228,8 +229,8 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
                 colSpan={3} 
                 style={{ 
                   position: 'sticky',
-                  top: 0,
-                  zIndex: 30,
+                  top: `${topOffset}px`,
+                  zIndex: 31,
                   width: '78px', 
                   border: '1px solid #000000', 
                   fontWeight: 'bold', 
@@ -247,15 +248,15 @@ export function HistoryTable({ targetUserId }: HistoryTableProps) {
             ))}
           </tr>
           <tr style={{ height: '20px', backgroundColor: '#ffffff' }}>
-            <th style={{ position: 'sticky', top: '22px', zIndex: 30, width: '36px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '7.5px', textAlign: 'center', whiteSpace: 'nowrap', padding: 0, backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>N.º</th>
-            <th style={{ position: 'sticky', top: '22px', zIndex: 30, width: '214px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '8px', textAlign: 'left', paddingLeft: '6px', whiteSpace: 'nowrap', backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Publicações</th>
-            <th style={{ position: 'sticky', top: '22px', zIndex: 30, width: '32px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '7.5px', textAlign: 'center', whiteSpace: 'nowrap', padding: 0, backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Sigla</th>
+            <th style={{ position: 'sticky', top: `${topOffset + 22}px`, zIndex: 30, width: '36px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '7.5px', textAlign: 'center', whiteSpace: 'nowrap', padding: 0, backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>N.º</th>
+            <th style={{ position: 'sticky', top: `${topOffset + 22}px`, zIndex: 30, width: '214px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '8px', textAlign: 'left', paddingLeft: '6px', whiteSpace: 'nowrap', backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Publicações</th>
+            <th style={{ position: 'sticky', top: `${topOffset + 22}px`, zIndex: 30, width: '32px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '7.5px', textAlign: 'center', whiteSpace: 'nowrap', padding: 0, backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Sigla</th>
             
             {displayedMonths.map((m) => (
               <React.Fragment key={m.key}>
-                <th style={{ position: 'sticky', top: '22px', zIndex: 30, width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', whiteSpace: 'nowrap', padding: 0, backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Rec.</th>
-                <th style={{ position: 'sticky', top: '22px', zIndex: 30, width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', whiteSpace: 'nowrap', padding: 0, backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Est.</th>
-                <th style={{ position: 'sticky', top: '22px', zIndex: 30, width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', backgroundColor: '#9ca3af', color: '#ffffff', whiteSpace: 'nowrap', padding: 0, boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Saída</th>
+                <th style={{ position: 'sticky', top: `${topOffset + 22}px`, zIndex: 30, width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', whiteSpace: 'nowrap', padding: 0, backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Rec.</th>
+                <th style={{ position: 'sticky', top: `${topOffset + 22}px`, zIndex: 30, width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', whiteSpace: 'nowrap', padding: 0, backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Est.</th>
+                <th style={{ position: 'sticky', top: `${topOffset + 22}px`, zIndex: 30, width: '26px', border: '1px solid #000000', fontWeight: 'bold', fontSize: '6.5px', textAlign: 'center', textTransform: 'uppercase', backgroundColor: '#9ca3af', color: '#ffffff', whiteSpace: 'nowrap', padding: 0, boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>Saída</th>
               </React.Fragment>
             ))}
           </tr>
