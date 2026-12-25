@@ -15,7 +15,7 @@ import {
   ExternalLink, 
   Download, 
   Printer, 
-  Share2, 
+  Share2,  Copy, 
   Info,
   Layers,
   Image as ImageIcon
@@ -49,7 +49,7 @@ export function PosterShareModal({
   const publicUrl = `${origin}/posters/public/${slug || userId}`;
 
 
-  const handleDownloadQrCode = () => {
+  const handleCopyLink = async () => { try { await navigator.clipboard.writeText(publicUrl); toast({ title: "Link copiado" }); } catch { toast({ title: "Não foi possível copiar o link", variant: "destructive" }); } }; const handleDownloadQrCode = () => {
     if (!qrCanvasRef.current) return;
     const canvas = qrCanvasRef.current.querySelector('canvas');
     if (!canvas) {
@@ -290,8 +290,7 @@ export function PosterShareModal({
                 <Info className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
                 <span>Qualquer pessoa com este link pode ver os cartazes sem login.</span>
               </p>
-              <a
-                href={publicUrl}
+              <button type="button" onClick={handleCopyLink} className="text-[11px] font-black uppercase text-primary hover:underline flex items-center gap-1 shrink-0"><Copy className="h-3 w-3" /><span>COPIAR LINK</span></button><a href={publicUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="text-[11px] font-black uppercase text-primary hover:underline flex items-center gap-1 shrink-0"
