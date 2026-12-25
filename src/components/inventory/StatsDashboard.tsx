@@ -372,7 +372,7 @@ export function StatsDashboard({ targetUserId }: StatsDashboardProps) {
           </h3>
           <div className="h-[320px] md:h-[420px] w-full bg-white p-3 md:p-6 rounded-xl border border-neutral-100 shadow-sm">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={stats.monthlyOutgoing}>
+              <BarChart accessibilityLayer={false} data={stats.monthlyOutgoing}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
                 <XAxis 
                   dataKey="name" 
@@ -405,7 +405,7 @@ export function StatsDashboard({ targetUserId }: StatsDashboardProps) {
             <div className="h-[280px] md:h-[320px]">
               {stats.categoryDistribution.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart 
+                  <BarChart accessibilityLayer={false} 
                     data={stats.categoryDistribution} 
                     layout="vertical"
                     margin={{ left: 10, right: 30, top: 10, bottom: 10 }}

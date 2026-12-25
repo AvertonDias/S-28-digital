@@ -63,13 +63,13 @@ export default function HistoryPage(props: {
       const element = document.getElementById('s28-history-content');
       if (!element) throw new Error('Elemento não encontrado');
 
-      const scale = 3;
+      const scale = 1;
       const canvas = await html2canvas(element, {
         scale: scale,
         useCORS: true,
         logging: false,
         backgroundColor: '#ffffff',
-        windowWidth: element.scrollWidth,
+        windowWidth: 800,
         onclone: cleanOklabForHtml2Canvas,
       });
 
