@@ -1,4 +1,5 @@
 'use client';
+import { savePdf } from '@/lib/save-pdf';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { 
@@ -529,7 +530,7 @@ export default function OrderFormPage() {
       }
 
       const fileDate = format(new Date(), 'yyyy-MM-dd');
-      pdf.save(`Lista_Entrega_Periodicos_${fileDate}.pdf`);
+      await savePdf(pdf, `Lista_Entrega_Periodicos_${fileDate}.pdf`);
 
       toast({
         title: "PDF gerado com sucesso!",
