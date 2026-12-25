@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      APP_VERSION: "1.0.4"
+      APP_VERSION: "1.0.5"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -78,6 +78,34 @@ jobs:
               canvas.save(base/'ic_launcher_foreground.png')
           PY
           npx cap sync android
+          # Barra de status azul de verdade: Android novo forca tela cheia (edge-to-edge) e ignora statusBarColor
+          python3 - <<'PY_STATUS'
+          import os, shutil
+          base = "android/app/src/main/res/values/styles.xml"
+          v35 = "android/app/src/main/res/values-v35/styles.xml"
+          items = [
+              ("android:statusBarColor", "#A0CFEC"),
+              ("android:navigationBarColor", "#A0CFEC"),
+              ("android:windowLightStatusBar", "true"),
+              ("android:windowOptOutEdgeToEdgeEnforcement", "true"),
+          ]
+          if not os.path.exists(v35):
+              os.makedirs(os.path.dirname(v35), exist_ok=True)
+              shutil.copyfile(base, v35)
+          for path in (base, v35):
+              with open(path, encoding="utf-8") as f:
+                  content = f.read()
+              missing = "".join(
+                  '        <item name="%s">%s</item>\n' % (name, value)
+                  for name, value in items
+                  if 'name="%s"' % name not in content
+              )
+              if missing:
+                  content = content.replace("</style>", missing + "    </style>", 1)
+                  with open(path, "w", encoding="utf-8") as f:
+                      f.write(content)
+              print(path, "ok")
+          PY_STATUS
           mkdir -p ~/.android
           cp android/app/debug.keystore ~/.android/debug.keystore
           python3 - <<'PY2'
