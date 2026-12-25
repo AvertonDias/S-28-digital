@@ -13,6 +13,7 @@ import { MandatoryProfileCheck } from '@/components/MandatoryProfileCheck';
 import { NetworkStatusNotifier } from '@/components/NetworkStatusNotifier';
 import { PendingInviteProcessor } from '@/components/PendingInviteProcessor';
 import { PresenceHeartbeat } from '@/components/PresenceHeartbeat';
+import { UpdateChecker } from '@/components/UpdateChecker';
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -133,6 +134,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
           <MandatoryProfileCheck />
           <PendingInviteProcessor />
           <PresenceHeartbeat />
+        <UpdateChecker />
         </SidebarInset>
       </SidebarProvider>
     </FirebaseClientProvider>
