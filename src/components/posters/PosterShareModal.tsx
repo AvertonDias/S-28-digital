@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useRef } from 'react';
 import { 
   Dialog, 
   DialogContent, 
@@ -9,11 +9,8 @@ import {
   DialogDescription 
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { 
-  Copy, 
-  Check, 
   QrCode, 
   ExternalLink, 
   Download, 
@@ -44,7 +41,6 @@ export function PosterShareModal({
   totalPosters,
 }: PosterShareModalProps) {
   const { toast } = useToast();
-  const [copied, setCopied] = useState(false);
   const qrCanvasRef = useRef<HTMLDivElement>(null);
 
   // Gera o link público absoluto usando slug opaco (com fallback para userId)
@@ -52,34 +48,6 @@ export function PosterShareModal({
   const origin = rawOrigin.includes('localhost') || rawOrigin.startsWith('capacitor:') ? 'https://s-28-digital.vercel.app' : rawOrigin;
   const publicUrl = `${origin}/posters/public/${slug || userId}`;
 
-  const handleCopyLink = async () => {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(publicUrl);
-      } else {
-        const textArea = document.createElement('textarea');
-        textArea.value = publicUrl;
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-      }
-      setCopied(true);
-      toast({
-        title: "Link Copiado!",
-        description: "O link público de visualização foi copiado para sua área de transferência.",
-      });
-      setTimeout(() => setCopied(false), 2500);
-    } catch (err) {
-      console.error('Falha ao copiar:', err);
-      toast({
-        title: "Não foi possível copiar",
-        description: "Por favor, selecione e copie o link manualmente.",
-        variant: "destructive",
-      });
-    }
-  };
 
   const handleDownloadQrCode = () => {
     if (!qrCanvasRef.current) return;
@@ -282,10 +250,10 @@ export function PosterShareModal({
               <Share2 className="h-5 w-5" />
             </div>
             <div>
-              <DialogTitle className="text-lg font-black uppercase tracking-tight text-foreground font-headline">
+              <DialogTitle className="text-lg font-black uppercase tracking-tight text-foreground break-words font-headline">
                 Compartilhar Catálogo de Cartazes
               </DialogTitle>
-              <DialogDescription className="text-xs font-bold text-muted-foreground uppercase tracking-wider mt-0.5">
+              <DialogDescription className="text-xs font-bold text-muted-foreground uppercase tracking-wider break-words mt-0.5">
                 Link público somente para visualização & QR Code
               </DialogDescription>
             </div>
@@ -296,56 +264,28 @@ export function PosterShareModal({
         <div className="p-6 overflow-y-auto space-y-5 text-left">
           
           {/* Card Informativo com Detalhes da Congregação */}
-          <div className="bg-neutral-50 rounded-xl p-3.5 border border-neutral-200/80 flex items-center justify-between gap-3">
+          <div className="bg-neutral-50 rounded-xl p-3.5 border border-neutral-200/80 flex flex-wrap gap-2 items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="bg-white p-2 rounded-lg border border-neutral-200 text-neutral-600 shrink-0">
                 <ImageIcon className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-black uppercase text-foreground truncate">
+                <p className="text-xs font-black uppercase text-foreground break-words">
                   {congregationName ? `Congregação ${congregationName}` : 'Testemunho Público'}
                 </p>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase">
+                <p className="text-[10px] font-bold text-muted-foreground uppercase break-words">
                   {totalPosters} {totalPosters === 1 ? 'cartaz cadastrado' : 'cartazes cadastrados'}
                 </p>
               </div>
             </div>
-            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase px-2.5 py-1 rounded-full shrink-0">
+            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase break-words whitespace-normal text-center px-2.5 py-1 rounded-full shrink-0">
               Modo Leitura
             </span>
           </div>
 
-          {/* Seção 1: Link Público de Visualização */}
+          {/* Link público */}
           <div className="space-y-2">
-            <Label className="text-xs font-black uppercase tracking-wider text-foreground">
-              Link Público de Visualização
-            </Label>
-            <div className="flex items-center gap-2">
-              <Input
-                readOnly
-                value={publicUrl}
-                className="font-mono text-xs h-10 bg-neutral-50 rounded-xl select-all border-neutral-200 text-neutral-700"
-                onClick={(e) => (e.target as HTMLInputElement).select()}
-              />
-              <Button
-                type="button"
-                onClick={handleCopyLink}
-                className="h-10 px-4 rounded-xl font-black uppercase text-xs tracking-wider bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 shadow-xs"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 mr-1 text-emerald-300 stroke-[3]" />
-                    Copiado
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5 mr-1" />
-                    Copiar
-                  </>
-                )}
-              </Button>
-            </div>
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                 <Info className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
                 <span>Qualquer pessoa com este link pode ver os cartazes sem login.</span>
@@ -364,12 +304,12 @@ export function PosterShareModal({
 
           {/* Seção 2: QR Code para Escanear */}
           <div className="space-y-3 pt-2 border-t border-neutral-100">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap gap-2 items-center justify-between">
               <Label className="text-xs font-black uppercase tracking-wider text-foreground flex items-center gap-1.5">
                 <QrCode className="h-4 w-4 text-primary" />
                 <span>QR Code da Lista Pública</span>
               </Label>
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">
+              <span className="text-[10px] font-bold text-muted-foreground uppercase break-words">
                 Pronto para Imprimir / Fixar
               </span>
             </div>
@@ -394,17 +334,17 @@ export function PosterShareModal({
                 />
               </div>
 
-              <p className="text-xs font-bold text-neutral-700 mt-3 max-w-xs leading-snug">
+              <p className="text-xs font-bold text-neutral-700 mt-3 max-w-xs leading-snug break-words">
                 Aponte a câmera do celular para consultar os cartazes no carrinho ou display
               </p>
 
               {/* Ações do QR Code */}
-              <div className="grid grid-cols-2 gap-2.5 w-full mt-4">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 w-full mt-4">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={handleDownloadQrCode}
-                  className="h-10 rounded-xl font-black uppercase text-xs tracking-wider border-neutral-200 hover:bg-neutral-100 text-neutral-700"
+                  className="h-auto min-h-10 py-2 whitespace-normal break-words rounded-xl font-black uppercase text-xs tracking-wider border-neutral-200 hover:bg-neutral-100 text-neutral-700"
                 >
                   <Download className="h-3.5 w-3.5 mr-1.5" />
                   Baixar Imagem
@@ -414,7 +354,7 @@ export function PosterShareModal({
                   type="button"
                   variant="outline"
                   onClick={handlePrintPlacard}
-                  className="h-10 rounded-xl font-black uppercase text-xs tracking-wider border-primary/20 text-primary hover:bg-primary/5 hover:border-primary/40"
+                  className="h-auto min-h-10 py-2 whitespace-normal break-words rounded-xl font-black uppercase text-xs tracking-wider border-primary/20 text-primary hover:bg-primary/5 hover:border-primary/40"
                 >
                   <Printer className="h-3.5 w-3.5 mr-1.5" />
                   Imprimir Placa
@@ -424,7 +364,7 @@ export function PosterShareModal({
           </div>
 
           {/* Rodapé explicativo */}
-          <div className="bg-blue-50/60 p-3 rounded-xl border border-blue-100 text-[11px] text-blue-800 leading-relaxed">
+          <div className="bg-blue-50/60 p-3 rounded-xl border border-blue-100 text-[11px] text-blue-800 break-words leading-relaxed">
             <span className="font-bold">Segurança e Privacidade:</span> Os publicadores poderão apenas consultar as capas, códigos, quantidades e estado dos cartazes. Nenhuma permissão de exclusão, edição ou alteração de dados é concedida.
           </div>
 

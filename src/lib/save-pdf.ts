@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { FileOpener } from '@capacitor-community/file-opener';
 
 export async function savePdf(pdf: any, fileName: string) {
   if (!Capacitor.isNativePlatform()) {
@@ -15,5 +16,14 @@ export async function savePdf(pdf: any, fileName: string) {
     directory: Directory.Documents,
     recursive: true,
   });
+  const abrir = window.confirm('PDF pronto. Toque em OK para abrir ou em Cancelar para compartilhar.');
+  if (abrir) {
+    try {
+      await FileOpener.open({ filePath: written.uri, contentType: 'application/pdf' });
+      return;
+    } catch {
+      // Se abrir falhar, cai para compartilhar.
+    }
+  }
   await Share.share({ title: fileName, url: written.uri });
 }
