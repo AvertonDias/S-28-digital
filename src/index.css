@@ -164,3 +164,6 @@ input[type=number] {
 
 .recharts-wrapper:focus, .recharts-surface:focus, .recharts-sector:focus { outline: none !important; }
 * { -webkit-tap-highlight-color: transparent; }
+header { top: env(safe-area-inset-top, 0px) !important; }
+.recharts-wrapper, .recharts-wrapper *, .recharts-surface, .recharts-surface * { outline: none !important; }
+.recharts-wrapper [tabindex] { outline: none !important; }
