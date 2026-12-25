@@ -242,7 +242,7 @@ export default function InventoryReportPage() {
       toast({
         variant: "destructive",
         title: "Erro ao baixar",
-        description: "Não foi possível gerar o PDF.",
+        description: `Não foi possível gerar o PDF. ${error instanceof Error ? error.message : ''}`,
       });
     } finally {
       setIsDownloading(false);
