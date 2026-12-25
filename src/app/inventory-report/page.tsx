@@ -190,11 +190,11 @@ export default function InventoryReportPage() {
       const element = document.getElementById('report-content');
       if (!element) throw new Error('Elemento não encontrado');
 
-      const scale = 1;
+      const scale = 2;
       const canvas = await html2canvas(element, {
         scale: scale,
         useCORS: true,
-        logging: false,
+        logging: false, foreignObjectRendering: false,
         backgroundColor: '#ffffff',
         windowWidth: 800,
         onclone: cleanOklabForHtml2Canvas,
@@ -220,7 +220,7 @@ export default function InventoryReportPage() {
       const imgHeight = contentHeight * ratio;
       const xPos = margin + (availableWidth - imgWidth) / 2;
 
-      const imgData = canvas.toDataURL('image/jpeg', 0.7);
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
       pdf.addImage(imgData, 'JPEG', xPos, margin, imgWidth, imgHeight);
       
       const now = new Date();
