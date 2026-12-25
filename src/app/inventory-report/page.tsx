@@ -1,4 +1,5 @@
 'use client';
+import { savePdf } from '@/lib/save-pdf';
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
@@ -229,7 +230,7 @@ export default function InventoryReportPage() {
       pdf.text(`Impresso por S-28 Digital em ${timestamp}`, pdfWidth - margin, pdfHeight - 5, { align: 'right' });
       
       const fileDate = format(new Date(), 'yyyy-MM-dd');
-      pdf.save(`Revisao_Inventario_${monthKey}_${fileDate}.pdf`);
+      await savePdf(pdf, `Revisao_Inventario_${monthKey}_${fileDate}.pdf`);
 
       toast({
         title: "Download concluído!",
