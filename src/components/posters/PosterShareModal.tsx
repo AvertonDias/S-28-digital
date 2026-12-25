@@ -9,11 +9,8 @@ import {
   DialogDescription 
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { 
-  Copy, 
-  Check, 
   QrCode, 
   ExternalLink, 
   Download, 
@@ -44,7 +41,6 @@ export function PosterShareModal({
   totalPosters,
 }: PosterShareModalProps) {
   const { toast } = useToast();
-  const [copied, setCopied] = useState(false);
   const qrCanvasRef = useRef<HTMLDivElement>(null);
 
   // Gera o link público absoluto usando slug opaco (com fallback para userId)
@@ -52,34 +48,6 @@ export function PosterShareModal({
   const origin = rawOrigin.includes('localhost') || rawOrigin.startsWith('capacitor:') ? 'https://s-28-digital.vercel.app' : rawOrigin;
   const publicUrl = `${origin}/posters/public/${slug || userId}`;
 
-  const handleCopyLink = async () => {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(publicUrl);
-      } else {
-        const textArea = document.createElement('textarea');
-        textArea.value = publicUrl;
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-      }
-      setCopied(true);
-      toast({
-        title: "Link Copiado!",
-        description: "O link público de visualização foi copiado para sua área de transferência.",
-      });
-      setTimeout(() => setCopied(false), 2500);
-    } catch (err) {
-      console.error('Falha ao copiar:', err);
-      toast({
-        title: "Não foi possível copiar",
-        description: "Por favor, selecione e copie o link manualmente.",
-        variant: "destructive",
-      });
-    }
-  };
 
   const handleDownloadQrCode = () => {
     if (!qrCanvasRef.current) return;
@@ -302,7 +270,7 @@ export function PosterShareModal({
                 <ImageIcon className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-black uppercase text-foreground truncate">
+                <p className="text-xs font-black uppercase text-foreground break-words">
                   {congregationName ? `Congregação ${congregationName}` : 'Testemunho Público'}
                 </p>
                 <p className="text-[10px] font-bold text-muted-foreground uppercase">
@@ -310,7 +278,7 @@ export function PosterShareModal({
                 </p>
               </div>
             </div>
-            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase px-2.5 py-1 rounded-full shrink-0">
+            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase break-words whitespace-normal text-center px-2.5 py-1 rounded-full shrink-0">
               Modo Leitura
             </span>
           </div>
