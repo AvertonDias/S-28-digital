@@ -1,4 +1,5 @@
 'use client';
+import { savePdf } from '@/lib/save-pdf';
 
 import React, { useEffect, useState } from 'react';
 import { HistoryTable } from "@/components/inventory/HistoryTable";
@@ -257,7 +258,7 @@ export default function GuestHistoryPage(props: {
       }
       
       const fileDate = format(new Date(), 'yyyy-MM-dd');
-      pdf.save(`S28_T_Compartilhada_${fileDate}.pdf`);
+      await savePdf(pdf, `S28_T_Compartilhada_${fileDate}.pdf`);
 
       toast({
         title: "Download concluído!",
