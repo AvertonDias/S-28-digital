@@ -167,3 +167,4 @@ input[type=number] {
 header { top: env(safe-area-inset-top, 0px) !important; }
 .recharts-wrapper, .recharts-wrapper *, .recharts-surface, .recharts-surface * { outline: none !important; }
 .recharts-wrapper [tabindex] { outline: none !important; }
+.sticky.top-14 { top: calc(3.5rem + env(safe-area-inset-top, 0px)) !important; }
