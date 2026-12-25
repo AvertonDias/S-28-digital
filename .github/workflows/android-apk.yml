@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      APP_VERSION: "1.0.5"
+      APP_VERSION: "1.0.6"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -78,6 +78,21 @@ jobs:
               canvas.save(base/'ic_launcher_foreground.png')
           PY
           npx cap sync android
+          # targetSdk 34: o Android 15 (SDK 35+) forca edge-to-edge e a barra de status fica transparente;
+          # com 34 vale a cor azul do tema/styles, como nos apps antigos (De Casa em Casa/Controle de Donativos).
+          python3 - <<'PY_SDK'
+          import pathlib, re
+          p = pathlib.Path('android/variables.gradle')
+          s = p.read_text()
+          print('--- android/variables.gradle (antes) ---')
+          print(s)
+          s2, n = re.subn(r'targetSdkVersion = \d+', 'targetSdkVersion = 34', s)
+          print(f'targetSdkVersion -> 34: {n} substituicao(oes); compileSdkVersion mantido como esta')
+          p.write_text(s2)
+          print('--- android/variables.gradle (depois) ---')
+          print(p.read_text())
+          PY_SDK
+          
           # Barra de status azul de verdade: Android novo forca tela cheia (edge-to-edge) e ignora statusBarColor
           python3 - <<'PY_STATUS'
           import os, shutil
