@@ -48,7 +48,8 @@ export function PosterShareModal({
   const qrCanvasRef = useRef<HTMLDivElement>(null);
 
   // Gera o link público absoluto usando slug opaco (com fallback para userId)
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const rawOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+  const origin = rawOrigin.includes('localhost') || rawOrigin.startsWith('capacitor:') ? 'https://s-28-digital.vercel.app' : rawOrigin;
   const publicUrl = `${origin}/posters/public/${slug || userId}`;
 
   const handleCopyLink = async () => {
