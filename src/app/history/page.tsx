@@ -1,4 +1,5 @@
 'use client';
+import { savePdf } from '@/lib/save-pdf';
 
 import { use, useEffect, useState } from 'react';
 import { HistoryTable } from "@/components/inventory/HistoryTable";
@@ -142,7 +143,7 @@ export default function HistoryPage(props: {
       }
       
       const fileDate = format(new Date(), 'yyyy-MM-dd');
-      pdf.save(`S28_T_${fileDate}.pdf`);
+      await savePdf(pdf, `S28_T_${fileDate}.pdf`);
 
       toast({
         title: "Download concluído!",
