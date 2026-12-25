@@ -450,7 +450,7 @@ export default function OrderFormPage() {
       const element = document.getElementById('periodicals-delivery-pdf-content');
       if (!element) throw new Error('Elemento de impressão não encontrado');
 
-      const scale = 1;
+      const scale = 2;
       const canvas = await html2canvas(element, {
         scale: scale,
         useCORS: true,
