@@ -31,7 +31,7 @@ import { format, subMonths, startOfMonth, addMonths, setMonth, addYears, subYear
 import { ptBR } from 'date-fns/locale';
 import { OFFICIAL_PUBLICATIONS } from "@/app/lib/publications";
 import { InventoryItem } from "@/app/types/inventory";
-import { cn, formatNumber, cleanOklabForHtml2Canvas } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -185,20 +185,11 @@ export default function InventoryReportPage() {
     try {
       const jspdfModule = await import('jspdf');
       const jsPDF = jspdfModule.jsPDF || jspdfModule.default;
-      const html2canvas = (await import('html2canvas')).default;
-
+      const { toPng } = await import('html-to-image');
       const element = document.getElementById('report-content');
       if (!element) throw new Error('Elemento não encontrado');
 
-      const scale = 2;
-      const canvas = await html2canvas(element, {
-        scale: scale,
-        useCORS: true,
-        logging: false, foreignObjectRendering: false,
-        backgroundColor: '#ffffff',
-        windowWidth: 800,
-        onclone: cleanOklabForHtml2Canvas,
-      });
+      const imgData = await toPng(element, { pixelRatio: 2, backgroundColor: '#ffffff', cacheBust: true });
 
       const pdf = new jsPDF({
         orientation: 'p',
@@ -212,16 +203,14 @@ export default function InventoryReportPage() {
       const availableWidth = pdfWidth - (margin * 2);
       const availableHeight = pdfHeight - (margin * 2);
 
-      const contentWidth = canvas.width;
-      const contentHeight = canvas.height;
+      const contentWidth = element.scrollWidth;
+      const contentHeight = element.scrollHeight;
       const ratio = Math.min(availableWidth / contentWidth, availableHeight / contentHeight);
       
       const imgWidth = contentWidth * ratio;
       const imgHeight = contentHeight * ratio;
       const xPos = margin + (availableWidth - imgWidth) / 2;
-
-      const imgData = canvas.toDataURL('image/jpeg', 0.95);
-      pdf.addImage(imgData, 'JPEG', xPos, margin, imgWidth, imgHeight);
+      pdf.addImage(imgData, 'PNG', xPos, margin, imgWidth, imgHeight);
       
       const now = new Date();
       const timestamp = format(now, "dd/MM/yyyy HH:mm");

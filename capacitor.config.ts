@@ -5,6 +5,11 @@ const config: CapacitorConfig = {
   appName: 'S-28 Digital',
   webDir: 'dist',
   plugins: {
+    StatusBar: {
+      overlaysWebView: false,
+      style: 'DARK',
+      backgroundColor: '#A0CFEC',
+    },
     FirebaseAuthentication: {
       skipNativeAuth: false,
       providers: ['google.com'],

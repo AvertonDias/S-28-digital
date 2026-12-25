@@ -11,7 +11,7 @@ export function Footer() {
   return (
     <footer className="w-full px-6 py-8 border-t border-border mt-auto bg-transparent print:hidden">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6 text-muted-foreground text-[10px] font-bold uppercase tracking-widest text-center md:text-left">
-        <p>© 2026 S-28 Digital • Gestão inteligente • Versão 1.0.3</p>
+        <p>© 2026 S-28 Digital • Gestão inteligente • Versão 1.0.4</p>
         <div className="flex flex-wrap justify-center gap-x-8 gap-y-2">
           <a 
             href="https://aplicativos-ton.vercel.app/" 
