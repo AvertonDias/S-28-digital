@@ -16,11 +16,12 @@ export function UpdateChecker() {
         const rel = await res.json();
         const latest = String(rel.tag_name || '').replace(/^v/, '');
         if (latest && latest !== info.version) {
-          toast({
+          const apk = (rel.assets || []).find((a: any) => a.name.endsWith('.apk'));
+        toast({
             title: 'Atualização disponível',
             description: `Versão ${latest} do S-28 Digital já saiu. Toque para baixar.`,
             duration: 15000,
-            onClick: () => window.open(rel.html_url, '_system'),
+            onClick: () => window.open(apk?.browser_download_url || rel.html_url, '_system'),
           } as any);
         }
       } catch {}
