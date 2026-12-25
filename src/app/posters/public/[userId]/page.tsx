@@ -446,7 +446,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
           </div>
 
           {canPrintList && (
-            <div className="flex items-center gap-2 self-stretch sm:self-start md:self-center shrink-0 print:hidden">
+            <div className="flex flex-wrap items-center gap-2 self-stretch sm:self-start md:self-center shrink-0 print:hidden">
               <Button
                 type="button"
                 variant="outline"
@@ -465,7 +465,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
           <button
             onClick={() => setActiveMainTab('acervo')}
             className={cn(
-              "flex items-center gap-2 px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-150 cursor-pointer",
+              "flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-150 cursor-pointer",
               activeMainTab === 'acervo'
                 ? "bg-primary text-primary-foreground shadow-sm ring-1 ring-primary/20"
                 : "bg-white text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 border border-neutral-200/80"
@@ -484,7 +484,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
           <button
             onClick={() => setActiveMainTab('sugestoes')}
             className={cn(
-              "flex items-center gap-2 px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-150 cursor-pointer",
+              "flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-150 cursor-pointer",
               activeMainTab === 'sugestoes'
                 ? "bg-primary text-primary-foreground shadow-sm ring-1 ring-primary/20"
                 : "bg-white text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 border border-neutral-200/80"
@@ -505,32 +505,32 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
           <>
             {/* Resumo de Estoque / Estatísticas */}
         <div className="grid grid-cols-3 gap-2.5 sm:gap-4 print:hidden">
-          <div className="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-neutral-200/80 shadow-xs flex items-center gap-2.5 sm:gap-3.5">
+          <div className="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-neutral-200/80 shadow-xs flex flex-wrap items-center gap-2.5 sm:gap-3.5">
             <div className="bg-blue-50 text-blue-600 p-2 sm:p-2.5 rounded-lg sm:rounded-xl border border-blue-100 shrink-0">
               <Layers className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="text-left min-w-0">
-              <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-muted-foreground truncate">Modelos</p>
+              <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-muted-foreground break-words">Modelos</p>
               <p className="text-lg sm:text-xl font-black text-foreground">{stats.total}</p>
             </div>
           </div>
 
-          <div className="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-neutral-200/80 shadow-xs flex items-center gap-2.5 sm:gap-3.5">
+          <div className="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-neutral-200/80 shadow-xs flex flex-wrap items-center gap-2.5 sm:gap-3.5">
             <div className="bg-amber-50 text-amber-600 p-2 sm:p-2.5 rounded-lg sm:rounded-xl border border-amber-100 shrink-0">
               <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="text-left min-w-0">
-              <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-700 truncate">Carrinho</p>
+              <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-700 break-words">Carrinho</p>
               <p className="text-lg sm:text-xl font-black text-foreground">{stats.carrinho}</p>
             </div>
           </div>
 
-          <div className="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-neutral-200/80 shadow-xs flex items-center gap-2.5 sm:gap-3.5">
+          <div className="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-neutral-200/80 shadow-xs flex flex-wrap items-center gap-2.5 sm:gap-3.5">
             <div className="bg-purple-50 text-purple-600 p-2 sm:p-2.5 rounded-lg sm:rounded-xl border border-purple-100 shrink-0">
               <Tv className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="text-left min-w-0">
-              <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-purple-700 truncate">Display</p>
+              <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-purple-700 break-words">Display</p>
               <p className="text-lg sm:text-xl font-black text-foreground">{stats.display}</p>
             </div>
           </div>
@@ -557,7 +557,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                     key={filter.id}
                     onClick={() => setSelectedTypeFilter(filter.id)}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all whitespace-normal break-words",
                       isActive
                         ? "bg-white text-primary shadow-xs"
                         : "text-neutral-600 hover:text-neutral-900"
@@ -581,7 +581,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
               <button
                 onClick={() => setSelectedLanguageFilter('todos')}
                 className={cn(
-                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-normal break-words",
                   selectedLanguageFilter === 'todos'
                     ? "bg-white text-neutral-900 shadow-xs"
                     : "text-neutral-600 hover:text-neutral-900"
@@ -594,7 +594,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
               <button
                 onClick={() => setSelectedLanguageFilter('pt')}
                 className={cn(
-                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-normal break-words",
                   selectedLanguageFilter === 'pt'
                     ? "bg-sky-600 text-white shadow-xs"
                     : "text-neutral-600 hover:text-neutral-900"
@@ -612,7 +612,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
               <button
                 onClick={() => setSelectedLanguageFilter('outros')}
                 className={cn(
-                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-normal break-words",
                   selectedLanguageFilter === 'outros'
                     ? "bg-amber-600 text-white shadow-xs"
                     : "text-neutral-600 hover:text-neutral-900"
@@ -631,10 +631,10 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
             </div>
 
             {/* Filtro por Estado de Conservação */}
-            <div className="w-40 shrink-0">
+            <div className="w-full shrink-0 sm:w-40">
               <Select value={selectedConditionFilter} onValueChange={(val: any) => setSelectedConditionFilter(val)}>
                 <SelectTrigger className="h-9 text-[11px] font-black uppercase tracking-wider rounded-xl bg-neutral-100 border-neutral-200">
-                  <div className="flex items-center gap-1.5 truncate">
+                  <div className="flex items-center gap-1.5 break-words">
                     <ShieldCheck className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
                     <SelectValue placeholder="Estado" />
                   </div>
@@ -675,7 +675,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
             <div className="w-full sm:w-48 shrink-0">
               <Select value={sortBy} onValueChange={(val) => setSortBy(val as PosterSortOption)}>
                 <SelectTrigger className="h-10 text-xs font-bold uppercase tracking-wider rounded-xl bg-neutral-50 border-neutral-200">
-                  <div className="flex items-center gap-1.5 truncate">
+                  <div className="flex items-center gap-1.5 break-words">
                     {sortBy.startsWith('alpha') ? (
                       <ArrowDownAZ className="h-3.5 w-3.5 text-primary shrink-0" />
                     ) : sortBy.startsWith('date') ? (
@@ -798,7 +798,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                         <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-widest text-neutral-500 line-clamp-1">
                           Imagem indisponível
                         </span>
-                        <span className="text-[8px] sm:text-[9px] font-mono text-neutral-400 truncate max-w-[80px]">{poster.code}</span>
+                        <span className="text-[8px] sm:text-[9px] font-mono text-neutral-400 break-words max-w-[80px]">{poster.code}</span>
                       </div>
 
                       {/* Botão de Zoom (sempre visível no mobile, hover no desktop) */}
@@ -827,7 +827,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                     <div className="p-2.5 sm:p-4 space-y-1.5 sm:space-y-2 text-left">
                       {/* Linha 1: Código, Formato / Tipo, Idioma e Condição */}
                       <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-black uppercase text-primary tracking-wider bg-primary/10 px-1.5 sm:px-2 py-0.5 rounded border border-primary/20 truncate">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-black uppercase text-primary tracking-wider bg-primary/10 px-1.5 sm:px-2 py-0.5 rounded border border-primary/20 break-words">
                           {poster.code}
                         </span>
 
@@ -885,21 +885,21 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                           title="Clique para ver a capa oficial da publicação"
                         >
                           <BookOpen className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-700 shrink-0" />
-                          <span className="truncate">Publicação: <strong>{resolved.publicationReference}</strong></span>
+                          <span className="break-words">Publicação: <strong>{resolved.publicationReference}</strong></span>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-bold text-neutral-600 bg-neutral-100 border border-neutral-200/80 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md max-w-full truncate">
+                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-bold text-neutral-600 bg-neutral-100 border border-neutral-200/80 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md max-w-full break-words">
                           <BookOpen className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-neutral-500 shrink-0" />
-                          <span className="truncate">Testemunho Público</span>
+                          <span className="break-words">Testemunho Público</span>
                         </div>
                       )}
 
-                      <h3 className="text-[11px] sm:text-xs font-black uppercase text-foreground line-clamp-2 leading-tight min-h-[1.75rem] sm:min-h-[2rem]">
+                      <h3 className="text-[11px] sm:text-xs font-black uppercase text-foreground break-words leading-tight min-h-[1.75rem] sm:min-h-[2rem]">
                         {poster.name}
                       </h3>
 
                       {poster.notes && (
-                        <p className="text-[9px] sm:text-[10px] text-muted-foreground font-medium line-clamp-2 bg-neutral-50 p-1.5 sm:p-2 rounded-lg border border-neutral-100 hidden sm:block">
+                        <p className="text-[9px] sm:text-[10px] text-muted-foreground font-medium break-words bg-neutral-50 p-1.5 sm:p-2 rounded-lg border border-neutral-100 hidden sm:block">
                           {poster.notes}
                         </p>
                       )}
@@ -907,8 +907,8 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                   </div>
 
                   {/* Rodapé do Card */}
-                  <div className="px-2.5 sm:px-4 py-2 sm:py-2.5 bg-neutral-50/70 border-t border-neutral-100 flex items-center justify-between text-[9px] sm:text-[10px] text-muted-foreground font-bold uppercase">
-                    <span className="truncate">No armário</span>
+                  <div className="px-2.5 sm:px-4 py-2 sm:py-2.5 bg-neutral-50/70 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-2 text-[9px] sm:text-[10px] text-muted-foreground font-bold uppercase">
+                    <span className="break-words">No armário</span>
                     <span className="text-primary group-hover:underline flex items-center gap-0.5 shrink-0 ml-1">
                       Ver <ZoomIn className="h-3 w-3 inline ml-0.5" />
                     </span>
@@ -928,7 +928,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                 <div 
                   key={poster.id}
                   onClick={() => setZoomPoster(poster)}
-                  className="p-3 sm:p-4 hover:bg-neutral-50/80 active:bg-neutral-100 transition-colors flex items-center justify-between gap-2.5 sm:gap-4 text-left cursor-pointer group"
+                  className="p-3 sm:p-4 hover:bg-neutral-50/80 active:bg-neutral-100 transition-colors flex flex-wrap items-center justify-between gap-2 gap-2.5 sm:gap-4 text-left cursor-pointer group"
                 >
                   {/* Thumbnail do Cartaz */}
                   <div className="relative w-10 h-12 sm:w-12 sm:h-14 bg-neutral-100 rounded-lg overflow-hidden border border-neutral-200 shrink-0 flex items-center justify-center">
@@ -966,7 +966,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs sm:text-sm font-black uppercase text-foreground truncate group-hover:text-primary transition-colors">
+                    <p className="text-xs sm:text-sm font-black uppercase text-foreground break-words group-hover:text-primary transition-colors">
                       {poster.name}
                     </p>
                     {resolved.publicationReference && (
@@ -976,7 +976,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                       </div>
                     )}
                     {poster.notes && (
-                      <p className="text-[9px] sm:text-[10px] text-muted-foreground truncate max-w-xl">
+                      <p className="text-[9px] sm:text-[10px] text-muted-foreground break-words max-w-xl">
                         {poster.notes}
                       </p>
                     )}
@@ -1002,7 +1002,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
             {/* Banner Informativo do Cronograma */}
             <div className="bg-gradient-to-r from-amber-500/10 via-primary/5 to-purple-500/10 p-4 sm:p-6 rounded-2xl border border-amber-200/80 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="space-y-1 text-left">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <div className="bg-amber-500 text-white p-2 rounded-xl">
                     <Calendar className="h-5 w-5" />
                   </div>
@@ -1017,7 +1017,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 self-start md:self-center">
+              <div className="flex flex-wrap items-center gap-2 self-start md:self-center">
                 <span className="text-xs font-black uppercase px-3 py-1 rounded-xl bg-white border border-neutral-200 text-neutral-700 shadow-xs">
                   {suggestionStats.total} Programações
                 </span>
@@ -1037,7 +1037,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                   <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="text-left min-w-0">
-                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-muted-foreground truncate">Total Sugerido</p>
+                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-muted-foreground break-words">Total Sugerido</p>
                   <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.total}</p>
                 </div>
               </div>
@@ -1053,7 +1053,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                   <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="text-left min-w-0">
-                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-purple-700 truncate">Próximas</p>
+                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-purple-700 break-words">Próximas</p>
                   <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.futuras}</p>
                 </div>
               </div>
@@ -1069,7 +1069,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                   <Check className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="text-left min-w-0">
-                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-emerald-700 truncate">No Acervo</p>
+                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-emerald-700 break-words">No Acervo</p>
                   <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.noAcervo} / {suggestionStats.total}</p>
                 </div>
               </div>
@@ -1085,7 +1085,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                   <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="text-left min-w-0">
-                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-700 truncate">Falta no Acervo</p>
+                  <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-700 break-words">Falta no Acervo</p>
                   <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">{suggestionStats.faltam}</p>
                 </div>
               </div>
@@ -1109,7 +1109,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                       key={f.id}
                       onClick={() => setSuggestionFilter(f.id)}
                       className={cn(
-                        "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer",
+                        "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all whitespace-normal break-words cursor-pointer",
                         isActive
                           ? "bg-primary text-primary-foreground shadow-xs"
                           : "bg-neutral-100 text-neutral-600 hover:text-neutral-900"
@@ -1127,7 +1127,7 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                 })}
               </div>
 
-              <div className="relative min-w-[240px]">
+              <div className="relative min-w-0 w-full sm:min-w-[240px]">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   type="text"
@@ -1192,20 +1192,20 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                     <div>
                       {/* Topo: Período de Exibição */}
                       <div className={cn(
-                        "p-3.5 border-b flex items-center justify-between gap-2",
+                        "p-3.5 border-b flex flex-wrap items-center justify-between gap-2 gap-2",
                         status.isCurrent
                           ? "bg-gradient-to-r from-emerald-500/15 to-teal-500/10 border-emerald-200 text-emerald-950"
                           : status.isStrictlyFuture
                             ? "bg-gradient-to-r from-purple-500/15 to-indigo-500/10 border-purple-200 text-purple-950"
                             : "bg-gradient-to-r from-neutral-500/10 to-stone-500/10 border-neutral-200 text-neutral-800"
                       )}>
-                        <div className="flex items-center gap-2 text-left min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-left min-w-0">
                           <Calendar className="h-4 w-4 shrink-0 text-primary" />
                           <div>
                             <span className="text-[10px] font-black uppercase tracking-wider block opacity-75">
                               Período de Exibição
                             </span>
-                            <span className="font-black text-xs uppercase tracking-tight block truncate">
+                            <span className="font-black text-xs uppercase tracking-tight block break-words">
                               {sug.displayPeriod}
                             </span>
                           </div>
@@ -1310,11 +1310,11 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
                             title="Clique para ver a capa oficial da publicação"
                           >
                             <BookOpen className="h-3.5 w-3.5 text-amber-700 shrink-0" />
-                            <span className="truncate">Publicação: <strong className="text-amber-900">{resolved.publicationReference}</strong></span>
+                            <span className="break-words">Publicação: <strong className="text-amber-900">{resolved.publicationReference}</strong></span>
                           </div>
                         )}
 
-                        <h4 className="font-black text-sm text-foreground uppercase line-clamp-2 leading-tight">
+                        <h4 className="font-black text-sm text-foreground uppercase break-words leading-tight">
                           {resolved.name || `Cartaz ${sug.code}`}
                         </h4>
                       </div>
@@ -1389,9 +1389,9 @@ export default function PublicPostersPage(props: PublicPostersPageProps) {
       {zoomPoster && (
         <Dialog open={!!zoomPoster} onOpenChange={(open) => !open && setZoomPoster(null)}>
           <DialogContent className="w-[94vw] sm:max-w-lg bg-white rounded-2xl sm:rounded-3xl p-0 overflow-hidden border border-neutral-200 shadow-2xl">
-            <div className="p-3.5 sm:p-4 bg-neutral-100 border-b border-neutral-200 flex items-center justify-between text-left">
+            <div className="p-3.5 sm:p-4 bg-neutral-100 border-b border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-left">
               <div>
-                <DialogTitle className="text-xs sm:text-sm font-black uppercase text-foreground truncate max-w-[240px] sm:max-w-xs">
+                <DialogTitle className="text-xs sm:text-sm font-black uppercase text-foreground break-words max-w-full sm:max-w-xs">
                   {zoomPoster.name}
                 </DialogTitle>
                 <DialogDescription className="text-[9px] sm:text-[10px] font-mono font-bold text-muted-foreground uppercase flex items-center gap-1.5 flex-wrap">
