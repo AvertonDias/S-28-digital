@@ -18,8 +18,8 @@ export function UpdateChecker() {
         if (latest && latest !== info.version) {
           const apk = (rel.assets || []).find((a: any) => a.name.endsWith('.apk'));
         toast({
-            title: 'Atualização disponível',
-            description: `Versão ${latest} do S-28 Digital já saiu. Toque para baixar.`,
+            title: `Nova versão do aplicativo disponível (v${latest})`,
+            description: 'Atualize o aplicativo para aproveitar as melhorias mais recentes.',
             duration: 15000,
             onClick: () => window.open(apk?.browser_download_url || rel.html_url, '_system'),
           } as any);
