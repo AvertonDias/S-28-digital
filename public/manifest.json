@@ -29,5 +29,12 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "related_applications": [
+    {
+      "platform": "play",
+      "id": "com.s28digital.app"
+    }
+  ],
+  "prefer_related_applications": false
 }

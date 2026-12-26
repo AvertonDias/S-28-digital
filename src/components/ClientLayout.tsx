@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
+import ApkInstalledNotice from '@/components/ApkInstalledNotice';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
@@ -131,6 +132,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
           </div>
           <Toaster />
           <PWAInstallPrompt />
+          <ApkInstalledNotice />
           <MandatoryProfileCheck />
           <PendingInviteProcessor />
           <PresenceHeartbeat />
