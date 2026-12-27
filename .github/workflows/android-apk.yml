@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      APP_VERSION: "1.1.1"
+      APP_VERSION: "1.1.2"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,7 +27,7 @@ jobs:
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
-          npx cap add android
+          npx cap add android && python3 scripts/app-update-patch.py
           echo "$ANDROID_KEYSTORE_B64" | base64 -d > android/app/debug.keystore
           ls -l android/app/debug.keystore
           keytool -list -v -keystore android/app/debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1|SHA-1"
