@@ -5,7 +5,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import { useUser } from "@/firebase";
 import { ExternalLink, MessageCircle } from "lucide-react";
 
-export const APP_VERSION = "1.1.2";
+export const APP_VERSION = "1.1.3";
 const App = registerPlugin<any>("App");
 
 export function Footer() {
