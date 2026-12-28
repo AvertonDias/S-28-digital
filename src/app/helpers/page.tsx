@@ -16,6 +16,7 @@ import {
   isInviteExpired,
   isStrongInviteToken,
 } from '@/lib/invite-token';
+import { buildHelperInviteUrl } from '@/lib/public-url';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -285,7 +286,7 @@ export default function HelpersPage() {
   };
 
   const getInviteUrl = (tokenId: string) => {
-    return `${window.location.origin}/register?token=${tokenId}`;
+    return buildHelperInviteUrl(tokenId);
   };
 
   const getInviteMessage = (tokenId: string) => {
