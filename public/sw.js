@@ -37,7 +37,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const url = new URL(request.url);
+  const url = new URL(request.url);  if (url.pathname.startsWith('/__/')) return;
 
   // Skip non-GET requests, manifest.json, Vite dev requests, and Firestore/Firebase Auth endpoints
   if (
