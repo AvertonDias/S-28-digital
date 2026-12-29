@@ -1,5 +1,5 @@
 {
-  "id": "s28-digital-app",
+  "id": "/",
   "name": "S-28 Digital",
   "short_name": "S-28 Digital",
   "description": "Sistema inteligente para gestão de inventário de publicações.",
@@ -8,33 +8,17 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#F5F5F5",
-  "theme_color": "#A0CFEC",
+  "theme_color": "#4A0CFE",
+  "lang": "pt-BR",
   "categories": ["productivity", "utilities"],
   "icons": [
-    {
-      "src": "/icon.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "/icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "related_applications": [
-    {
-      "platform": "play",
-      "id": "com.s28digital.app"
-    }
+    { "platform": "play", "id": "com.s28digital.app" },
+    { "platform": "webapp", "url": "https://s-28-digital.vercel.app/manifest.json" }
   ],
   "prefer_related_applications": false
 }
