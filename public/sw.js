@@ -1,6 +1,6 @@
-const CACHE_NAME = 's28-digital-v7';
-const STATIC_CACHE_NAME = 's28-static-v7';
-const IMAGE_CACHE_NAME = 's28-images-v7';
+const CACHE_NAME = 's28-digital-v8';
+const STATIC_CACHE_NAME = 's28-static-v8';
+const IMAGE_CACHE_NAME = 's28-images-v8';
 
 const ASSETS_TO_CACHE = [
   '/',
