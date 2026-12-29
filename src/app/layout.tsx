@@ -12,21 +12,15 @@ const ptSans = PT_Sans({
 export const metadata: Metadata = {
   title: 'S-28 Digital: Gestão inteligente de publicações',
   description: 'Sistema inteligente para formulário S-28-T e gestão de estoque.',
-  manifest: '/manifest.json?v=1',
+  manifest: '/manifest.json?v=2',
   icons: {
     icon: [
       { url: '/icon.png', sizes: '192x192', type: 'image/png' },
       { url: '/icon.png', sizes: '512x512', type: 'image/png' },
     ],
-    apple: [
-      { url: '/icon.png', sizes: '180x180', type: 'image/png' },
-    ],
+    apple: [{ url: '/icon.png', sizes: '180x180', type: 'image/png' }],
   },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: 'default',
-    title: 'S-28 Digital',
-  },
+  appleWebApp: { capable: true, statusBarStyle: 'default', title: 'S-28 Digital' },
 };
 
 export const viewport: Viewport = {
@@ -37,17 +31,16 @@ export const viewport: Viewport = {
   userScalable: true,
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+// Captura beforeinstallprompt antes da hidratacao para o botao Instalar
+// disparar o prompt nativo do Chrome no clique.
+const captureInstallPrompt = `window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__pwaInstallPrompt=e;});`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" className={`${ptSans.variable}`}>
       <body className="font-body antialiased bg-background text-foreground">
-        <ClientLayout>
-          {children}
-        </ClientLayout>
+        <script dangerouslySetInnerHTML={{ __html: captureInstallPrompt }} />
+        <ClientLayout>{children}</ClientLayout>
       </body>
     </html>
   );
